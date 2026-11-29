@@ -1265,42 +1265,102 @@ function bizProyectos(){
       </section>`}).join('') : '<div class="card empty">Sin proyectos cargados.</div>'}`;
 }
 
+// ───────── Zernio (vía la función segura del servidor) ─────────
+B.z = { checked:false, connected:false, accounts:[], data:null, range:null, loading:false, err:null };
+async function zcall(action, extra={}){
+  const { data, error } = await sb.functions.invoke('zernio', { body:{ action, ...extra } });
+  if(error){ let m = error.message; try{ m = (await error.context.json()).error || m }catch(e){} throw new Error(m) }
+  return data;
+}
+async function zEnsure(){
+  if(B.z.loading) return;
+  try{
+    if(!B.z.checked){ B.z.loading=true; const s = await zcall('status'); Object.assign(B.z, {checked:true, connected:s.connected, accounts:s.accounts||[]}) }
+    if(B.z.connected && B.z.range!==B.range){
+      B.z.loading=true; render();
+      const to = new Date(), from = new Date(to.getTime()-2*B.range*864e5);
+      B.z.data = await zcall('metrics', {from:ymd(from), to:ymd(to)}); B.z.range = B.range; B.z.err = null;
+      if(B.z.data.accounts) B.z.accounts = B.z.data.accounts;
+      if(B.z.data.connected===false) Object.assign(B.z, {connected:false, data:null});
+    }
+  }catch(e){ B.z.err = e.message; B.z.checked = true; B.z.range = B.range }
+  B.z.loading=false; if(state.tab==='Agencia' && B.sub==='contenido') render();
+}
+
+function zernioCardHTML(){
+  if(!B.z.checked) return `<div class="card note">⏳ <span>Revisando tu conexión con Zernio…</span></div>`;
+  if(!B.z.connected) return `
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Conecta Zernio</h3><span class="time">Publica y trae tus métricas solo</span></div>
+      <p class="time" style="font-size:14.5px">Con Zernio conectado, aquí ves las vistas, el alcance, las interacciones y los seguidores de tus cuentas día a día, sin cargarlos a mano.</p>
+      <ol style="margin:12px 0 0 18px;font-size:14.5px;line-height:1.8">
+        <li>Entra a <a href="https://zernio.com" target="_blank" rel="noopener" style="color:var(--brand)">zernio.com</a> y conecta tus redes (Instagram, TikTok, YouTube…).</li>
+        <li>Abre <a href="https://zernio.com/dashboard/api-keys" target="_blank" rel="noopener" style="color:var(--brand)">API keys</a> y toca <b>Create API key</b>.</li>
+        <li>Cópiala en ese momento (Zernio no te la vuelve a mostrar) y pégala aquí abajo.</li></ol>
+      <form class="inline-form" data-bz-quick="zernio" autocomplete="off" style="margin-top:14px">
+        <input class="c" name="apiKey" type="password" required minlength="10" maxlength="300" placeholder="Tu API key de Zernio" autocomplete="off" spellcheck="false">
+        <button class="btn">Conectar</button></form>
+      <p class="time" style="margin-top:8px">🔒 La key se guarda cifrada en el servidor y nunca vuelve a tu navegador. Solo se usa para traer tus métricas.</p>
+      ${B.z.err?`<p class="down" style="margin-top:6px;font-size:14px">${esc(B.z.err)}</p>`:''}
+    </section>`;
+  const acc = B.z.accounts.map(a=>`${a.platform}${a.username?' '+a.username:''}`).join(' · ');
+  return `<div class="card note" style="justify-content:space-between;flex-wrap:wrap">
+    <span>✅ <b style="color:var(--fg)">Zernio conectado</b>${acc?` · ${esc(acc)}`:' · sin cuentas todavía'}${B.z.loading?' · actualizando…':''}${B.z.err?` · <span class="down">${esc(B.z.err)}</span>`:''}</span>
+    <span style="display:flex;gap:8px"><button class="mini-btn" data-bz="zRefresh">↻ Actualizar</button><button class="mini-btn" data-bz="zDisconnect">Desconectar</button></span></div>`;
+}
+
 function bizContenido(){
+  zEnsure();
   const r = B.range, now = new Date(), from = new Date(now.getTime()-r*864e5), prev = new Date(from.getTime()-r*864e5);
+  const zd = B.z.connected && B.z.data && B.z.range===r ? B.z.data : null;
   const inR = (c,a,b) => c.status==='publicado' && c.publish_at && new Date(c.publish_at)>=a && new Date(c.publish_at)<b;
-  const pub = B.cont.filter(c=>inR(c,from,now)), pubP = B.cont.filter(c=>inR(c,prev,from));
+  // Con Zernio, las métricas vienen de tus redes; sin Zernio, de lo que cargas en cada publicación
+  const src = zd ? zd.posts.map(p=>({title:p.content||'(sin texto)', platform:p.platform, when:p.publishedAt, views:p.views, reach:p.reach, interactions:p.interactions, url:p.url}))
+                 : B.cont.filter(c=>c.status==='publicado' && c.publish_at).map(c=>({title:c.title, platform:c.platform, funnel:c.funnel, when:c.publish_at, views:c.views, reach:c.reach, interactions:c.interactions}));
+  const inW = (p,a,b) => p.when && new Date(p.when)>=a && new Date(p.when)<b;
+  const pub = src.filter(p=>inW(p,from,now)), pubP = src.filter(p=>inW(p,prev,from));
   const views = sum(pub,c=>c.views), reach = sum(pub,c=>c.reach), inter = sum(pub,c=>c.interactions);
-  const days = Array.from({length:r},(_,i)=>{ const d=new Date(today0().getTime()-(r-1-i)*864e5); return d });
+  const days = Array.from({length:r},(_,i)=>new Date(today0().getTime()-(r-1-i)*864e5));
   const sched = B.cont.filter(c=>c.status==='programado').sort((a,b)=>(a.publish_at||'').localeCompare(b.publish_at||''));
   const top = [...pub].sort((a,b)=>b.views-a.views).slice(0,5);
+  const manualPub = B.cont.filter(c=>inR(c,from,now));
+  const fol = zd?.followers, folSeries = (fol?.series||[]).filter(s=>dLocal(s.date)>=from);
+  const folDaily = folSeries.map((s,i)=> i? s.followers - folSeries[i-1].followers : 0);
   return `
-    <div class="panel-h"><span class="chipsel">${[7,30,90].map(n=>`<button class="${r===n?'on':''}" data-bz="range" data-v="${n}">${n} días</button>`).join('')}</span></div>
-    <div class="card note">✨ <span>Por ahora las métricas salen de lo que cargas en cada publicación (vistas, alcance e interacciones). Más adelante podemos conectar Zernio para traerlas solas.</span></div>
+    <div class="panel-h"><span class="chipsel">${[7,30,90].map(n=>`<button class="${r===n?'on':''}" data-bz="range" data-v="${n}">${n} días</button>`).join('')}</span>${zd?`<span class="time">Datos de Zernio</span>`:''}</div>
+    ${zernioCardHTML()}
     <div class="kpis">
-      ${kpi('Vistas', views.toLocaleString('es',{useGrouping:'always'}), `${delta(views, sum(pubP,c=>c.views))} vs. ${r} días antes`)}
-      ${kpi('Alcance', reach.toLocaleString('es',{useGrouping:'always'}), `${delta(reach, sum(pubP,c=>c.reach))} vs. ${r} días antes`)}
-      ${kpi('Interacciones', inter.toLocaleString('es',{useGrouping:'always'}), `${delta(inter, sum(pubP,c=>c.interactions))} vs. ${r} días antes`)}
+      ${kpi('Vistas', num(views), `${delta(views, sum(pubP,c=>c.views))} vs. ${r} días antes`)}
+      ${kpi('Alcance', num(reach), `${delta(reach, sum(pubP,c=>c.reach))} vs. ${r} días antes`)}
+      ${kpi('Seguidores nuevos', fol? (folSeries.length>1? num(folSeries.at(-1).followers - folSeries[0].followers) : num(fol.growth)) : '—', fol? `${num(fol.current)} en total` : 'con Zernio')}
+      ${kpi('Interacciones', num(inter), `${delta(inter, sum(pubP,c=>c.interactions))} vs. ${r} días antes`)}
       ${kpi('Engagement', views?pct(inter, views):'—', 'interacciones / vistas')}
       ${kpi('Publicaciones', pub.length, `${pubP.length} en los ${r} días anteriores`)}
-      ${kpi('Programados', sched.length, 'listos para salir')}
     </div>
-    <section class="card panel"><div class="panel-h"><h3 class="serif">Vistas por día de publicación</h3></div>
-      ${barChart(days.map(d=>`${d.getDate()}/${d.getMonth()+1}`), [{name:'Vistas', color:'var(--brand)', values:days.map(d=>sum(pub.filter(c=>ymd(new Date(c.publish_at))===ymd(d)),c=>c.views))},{name:'Alcance', color:'#a48ee3', values:days.map(d=>sum(pub.filter(c=>ymd(new Date(c.publish_at))===ymd(d)),c=>c.reach))}])}</section>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Alcance y vistas</h3><span class="time">por día de publicación</span></div>
+      ${barChart(days.map(d=>`${d.getDate()}/${d.getMonth()+1}`), [{name:'Vistas', color:'var(--brand)', values:days.map(d=>sum(pub.filter(p=>ymd(new Date(p.when))===ymd(d)),p=>p.views))},{name:'Alcance', color:'#a48ee3', values:days.map(d=>sum(pub.filter(p=>ymd(new Date(p.when))===ymd(d)),p=>p.reach))}])}</section>
     <div class="two">
-      <section class="card panel"><div class="panel-h"><h3 class="serif">Vistas promedio por etapa</h3></div>
-        ${hbars(['tofu','mofu','bofu'].map(f=>{const a=pub.filter(c=>c.funnel===f); return [f.toUpperCase(), a.length?Math.round(sum(a,c=>c.views)/a.length):0, `${a.length} publ.`]}), v=>v.toLocaleString('es',{useGrouping:'always'}))}
-        <p class="time" style="margin-top:10px">TOFU atrae, MOFU nutre, BOFU vende. Marca la etapa de cada contenido en su ficha.</p></section>
-      <section class="card panel"><div class="panel-h"><h3 class="serif">Lo que mejor anduvo</h3><span class="time">por vistas</span></div>
-        ${top.length? top.map(c=>`<div class="list-row"><div class="main">${esc(c.title)}<small>${c.platform} · ${c.funnel.toUpperCase()}</small></div><span class="amt">${c.views.toLocaleString('es',{useGrouping:'always'})}</span></div>`).join('') : '<p class="time">Nada publicado con vistas en este período.</p>'}</section>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Seguidores ganados</h3></div>
+        ${fol&&folSeries.length>1? barChart(folSeries.map(s=>{const d=dLocal(s.date); return `${d.getDate()}/${d.getMonth()+1}`}), [{name:'Seguidores', color:'#2c9a7a', values:folDaily}]) : `<p class="time">${B.z.connected?'Zernio todavía no tiene historial de seguidores para este período.':'Con Zernio conectado, aquí ves cuántos seguidores ganas cada día.'}</p>`}</section>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Interacciones por día</h3></div>
+        ${barChart(days.map(d=>`${d.getDate()}/${d.getMonth()+1}`), [{name:'Interacciones', color:'#e07a52', values:days.map(d=>sum(pub.filter(p=>ymd(new Date(p.when))===ymd(d)),p=>p.interactions))}])}</section>
     </div>
-    <section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">Tu contenido</h3><span class="time">De la idea a publicado</span></div>
+    <div class="two">
+      <section class="card panel"><div class="panel-h"><h3 class="serif">TOFU · MOFU · BOFU</h3><span class="time">lo publicado</span></div>
+        ${hbars(['tofu','mofu','bofu'].map(f=>{const a=manualPub.filter(c=>c.funnel===f); return [f.toUpperCase(), a.length?Math.round(sum(a,c=>c.views)/a.length):0, `${a.length} publ.`]}), v=>num(v))}
+        <p class="time" style="margin-top:10px">Vistas promedio por etapa. TOFU atrae, MOFU nutre, BOFU vende. Marca la etapa de cada contenido en su ficha.</p></section>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Lo que mejor anduvo</h3><span class="time">por vistas, ${r} días</span></div>
+        ${top.length? top.map(c=>`<div class="list-row"><div class="main">${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(c.title)}</a>`:esc(c.title)}<small>${esc(c.platform)}${c.funnel?' · '+c.funnel.toUpperCase():''} · ${new Date(c.when).toLocaleDateString('es',{day:'numeric',month:'short'})}</small></div><span class="amt">${num(c.views)}</span></div>`).join('') : `<p class="time">Nada publicado con vistas en este período.${B.z.connected?'':' Carga las métricas o conecta Zernio.'}</p>`}</section>
+    </div>
+    <section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">Programados</h3><span class="time">${sched.length}</span></div>
+      ${sched.length? sched.map(c=>`<div class="list-row"><div class="main">${esc(c.title)}<small>${c.platform} · ${c.funnel.toUpperCase()}${c.publish_at?' · '+longDate(new Date(c.publish_at))+' · '+hhmm(new Date(c.publish_at)):''}</small></div><button class="ed" data-bz="edit" data-t="contents" data-id="${c.id}">Editar</button></div>`).join('') : '<p class="time">Nada programado todavía.</p>'}</section>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Tu contenido</h3><span class="time">De la idea a publicado</span></div>
       <form class="inline-form" data-bz-quick="content" style="margin:0 0 12px">
         <input class="c" name="title" required maxlength="200" placeholder="Nueva idea…">
         <select class="c" name="platform" style="flex:0 0 140px">${PLATFORMS.map(p=>`<option>${p}</option>`).join('')}</select>
         <select class="c" name="funnel" style="flex:0 0 100px"><option value="tofu">TOFU</option><option value="mofu">MOFU</option><option value="bofu">BOFU</option></select>
         <button class="btn">Cargar</button></form>
       <div class="board">${CSTAT.map(([k,l])=>{const a=B.cont.filter(c=>c.status===k); return `<div class="col"><div class="col-h">${l}<span>${a.length}</span></div>
-        ${a.length? a.map(c=>`<div class="lead" data-bz="edit" data-t="contents" data-id="${c.id}"><b>${esc(c.title)}</b><small>${c.platform} · ${c.funnel.toUpperCase()}${c.publish_at?' · '+new Date(c.publish_at).toLocaleDateString('es',{day:'numeric',month:'short'}):''}</small>${k==='publicado'?`<small>👁 ${c.views.toLocaleString('es',{useGrouping:'always'})}</small>`:''}</div>`).join('') : `<div class="empty-col">${k==='idea'?'Lo que se te ocurra, sin filtro':'Nada por aquí todavía'}</div>`}</div>`}).join('')}</div></section>`;
+        ${a.length? a.map(c=>`<div class="lead" data-bz="edit" data-t="contents" data-id="${c.id}"><b>${esc(c.title)}</b><small>${c.platform} · ${c.funnel.toUpperCase()}${c.publish_at?' · '+new Date(c.publish_at).toLocaleDateString('es',{day:'numeric',month:'short'}):''}</small>${k==='publicado'?`<small>👁 ${num(c.views)}</small>`:''}</div>`).join('') : `<div class="empty-col">${k==='idea'?'Lo que se te ocurra, sin filtro':'Nada por aquí todavía'}</div>`}</div>`}).join('')}</div></section>`;
 }
 
 function bizRoadmap(){
@@ -1402,6 +1462,13 @@ async function bizSubmit(form){
     const ok = await bizSave(sb.from('project_tasks').insert({project_id:+form.dataset.pid, title:fd.title.trim(), due_on:fd.due_on||null}), null);
     if(!ok && btn) btn.disabled=false; return;
   }
+  if(form.dataset.bzQuick==='zernio'){
+    const key = (fd.apiKey||'').trim(); form.reset();
+    if(btn) btn.textContent='Conectando…';
+    try{ const r = await zcall('connect', {apiKey:key}); Object.assign(B.z, {checked:true, connected:true, accounts:r.accounts||[], range:null, err:null}); toast('Zernio conectado ✅') }
+    catch(e){ B.z.err = e.message; toast('No se pudo conectar: '+e.message) }
+    render(); return;
+  }
   if(form.dataset.bzQuick==='content'){
     const ok = await bizSave(sb.from('contents').insert({title:fd.title.trim(), platform:fd.platform, funnel:fd.funnel}), 'Idea guardada 💡');
     if(!ok && btn) btn.disabled=false; return;
@@ -1428,6 +1495,10 @@ document.addEventListener('click', async e=>{
     case 'outcome': return bizSave(sb.from('calls').update({outcome:t.dataset.v}).eq('id', id), 'Call actualizada');
     case 'range': B.range = +t.dataset.v; return render();
     case 'callFilter': B.callFilter = t.dataset.v; return render();
+    case 'zRefresh': B.z.range = null; B.z.err = null; return render();
+    case 'zDisconnect': if(!confirm('¿Desconectar Zernio? Se borra la API key guardada.')) return;
+      try{ await zcall('disconnect'); Object.assign(B.z, {connected:false, data:null, accounts:[], range:null}); toast('Zernio desconectado') }catch(e){ toast('Error: '+e.message) }
+      return render();
   }
 }, true);
 document.addEventListener('change', e=>{
