@@ -18,6 +18,18 @@ function cors(req: Request) {
 const json = (req: Request, body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json" } });
 
+// Lee las claves nuevas de Supabase (JSON) y, si no están, las antiguas
+function envKey(jsonName: string, legacyName: string): string {
+  try {
+    const obj = JSON.parse(Deno.env.get(jsonName) ?? "{}");
+    const v = obj.default ?? Object.values(obj)[0];
+    if (typeof v === "string" && v) return v;
+  } catch (_) { /* sigue con la clave antigua */ }
+  const legacy = Deno.env.get(legacyName);
+  if (!legacy) throw new Error(`Falta la clave ${jsonName}`);
+  return legacy;
+}
+
 const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 async function aesKey() {
@@ -51,13 +63,12 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(req, { error: "Método no permitido" }, 405);
 
   // Identifica al miembro con su sesión de Supabase
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
-    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
-  });
-  const { data: { user } } = await sb.auth.getUser();
+  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!jwt) return json(req, { error: "Inicia sesión primero" }, 401);
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const admin = createClient(url, envKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+  const { data: { user } } = await admin.auth.getUser(jwt);
   if (!user) return json(req, { error: "Inicia sesión primero" }, 401);
-
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const table = () => admin.from("zernio_connections");
   const { action, apiKey, from, to } = await req.json().catch(() => ({}));
 
