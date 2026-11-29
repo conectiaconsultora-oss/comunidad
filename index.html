@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Comunidad — Conect.AI</title>
+<title>School — Conect.AI</title>
 <link rel="icon" type="image/png" href="marca/icono-180.png">
 <link rel="apple-touch-icon" href="marca/icono-180.png">
 <meta name="theme-color" content="#071338">
@@ -366,32 +366,38 @@ applyTheme(store.get('theme', matchMedia('(prefers-color-scheme: dark)').matches
 function toggleTheme(){const th=document.documentElement.dataset.theme==='dark'?'light':'dark';applyTheme(th);store.set('theme',th)}
 
 // ───────── Login ─────────
+let loginMode = 'password';
 function renderLogin(sent){
+  const tab = (k,l) => `<button type="button" class="${loginMode===k?'on':''}" data-login-mode="${k}">${l}</button>`;
   $('#app').innerHTML = `
   <section class="card login">
     <img class="big-logo" src="marca/logo-512.png" alt="Conect.AI">
-    <h1 class="serif">Comunidad</h1>
-    <p>Entra a la comunidad con tu correo. Te enviamos un enlace para iniciar sesión, sin contraseña.</p>
-    ${sent ? `<p style="margin-top:22px;color:var(--fg)">📬 Te enviamos un enlace a <b>${esc(sent)}</b>.<br>Ábrelo desde este mismo navegador.</p>
-      <button class="btn ghost" style="margin-top:16px" data-act="loginAgain">Usar otro correo</button>` : `
+    <h1 class="serif">School</h1>
+    ${sent ? `<p style="margin-top:22px;color:var(--fg)">📬 Si ese correo tiene acceso, te enviamos un enlace a <b>${esc(sent)}</b>.<br>Ábrelo desde este mismo navegador.</p>
+      <button class="btn ghost" style="margin-top:16px" data-act="loginAgain">Volver</button>` : `
+    <div class="chipsel" style="margin-top:14px">${tab('password','Con contraseña')}${tab('link','Con enlace por correo')}</div>
     <form id="loginForm">
-      <label for="lname">Tu nombre</label>
-      <input class="c" id="lname" name="name" placeholder="Cómo te verán en la comunidad" maxlength="60" autocomplete="name">
       <label for="lemail">Tu correo</label>
       <input class="c" id="lemail" name="email" type="email" required placeholder="tu@negocio.com" autocomplete="email">
-      <button class="btn" type="submit">Enviarme el enlace →</button>
-    </form>`}
+      ${loginMode==='password'?`<label for="lpass">Contraseña</label>
+      <input class="c" id="lpass" name="password" type="password" required autocomplete="current-password">`:''}
+      <button class="btn" type="submit">${loginMode==='password'?'Entrar →':'Enviarme el enlace →'}</button>
+    </form>
+    <p style="margin-top:16px;font-size:13px">${loginMode==='password'?'¿Olvidaste tu contraseña? <a href="#" data-login-mode="link" style="color:var(--brand)">Entra con un enlace por correo</a>. ':''}El acceso es por invitación: si eres parte del programa y no tienes tu acceso, escríbenos.</p>`}
   </section>`;
 }
+document.addEventListener('click', e=>{ const t=e.target.closest('[data-login-mode]'); if(!t) return; e.preventDefault(); loginMode=t.dataset.loginMode; renderLogin() });
 
 async function sendLink(form){
-  const email = form.email.value.trim(), name = form.name.value.trim();
-  const btn = form.querySelector('button'); btn.disabled = true; btn.textContent = 'Enviando…';
-  const { error } = await sb.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: location.origin + location.pathname, data: name ? { name } : undefined }
-  });
-  if(error){ btn.disabled=false; btn.textContent='Enviarme el enlace →'; return toast('No se pudo enviar: '+error.message) }
+  const email = form.email.value.trim();
+  const btn = form.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = loginMode==='password'?'Entrando…':'Enviando…';
+  if(loginMode==='password'){
+    const { error } = await sb.auth.signInWithPassword({ email, password: form.password.value });
+    if(error){ btn.disabled=false; btn.textContent='Entrar →'; return toast(/invalid/i.test(error.message)?'Correo o contraseña incorrectos':'No se pudo entrar: '+error.message) }
+    return; // onAuthStateChange abre la School
+  }
+  const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } });
+  if(error && !/signups? not allowed|not found|user/i.test(error.message)){ btn.disabled=false; btn.textContent='Enviarme el enlace →'; return toast('No se pudo enviar: '+error.message) }
   renderLogin(email);
 }
 
@@ -432,7 +438,7 @@ function headerHTML(){
       <button class="icon" id="theme" title="Claro / oscuro" data-act="theme">${document.documentElement.dataset.theme==='dark'?'☀️':'🌙'}</button>
       <button data-act="menu" title="Tu cuenta">${av(me,36)}</button>
     </div>
-    ${state.menu?`<div class="menu"><div>${esc(me.name)}${me.is_team?' · Equipo':''}</div><button data-act="rename">✏️ Cambiar mi nombre</button><button data-act="logout">↩️ Cerrar sesión</button></div>`:''}
+    ${state.menu?`<div class="menu"><div>${esc(me.name)}${me.is_team?' · Equipo':''}</div><button data-act="rename">✏️ Cambiar mi nombre</button><button data-act="password">🔑 Cambiar mi contraseña</button>${me.is_team?`<button data-act="members">👥 Miembros y accesos</button>`:''}<button data-act="logout">↩️ Cerrar sesión</button></div>`:''}
     <nav class="tabs">${TABS.map(t=>`<button class="tab ${t===state.tab?'on':''}" data-tab="${t}">${t}</button>`).join('')}</nav>
   </header>`;
 }
@@ -516,6 +522,7 @@ function render(){
     : state.tab==='Calendario' ? calendarHTML()
     : state.tab==='Recursos' ? resourcesHTML()
     : state.tab==='Agencia' ? agencyHTML()
+    : state.tab==='Miembros' ? membersHTML()
     : `<div class="eyebrow">${state.tab}</div><div class="card soon" style="margin-top:12px"><h2 class="serif">${state.tab}</h2><p style="color:var(--muted)">Esta sección está en construcción.</p></div>`;
   // Conserva el reproductor si la lección no cambió (para que el video no se reinicie)
   const oldPlayer = document.getElementById('player');
@@ -545,6 +552,8 @@ document.addEventListener('click', async e=>{
     case 'menu': state.menu=!state.menu; return render();
     case 'logout': await sb.auth.signOut(); return;
     case 'loginAgain': return renderLogin();
+    case 'password': state.menu=false; render(); return changePassword();
+    case 'members': state.menu=false; location.hash='#/miembros'; return;
     case 'rename': {
       state.menu=false;
       const name = prompt('¿Cómo quieres que te vean en la comunidad?', me.name);
@@ -583,6 +592,7 @@ document.addEventListener('submit', async e=>{
   if(e.target.dataset.cr) return crSubmit(e.target);
   if(e.target.dataset.cal || e.target.dataset.res) return calResSubmit(e.target);
   if(e.target.dataset.bzForm || e.target.dataset.bzQuick) return bizSubmit(e.target);
+  if(e.target.dataset.mbForm) return membersSubmit(e.target);
   const id=+e.target.closest('[data-id]').dataset.id, input=e.target.t, text=input.value.trim();
   if(!text) return;
   input.disabled = true;
@@ -1510,8 +1520,68 @@ document.addEventListener('change', e=>{
   if(el.dataset.bzPstatus) return bizSave(sb.from('projects').update({status:el.value}).eq('id', +el.dataset.bzPstatus), 'Proyecto actualizado');
 });
 
+// ═════════ Miembros (solo equipo) ═════════
+const MB = { list:null, err:null, busy:false };
+async function mcall(action, extra={}){
+  const { data, error } = await sb.functions.invoke('miembros', { body:{ action, ...extra } });
+  if(error){ let m = error.message; try{ m = (await error.context.json()).error || m }catch(e){} throw new Error(m) }
+  return data;
+}
+async function loadMembers(){ try{ MB.list = (await mcall('list')).members; MB.err=null }catch(e){ MB.err=e.message; MB.list=MB.list||[] } }
+const SCHOOL_URL = 'https://conectiaconsultora-oss.github.io/comunidad/';
+function credsModal(r, isNew){
+  const first = (r.name||'').split(' ')[0];
+  const msg = `Hola${first?' '+first:''} 👋 Este es tu acceso a Conect.AI School:\n\n🔗 ${SCHOOL_URL}\n📧 Correo: ${r.email}\n🔑 Contraseña: ${r.password}\n\nTe recomendamos cambiar la contraseña al entrar (menú de tu foto → Cambiar mi contraseña).`;
+  cal.modal = {kind:'html', html:`<h2 class="serif">${isNew?'Acceso creado ✅':'Contraseña nueva ✅'}</h2>
+    <p class="time" style="margin-top:6px">Cópialo y envíaselo al cliente. Por seguridad, esta contraseña no se vuelve a mostrar.</p>
+    <div class="card" style="padding:14px 16px;margin-top:14px;box-shadow:none">
+      <div class="time">Correo</div><b>${esc(r.email)}</b>
+      <div class="time" style="margin-top:8px">Contraseña</div><b style="font:600 20px JetBrains Mono,monospace;letter-spacing:.04em">${esc(r.password)}</b></div>
+    <textarea class="c" id="credMsg" rows="7" style="margin-top:12px" readonly>${esc(msg)}</textarea>
+    <div class="row"><button class="btn ghost" data-mb="copy">📋 Copiar mensaje</button><a class="btn" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Enviar por WhatsApp</a></div>`};
+  render();
+}
+function membersHTML(){
+  if(!me.is_team) return `<div class="card empty" style="margin-top:30px">Esta sección es solo para el equipo.</div>`;
+  if(!MB.list) return `<div class="loading">Cargando miembros…</div>`;
+  const fmt = d => d ? new Date(d).toLocaleDateString('es',{day:'numeric',month:'short',year:'numeric'}) : 'Nunca';
+  return `
+    <div class="cr-head"><div class="eyebrow">Miembros</div><span class="time">${MB.list.length} con acceso</span></div>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Dar acceso a un cliente</h3></div>
+      <p class="time" style="font-size:14.5px">Escribe su nombre y su correo: se crea su cuenta con una contraseña segura que puedes copiar y enviarle.</p>
+      <form class="inline-form" data-mb-form="create">
+        <input class="c" name="name" maxlength="60" placeholder="Nombre del cliente" autocomplete="off">
+        <input class="c" name="email" type="email" required maxlength="160" placeholder="correo@cliente.com" autocomplete="off">
+        <button class="btn">Crear acceso</button></form>
+      ${MB.err?`<p class="down" style="margin-top:8px;font-size:14px">${esc(MB.err)}</p>`:''}</section>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Quiénes tienen acceso</h3></div>
+      ${MB.list.map(m=>`<div class="list-row"><div class="main">${esc(m.name||'(sin nombre)')}${m.is_team?' <span class="badge">EQUIPO</span>':''}<small>${esc(m.email||'')} · último ingreso: ${fmt(m.last_sign_in_at)}</small></div>
+        ${m.id!==me.id?`<button class="mini-btn" data-mb="reset" data-id="${m.id}" data-name="${esc(m.name||'')}">🔑 Nueva contraseña</button>`:'<span class="time">Tú</span>'}</div>`).join('')}</section>`;
+}
+document.addEventListener('click', async e=>{
+  const t = e.target.closest('[data-mb]'); if(!t) return;
+  e.preventDefault(); e.stopPropagation();
+  if(t.dataset.mb==='copy'){ const ta=$('#credMsg'); try{ await navigator.clipboard.writeText(ta.value); toast('Mensaje copiado 📋') }catch(err){ ta.select(); document.execCommand('copy'); toast('Mensaje copiado 📋') } return }
+  if(t.dataset.mb==='reset'){
+    if(!confirm(`¿Generar una contraseña nueva para ${t.dataset.name||'este miembro'}? La anterior deja de funcionar.`)) return;
+    try{ const r = await mcall('reset', {user_id:t.dataset.id}); credsModal({...r, name:t.dataset.name}, false) }catch(err){ toast('Error: '+err.message) }
+  }
+}, true);
+async function membersSubmit(form){
+  const fd = Object.fromEntries(new FormData(form)), btn = form.querySelector('button'); btn.disabled=true; btn.textContent='Creando…';
+  try{ const r = await mcall('create', {email:fd.email, name:fd.name}); await loadMembers(); credsModal(r, true) }
+  catch(err){ toast(err.message); btn.disabled=false; btn.textContent='Crear acceso' }
+}
+async function changePassword(){
+  const p1 = prompt('Escribe tu nueva contraseña (mínimo 8 caracteres):'); if(!p1) return;
+  if(p1.length<8) return toast('La contraseña debe tener al menos 8 caracteres');
+  const p2 = prompt('Repítela para confirmar:'); if(p1!==p2) return toast('Las contraseñas no coinciden');
+  const { error } = await sb.auth.updateUser({ password:p1 });
+  toast(error ? 'Error: '+error.message : 'Contraseña actualizada 🔑');
+}
+
 // ───────── Rutas (#/comunidad, #/classroom, #/curso/slug/leccion) ─────────
-const TAB_BY_PATH = {comunidad:'Comunidad', classroom:'Classroom', calendario:'Calendario', recursos:'Recursos', leaderboard:'Leaderboard'};
+const TAB_BY_PATH = {miembros:'Miembros', comunidad:'Comunidad', classroom:'Classroom', calendario:'Calendario', recursos:'Recursos', leaderboard:'Leaderboard'};
 async function route(){
   const [p0, p1, p2] = location.hash.replace(/^#\/?/,'').split('/');
   const prevSlug = cr.slug;
@@ -1524,6 +1594,7 @@ async function route(){
   if(state.tab==='Calendario' && !cal.events){ render(); await loadCal() }
   if(state.tab==='Recursos' && !resx.items){ render(); await loadRes() }
   if(state.tab==='Agencia' && !B.loaded){ render(); await loadBiz() }
+  if(state.tab==='Miembros' && me.is_team){ render(); await loadMembers() }
   render();
   if((p0==='curso' && p2) || p0==='agencia') window.scrollTo({top:0, behavior:'smooth'});
 }
