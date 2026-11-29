@@ -178,6 +178,67 @@ textarea:focus,input.c:focus{border-color:var(--brand)}
 .form-card .hint{font-size:12.5px;color:var(--muted);margin-top:4px}
 .edit-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 @media (max-width:600px){ .cr-grid{grid-template-columns:1fr} .player{border-radius:16px} }
+
+/* ───────── Calendario ───────── */
+.next{display:flex;align-items:center;gap:18px;padding:16px 20px;border:1px solid color-mix(in srgb,var(--brand) 35%,transparent);background:color-mix(in srgb,var(--brand) 7%,var(--surface));border-radius:20px;margin-bottom:22px;width:100%;text-align:left}
+.next .lbl{font:500 11px JetBrains Mono,monospace;letter-spacing:.18em;color:var(--brand)}
+.next b{display:block;font-weight:600;font-size:17px}
+.next .go{margin-left:auto;color:var(--brand);font-weight:500;white-space:nowrap}
+.cal{padding:20px}
+.cal-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cal-top h2{font-size:28px;font-weight:500;margin-right:auto}
+.cal-top .nav{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:18px}
+.cal-top .nav:hover{background:var(--chip)}
+.pillbtn{border:1px solid var(--border);border-radius:999px;padding:6px 14px;font-size:14px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:16px;border-top:1px solid var(--border)}
+.cal-grid .dow{font:500 11px JetBrains Mono,monospace;letter-spacing:.14em;color:var(--muted);padding:10px 8px;text-transform:uppercase}
+.day{min-height:104px;border-top:1px solid var(--border);border-right:1px solid var(--border);padding:8px 6px;min-width:0}
+.day:nth-child(7n+7){border-right:0}
+.day .num{font-size:14px;color:var(--fg);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%}
+.day.out .num,.day.out .ev{opacity:.4}
+.day.today .num{background:var(--brand);color:#fff;font-weight:600}
+.ev{display:block;width:100%;text-align:left;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 4px;border-radius:6px;margin-top:3px;color:var(--muted)}
+.ev b{color:var(--fg);font-weight:600;margin-right:4px}
+.ev:hover{background:var(--brand-soft)}
+.agenda{display:none;margin-top:16px}
+.agenda button{display:flex;gap:12px;width:100%;text-align:left;padding:12px 4px;border-top:1px solid var(--border)}
+.agenda .d{font:500 12px JetBrains Mono,monospace;color:var(--brand);width:74px;flex:none;text-transform:uppercase}
+.modal-bg{position:fixed;inset:0;background:#0006;backdrop-filter:blur(3px);display:grid;place-items:center;z-index:60;padding:16px}
+.modal{background:var(--surface);border-radius:24px;box-shadow:0 30px 80px -20px #0008;padding:24px;width:min(460px,100%);max-height:90vh;overflow:auto;position:relative}
+.modal h2{font-size:28px;font-weight:500;padding-right:36px;line-height:1.2}
+.modal .x{position:absolute;right:16px;top:16px}
+.modal .when{margin-top:10px;font-weight:500}
+.modal .rep{color:var(--muted);font-size:14px;margin-top:4px}
+.modal .desc{margin-top:14px;color:var(--muted);white-space:pre-line}
+.modal .row{justify-content:flex-start;flex-wrap:wrap;margin-top:18px}
+.btn.line{background:transparent;color:var(--fg);border:1px solid var(--border)}
+a.btn{text-decoration:none}
+@media (max-width:600px){
+  .day{min-height:54px;padding:4px 2px;text-align:center}
+  .day .ev{display:none}
+  .day.has::after{content:'';display:block;width:6px;height:6px;border-radius:50%;background:var(--brand);margin:2px auto 0}
+  .agenda{display:block}
+  .cal-top h2{font-size:22px}
+}
+
+/* ───────── Recursos ───────── */
+.res-hero h1{font-size:clamp(32px,6vw,48px);font-weight:500;letter-spacing:-.02em;line-height:1.1;margin-top:6px}
+.res-hero p{color:var(--muted);max-width:600px;margin:12px 0 28px}
+.res{display:flex;flex-direction:column;overflow:hidden;margin:0}
+.art{aspect-ratio:16/10;position:relative;overflow:hidden}
+.art.blue{background:linear-gradient(135deg,#e6edfb,#f6f8fd)} .art.rose{background:linear-gradient(135deg,#fbe5e1,#fdf5f3)}
+.art.green{background:linear-gradient(135deg,#dff3ea,#f4faf7)} .art.violet{background:linear-gradient(135deg,#ece5fb,#f8f5fd)}
+:root[data-theme="dark"] .art{filter:brightness(.82) saturate(1.1)}
+.art svg{position:absolute;inset:0;width:100%;height:100%}
+.res-body{padding:18px 20px 20px;display:flex;flex-direction:column;flex:1}
+.res-body h3{font-size:22px;font-weight:500}
+.res-body p{color:var(--muted);font-size:14.5px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips span{font-size:12.5px;border:1px solid var(--border);background:var(--chip);border-radius:999px;padding:3px 10px}
+.res-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:18px}
+.res-acts .btn{padding:10px 16px;font-size:14px}
+.soon-tag{color:var(--muted);font-size:13px;padding:10px 0}
+select.c{appearance:auto}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -376,10 +437,12 @@ function render(){
   const view = state.tab==='Comunidad' ? communityHTML()
     : state.tab==='Leaderboard' ? leaderboardHTML()
     : state.tab==='Classroom' ? classroomHTML()
+    : state.tab==='Calendario' ? calendarHTML()
+    : state.tab==='Recursos' ? resourcesHTML()
     : `<div class="eyebrow">${state.tab}</div><div class="card soon" style="margin-top:12px"><h2 class="serif">${state.tab}</h2><p style="color:var(--muted)">Esta sección está en construcción.</p></div>`;
   // Conserva el reproductor si la lección no cambió (para que el video no se reinicie)
   const oldPlayer = document.getElementById('player');
-  $('#app').innerHTML = headerHTML() + `<main>${view}</main>`;
+  $('#app').innerHTML = headerHTML() + `<main>${view}</main>` + modalHTML();
   const newPlayer = document.getElementById('player');
   if(oldPlayer && newPlayer && oldPlayer.dataset.key===newPlayer.dataset.key) newPlayer.replaceWith(oldPlayer);
 }
@@ -441,6 +504,7 @@ document.addEventListener('submit', async e=>{
   e.preventDefault();
   if(e.target.id==='loginForm') return sendLink(e.target);
   if(e.target.dataset.cr) return crSubmit(e.target);
+  if(e.target.dataset.cal || e.target.dataset.res) return calResSubmit(e.target);
   const id=+e.target.closest('[data-id]').dataset.id, input=e.target.t, text=input.value.trim();
   if(!text) return;
   input.disabled = true;
@@ -642,6 +706,222 @@ async function crSubmit(form){
   crReload(msg);
 }
 
+// ═════════ Calendario ═════════
+const WEEK = 7*864e5;
+const today0 = () => { const d=new Date(); d.setHours(0,0,0,0); return d };
+const cal = { events:null, month:(()=>{const d=today0(); d.setDate(1); return d})(), modal:null };
+const tzCity = (()=>{ try{ return Intl.DateTimeFormat().resolvedOptions().timeZone.split('/').pop().replace(/_/g,' ') }catch(e){ return 'local' } })();
+const hhmm = d => d.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit',hour12:false});
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+const longDate = d => cap(d.toLocaleDateString('es',{weekday:'long', day:'numeric', month:'long'}));
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+
+async function loadCal(){
+  const { data, error } = await sb.from('events').select('*').order('starts_at');
+  if(error){ toast('Error al cargar el calendario: '+error.message); cal.events = cal.events||[]; return }
+  cal.events = data;
+}
+function occurrences(from, to){
+  const out = [];
+  for(const ev of cal.events||[]){
+    const s = new Date(ev.starts_at);
+    if(ev.recurrence==='weekly'){
+      const until = ev.repeat_until ? new Date(ev.repeat_until+'T23:59:59') : new Date(8.64e15);
+      let k = Math.max(0, Math.floor((from - s)/WEEK));
+      for(let t=new Date(s.getTime()+k*WEEK); t<to && t<=until; k++, t=new Date(s.getTime()+k*WEEK)) if(t>=from) out.push({ev, start:t});
+    } else if(s>=from && s<to) out.push({ev, start:s});
+  }
+  return out.sort((a,b)=>a.start-b.start);
+}
+function nextOcc(){
+  const now = new Date();
+  return occurrences(new Date(now.getTime()-12*36e5), new Date(now.getTime()+180*864e5))
+    .find(o=>o.start.getTime()+o.ev.duration_min*6e4 > now.getTime());
+}
+const gcalStamp = d => d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+function gcalUrl(o){
+  const end = new Date(o.start.getTime()+o.ev.duration_min*6e4);
+  const p = new URLSearchParams({action:'TEMPLATE', text:o.ev.title, dates:`${gcalStamp(o.start)}/${gcalStamp(end)}`, details:[o.ev.description, o.ev.meet_url?'Enlace: '+o.ev.meet_url:''].filter(Boolean).join('\n\n')});
+  if(o.ev.recurrence==='weekly') p.set('recur', 'RRULE:FREQ=WEEKLY'+(o.ev.repeat_until?';UNTIL='+o.ev.repeat_until.replace(/-/g,''):''));
+  return 'https://calendar.google.com/calendar/render?'+p.toString();
+}
+
+function calendarHTML(){
+  if(!cal.events) return `<div class="loading">Cargando calendario…</div>`;
+  const m = cal.month, y = m.getFullYear(), mo = m.getMonth();
+  const offset = (new Date(y,mo,1).getDay()+6)%7, days = new Date(y,mo+1,0).getDate();
+  const weeks = Math.ceil((offset+days)/7), gStart = new Date(y,mo,1-offset), gEnd = new Date(y,mo,1-offset+weeks*7);
+  const occ = occurrences(gStart, gEnd), t0 = ymd(today0());
+  const byDay = {}; occ.forEach((o,i)=>{ (byDay[ymd(o.start)] ||= []).push(i) });
+  cal.occ = occ;
+  const nx = nextOcc(); cal.next = nx;
+  const monthOcc = occ.filter(o=>o.start.getMonth()===mo);
+  const title = cap(m.toLocaleDateString('es',{month:'long', year:'numeric'}));
+  return `
+    <div class="cr-head"><div class="eyebrow">Calendario</div>${me.is_team?`<button class="btn ghost" data-cal="newEvent">＋ Nuevo evento</button>`:''}</div>
+    ${nx?`<button class="next" data-cal="openNext"><span class="lbl">PRÓXIMO</span><span><b>${esc(nx.ev.title)}</b><span class="time">${longDate(nx.start)} · ${hhmm(nx.start)}</span></span><span class="go">Ver y entrar →</span></button>`:''}
+    <section class="card cal">
+      <div class="cal-top"><h2 class="serif">${title}</h2><button class="pillbtn" data-cal="today">Hoy</button><button class="nav" data-cal="prev" title="Mes anterior">‹</button><button class="nav" data-cal="next" title="Mes siguiente">›</button></div>
+      <div class="time" style="margin-top:4px">Horarios en tu hora local (${esc(tzCity)}).</div>
+      <div class="cal-grid">
+        ${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(d=>`<div class="dow">${d}</div>`).join('')}
+        ${Array.from({length:weeks*7},(_,i)=>{ const d=new Date(y,mo,1-offset+i), k=ymd(d), list=byDay[k]||[];
+          return `<div class="day ${d.getMonth()!==mo?'out':''} ${k===t0?'today':''} ${list.length?'has':''}"><span class="num">${d.getDate()}</span>
+            ${list.map(j=>`<button class="ev" data-cal="open" data-i="${j}" title="${esc(occ[j].ev.title)}"><b>${hhmm(occ[j].start)}</b>${esc(occ[j].ev.title)}</button>`).join('')}</div>` }).join('')}
+      </div>
+      <div class="agenda">${monthOcc.length? monthOcc.map(o=>`<button data-cal="open" data-i="${occ.indexOf(o)}"><span class="d">${o.start.toLocaleDateString('es',{weekday:'short', day:'numeric'})}</span><span><b>${hhmm(o.start)}</b> · ${esc(o.ev.title)}</span></button>`).join('') : '<div class="time" style="padding:12px 0">No hay eventos este mes.</div>'}</div>
+    </section>`;
+}
+
+function eventModalHTML(o){
+  const end = new Date(o.start.getTime()+o.ev.duration_min*6e4);
+  const wd = o.start.toLocaleDateString('es',{weekday:'long'});
+  const rep = o.ev.recurrence==='weekly' ? `🔁 Todos los ${wd}${wd.endsWith('s')?'':'s'}${o.ev.repeat_until?' hasta el '+new Date(o.ev.repeat_until+'T12:00').toLocaleDateString('es',{day:'2-digit',month:'2-digit',year:'numeric'}):''}` : '';
+  return `<h2 class="serif">${esc(o.ev.title)}</h2>
+    <div class="when">${longDate(o.start)} · ${hhmm(o.start)} a ${hhmm(end)}</div>
+    ${rep?`<div class="rep">${rep}</div>`:''}
+    ${o.ev.description?`<div class="desc">${esc(o.ev.description)}</div>`:''}
+    <div class="row">
+      ${o.ev.meet_url?`<a class="btn" href="${esc(o.ev.meet_url)}" target="_blank" rel="noopener">🎥 Entrar a la llamada</a>`:`<span class="btn ghost" style="cursor:default">🎥 Enlace pendiente</span>`}
+      <a class="btn line" href="${esc(gcalUrl(o))}" target="_blank" rel="noopener">📅 Agregar a mi calendario</a>
+    </div>
+    ${me.is_team?`<div class="edit-bar"><button class="ed" data-cal="editEvent" data-id="${o.ev.id}">Editar evento</button><button class="ed red" data-cal="delEvent" data-id="${o.ev.id}">Eliminar evento</button></div>`:''}`;
+}
+function eventFormHTML(ev){
+  const s = ev ? new Date(ev.starts_at) : (()=>{const d=new Date(); d.setDate(d.getDate()+1); d.setHours(15,0,0,0); return d})();
+  return `<form data-cal="eventForm" ${ev?`data-id="${ev.id}"`:''} class="form-card" style="padding:0;margin:0">
+    <h2 class="serif" style="margin-bottom:6px">${ev?'Editar evento':'Nuevo evento'}</h2>
+    <label>Título</label><input class="c" name="title" required maxlength="100" value="${esc(ev?.title||'')}">
+    <label>Descripción</label><textarea name="description" rows="3" maxlength="2000">${esc(ev?.description||'')}</textarea>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+      <div><label>Fecha</label><input class="c" type="date" name="date" required value="${ymd(s)}"></div>
+      <div><label>Hora</label><input class="c" type="time" name="time" required value="${pad(s.getHours())}:${pad(s.getMinutes())}"></div>
+      <div><label>Minutos</label><input class="c" type="number" name="duration_min" min="5" max="720" required value="${ev?.duration_min||60}"></div>
+    </div>
+    <div class="hint">En tu hora local (${esc(tzCity)}).</div>
+    <label>Enlace de la llamada (Zoom, Meet…)</label><input class="c" type="url" name="meet_url" placeholder="https://…" value="${esc(ev?.meet_url||'')}">
+    <label><input type="checkbox" name="weekly" ${ev?.recurrence==='weekly'?'checked':''}> Se repite todas las semanas</label>
+    <label>Hasta (opcional)</label><input class="c" type="date" name="repeat_until" value="${ev?.repeat_until||''}">
+    <div class="row"><button type="button" class="btn ghost" data-cal="close">Cancelar</button><button class="btn">Guardar</button></div>
+  </form>`;
+}
+
+// ═════════ Recursos ═════════
+const resx = { items:null };
+const TINT = {blue:'#7f9fe0', rose:'#e3a191', green:'#6cbf9c', violet:'#a48ee3'};
+function artSVG(art, tint){
+  const c = TINT[tint]||TINT.blue;
+  const g = {
+    chat:`<rect x="150" y="62" width="150" height="34" rx="9" fill="${c}" opacity=".85"/><rect x="290" y="66" width="34" height="34" rx="9" fill="${c}" opacity=".3"/><rect x="128" y="110" width="150" height="34" rx="9" fill="${c}" opacity=".55"/><rect x="106" y="158" width="150" height="34" rx="9" fill="${c}" opacity=".35"/><circle cx="78" cy="186" r="6" fill="${c}" opacity=".8"/>`,
+    flow:`<rect x="70" y="112" width="40" height="34" rx="9" fill="${c}"/><path d="M110 129h45M215 129c40 0 40-48 80-48M215 129c40 0 40 48 80 48" stroke="${c}" stroke-width="2.5" fill="none" opacity=".7"/><rect x="155" y="112" width="60" height="34" rx="9" fill="${c}" opacity=".7"/><rect x="295" y="64" width="54" height="34" rx="9" fill="${c}" opacity=".55"/><rect x="295" y="160" width="54" height="34" rx="9" fill="${c}" opacity=".55"/>`,
+    grid:[0,1,2].map(i=>`<rect x="110" y="${66+i*46}" width="28" height="28" rx="8" fill="${c}" opacity="${i<2?.9:.35}"/>${i<2?`<path d="M117 ${80+i*46}l5 5 10-11" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`:''}<rect x="150" y="${72+i*46}" width="${150-i*24}" height="16" rx="8" fill="${c}" opacity="${.6-i*.12}"/>`).join(''),
+    doc:`<rect x="140" y="38" width="120" height="164" rx="12" fill="#fff" opacity=".9"/><rect x="140" y="38" width="120" height="164" rx="12" fill="none" stroke="${c}" stroke-opacity=".5"/><rect x="158" y="62" width="70" height="12" rx="6" fill="${c}"/>${[0,1,2,3,4].map(i=>`<rect x="158" y="${90+i*18}" width="${84-(i%2)*20}" height="8" rx="4" fill="${c}" opacity=".45"/>`).join('')}`
+  };
+  return `<svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${g[art]||g.chat}</svg>`;
+}
+async function loadRes(){
+  const { data, error } = await sb.from('resources').select('*').order('position').order('id');
+  if(error){ toast('Error al cargar recursos: '+error.message); resx.items = resx.items||[]; return }
+  resx.items = data;
+}
+const LINK_LABEL = {template:'⧉ Ver plantilla', download:'⬇ Descargar', link:'↗ Abrir'};
+function resourcesHTML(){
+  if(!resx.items) return `<div class="loading">Cargando recursos…</div>`;
+  return `
+    <div class="cr-head"><div class="eyebrow">Recursos</div>${me.is_team?`<button class="btn ghost" data-res="new">＋ Nuevo recurso</button>`:''}</div>
+    <div class="res-hero"><h1 class="serif">Plantillas y recursos listos para usar</h1>
+      <p>Lo que usamos en Conect.AI: plantillas, guiones y herramientas para adaptar a tus clientes.</p></div>
+    ${resx.items.length?`<div class="cr-grid">${resx.items.map(r=>`
+      <article class="card res">
+        <div class="art ${esc(r.tint)}">${artSVG(r.art, r.tint)}</div>
+        <div class="res-body"><h3 class="serif">${esc(r.title)}</h3><p>${esc(r.description)}</p>
+          ${r.tags?.length?`<div class="chips">${r.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}
+          <div class="res-acts">
+            ${r.link_url?`<a class="btn" href="${esc(r.link_url)}" target="_blank" rel="noopener">${LINK_LABEL[r.link_kind]||'Abrir'}</a>`:`<span class="soon-tag">Disponible pronto</span>`}
+            ${r.video_url?`<a class="btn line" href="${esc(r.video_url)}" target="_blank" rel="noopener">▶ Video para usarlo</a>`:''}
+            ${me.is_team?`<button class="ed" style="margin-left:auto" data-res="edit" data-id="${r.id}">Editar</button>`:''}
+          </div></div>
+      </article>`).join('')}</div>`
+    : `<div class="card empty">Todavía no hay recursos.</div>`}`;
+}
+function resFormHTML(r){
+  const opt = (name, cur, pairs) => `<select class="c" name="${name}">${pairs.map(([v,l])=>`<option value="${v}" ${cur===v?'selected':''}>${l}</option>`).join('')}</select>`;
+  return `<form data-res="form" ${r?`data-id="${r.id}"`:''} class="form-card" style="padding:0;margin:0">
+    <h2 class="serif" style="margin-bottom:6px">${r?'Editar recurso':'Nuevo recurso'}</h2>
+    <label>Título</label><input class="c" name="title" required maxlength="100" value="${esc(r?.title||'')}">
+    <label>Descripción</label><textarea name="description" rows="3" maxlength="1000">${esc(r?.description||'')}</textarea>
+    <label>Etiquetas (separadas por coma)</label><input class="c" name="tags" placeholder="Ventas, WhatsApp" value="${esc((r?.tags||[]).join(', '))}">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div><label>Ilustración</label>${opt('art', r?.art||'chat', [['chat','Mensajes'],['flow','Diagrama'],['grid','Checklist'],['doc','Documento']])}</div>
+      <div><label>Color</label>${opt('tint', r?.tint||'blue', [['blue','Azul'],['rose','Coral'],['green','Verde'],['violet','Violeta']])}</div>
+    </div>
+    <label>Tipo de botón</label>${opt('link_kind', r?.link_kind||'template', [['template','Ver plantilla'],['download','Descargar'],['link','Abrir enlace']])}
+    <label>Enlace (Google Drive, Notion, GitHub…)</label><input class="c" type="url" name="link_url" placeholder="https://…" value="${esc(r?.link_url||'')}">
+    <label>Enlace del video explicativo (opcional)</label><input class="c" type="url" name="video_url" placeholder="https://…" value="${esc(r?.video_url||'')}">
+    <div class="row">${r?`<button type="button" class="btn ghost" style="color:var(--accent)" data-res="del" data-id="${r.id}">Eliminar</button>`:''}<button type="button" class="btn ghost" data-res="close">Cancelar</button><button class="btn">Guardar</button></div>
+  </form>`;
+}
+
+// ───────── Ventana emergente compartida ─────────
+function modalHTML(){
+  const md = cal.modal; if(!md) return '';
+  const inner = md.kind==='event' ? eventModalHTML(md.o) : md.kind==='eventForm' ? eventFormHTML(md.ev) : resFormHTML(md.r);
+  return `<div class="modal-bg" data-modal-bg><div class="modal" role="dialog" aria-modal="true"><button class="icon x" data-cal="close" title="Cerrar">✕</button>${inner}</div></div>`;
+}
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && cal.modal){ cal.modal=null; render() } });
+
+document.addEventListener('click', async e=>{
+  if(e.target.matches('[data-modal-bg]')){ cal.modal=null; return render() }
+  const t = e.target.closest('[data-cal],[data-res]'); if(!t || t.tagName==='FORM') return;
+  e.preventDefault(); e.stopPropagation();
+  const id = +t.dataset.id;
+  switch(t.dataset.cal || 'res:'+t.dataset.res){
+    case 'prev': cal.month = new Date(cal.month.getFullYear(), cal.month.getMonth()-1, 1); return render();
+    case 'next': cal.month = new Date(cal.month.getFullYear(), cal.month.getMonth()+1, 1); return render();
+    case 'today': cal.month = (()=>{const d=today0(); d.setDate(1); return d})(); return render();
+    case 'open': cal.modal = {kind:'event', o:cal.occ[+t.dataset.i]}; return render();
+    case 'openNext': cal.modal = {kind:'event', o:cal.next}; return render();
+    case 'close': case 'res:close': cal.modal = null; return render();
+    case 'newEvent': cal.modal = {kind:'eventForm', ev:null}; return render();
+    case 'editEvent': cal.modal = {kind:'eventForm', ev:cal.events.find(x=>x.id===id)}; return render();
+    case 'delEvent': {
+      if(!confirm('¿Eliminar este evento? Si se repite, se eliminan todas sus fechas.')) return;
+      const {error} = await sb.from('events').delete().eq('id', id); if(error) return toast('Error: '+error.message);
+      cal.modal=null; await loadCal(); render(); return toast('Evento eliminado');
+    }
+    case 'res:new': cal.modal = {kind:'resForm', r:null}; return render();
+    case 'res:edit': cal.modal = {kind:'resForm', r:resx.items.find(x=>x.id===id)}; return render();
+    case 'res:del': {
+      if(!confirm('¿Eliminar este recurso?')) return;
+      const {error} = await sb.from('resources').delete().eq('id', id); if(error) return toast('Error: '+error.message);
+      cal.modal=null; await loadRes(); render(); return toast('Recurso eliminado');
+    }
+  }
+}, true);
+
+async function calResSubmit(form){
+  const fd = Object.fromEntries(new FormData(form)), btn = form.querySelector('button:not([type=button])');
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  let res;
+  if(form.dataset.cal==='eventForm'){
+    const start = new Date(`${fd.date}T${fd.time}`);
+    if(isNaN(start)){ btn.disabled=false; btn.textContent='Guardar'; return toast('Revisa la fecha y la hora') }
+    const row = {title:fd.title.trim(), description:(fd.description||'').trim(), starts_at:start.toISOString(), duration_min:+fd.duration_min,
+      meet_url:(fd.meet_url||'').trim()||null, recurrence: fd.weekly?'weekly':'none', repeat_until: fd.weekly && fd.repeat_until ? fd.repeat_until : null};
+    res = form.dataset.id ? await sb.from('events').update(row).eq('id', +form.dataset.id) : await sb.from('events').insert(row);
+    if(!res.error){ await loadCal(); cal.month = new Date(start.getFullYear(), start.getMonth(), 1) }
+  } else {
+    const row = {title:fd.title.trim(), description:(fd.description||'').trim(), tags:(fd.tags||'').split(',').map(s=>s.trim()).filter(Boolean).slice(0,8),
+      art:fd.art, tint:fd.tint, link_kind:fd.link_kind, link_url:(fd.link_url||'').trim()||null, video_url:(fd.video_url||'').trim()||null};
+    res = form.dataset.id ? await sb.from('resources').update(row).eq('id', +form.dataset.id)
+      : await sb.from('resources').insert({...row, position:(resx.items.length? Math.max(...resx.items.map(x=>x.position))+1 : 1)});
+    if(!res.error) await loadRes();
+  }
+  if(res.error){ btn.disabled=false; btn.textContent='Guardar'; return toast('Error: '+res.error.message) }
+  cal.modal = null; render(); toast('Guardado ✅');
+}
+
 // ───────── Rutas (#/comunidad, #/classroom, #/curso/slug/leccion) ─────────
 const TAB_BY_PATH = {comunidad:'Comunidad', classroom:'Classroom', calendario:'Calendario', recursos:'Recursos', leaderboard:'Leaderboard'};
 async function route(){
@@ -650,7 +930,10 @@ async function route(){
   if(p0==='curso'){ state.tab='Classroom'; cr.slug=p1||null; cr.lessonId=+p2||null }
   else { state.tab = TAB_BY_PATH[p0] || 'Comunidad'; cr.slug=null; cr.lessonId=null }
   if(cr.slug!==prevSlug){ cr.editing=false; cr.form=null; cr.openMod={} }
+  cal.modal = null;
   if(state.tab==='Classroom' && !cr.courses){ render(); await loadClassroom() }
+  if(state.tab==='Calendario' && !cal.events){ render(); await loadCal() }
+  if(state.tab==='Recursos' && !resx.items){ render(); await loadRes() }
   render();
   if(p0==='curso' && p2) window.scrollTo({top:0, behavior:'smooth'});
 }
