@@ -126,6 +126,58 @@ textarea:focus,input.c:focus{border-color:var(--brand)}
 .menu button{display:block;width:100%;text-align:left;padding:8px 12px;border-radius:8px;font-size:14px}
 .menu button:hover{background:var(--chip)}
 .loading{text-align:center;color:var(--muted);padding:60px}
+
+/* ───────── Classroom ───────── */
+.cr-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:36px 0 18px}
+.cr-head .eyebrow{margin:0}
+.cr-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.course{display:block;color:inherit;text-decoration:none;overflow:hidden;margin:0;transition:transform .15s,box-shadow .15s}
+.course:hover{transform:translateY(-2px)}
+.cover{aspect-ratio:16/10;position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 100%,#0d2f86 0%,#081c58 55%,#040c2e 100%);display:grid;place-items:center;padding:0 22px}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover svg{position:absolute;left:12%;top:16%;width:76%;height:auto;opacity:.9}
+.cover span{position:relative;color:#fff;font:800 clamp(18px,3.3vw,30px)/1.05 Montserrat,sans-serif;text-transform:uppercase;text-align:center;letter-spacing:.01em;text-shadow:0 0 18px #2f86ffcc,0 0 2px #9fd2ff}
+.course-body{padding:18px 20px 20px}
+.course-body h3{font-size:22px;font-weight:500;margin-bottom:6px}
+.course-body p{color:var(--muted);font-size:14.5px;min-height:44px}
+.bar{height:6px;border-radius:99px;background:var(--chip);overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .3s}
+.meta{font:500 11px JetBrains Mono,monospace;letter-spacing:.16em;color:var(--muted);margin-top:8px;text-transform:uppercase}
+.draft{position:absolute;top:12px;left:12px;background:#ffb020;color:#2a1a00;font-size:11px;font-weight:700;border-radius:6px;padding:2px 8px;z-index:1}
+.player{aspect-ratio:16/9;border-radius:24px;overflow:hidden;background:#000;box-shadow:var(--shadow);margin-top:24px}
+.player iframe,.player video{width:100%;height:100%;border:0;display:block}
+.player .cover{aspect-ratio:auto;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.player .cover small{position:relative;color:#9fb0d6;font-size:14px;margin-top:10px}
+.lesson-top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;margin-top:26px}
+.lesson-top h1{font-size:clamp(26px,4.5vw,36px);font-weight:500;line-height:1.2}
+.check{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;border:2px solid var(--border);color:transparent;font-size:20px;font-weight:700}
+.check.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.check:hover{border-color:var(--brand)}
+.lesson-desc{white-space:pre-line;margin:16px 0 0;color:var(--fg)}
+.nav-lessons{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--border);margin-top:24px;padding-top:18px}
+.nav-lessons a{color:var(--brand);text-decoration:none;font-weight:500;font-size:15px}
+.back{display:inline-block;color:var(--muted);text-decoration:none;font-size:14px;margin:34px 0 10px}
+.syl-title{font-size:22px;font-weight:500}
+.mod{margin-top:12px}
+.mod-h{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--chip);border-radius:12px;padding:10px 12px;font-weight:600;font-size:15px}
+.mod-h .n{font:500 12px JetBrains Mono,monospace;color:var(--brand)}
+.mod-h .r{margin-left:auto;display:flex;gap:8px;align-items:center;color:var(--muted)}
+.les{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:inherit;text-decoration:none;font-size:15px;margin-top:4px;border:1px solid transparent}
+.les:hover{background:var(--chip)}
+.les.cur{background:var(--chip);border-color:var(--border)}
+.dotc{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);flex:none;display:grid;place-items:center;font-size:12px;color:transparent}
+.dotc.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.mini{width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:12px}
+.les .dur{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap}
+.ed{font-size:13px;color:var(--brand);padding:4px 8px;border-radius:8px}
+.ed:hover{background:var(--brand-soft)}
+.ed.red{color:var(--accent)}
+.form-card{padding:20px;margin-top:18px}
+.form-card h3{font-size:20px;font-weight:500;margin-bottom:12px}
+.form-card label{display:block;font:500 11px JetBrains Mono,monospace;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;margin:10px 0 6px}
+.form-card .hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.edit-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+@media (max-width:600px){ .cr-grid{grid-template-columns:1fr} .player{border-radius:16px} }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -323,8 +375,13 @@ function leaderboardHTML(){
 function render(){
   const view = state.tab==='Comunidad' ? communityHTML()
     : state.tab==='Leaderboard' ? leaderboardHTML()
+    : state.tab==='Classroom' ? classroomHTML()
     : `<div class="eyebrow">${state.tab}</div><div class="card soon" style="margin-top:12px"><h2 class="serif">${state.tab}</h2><p style="color:var(--muted)">Esta sección está en construcción.</p></div>`;
+  // Conserva el reproductor si la lección no cambió (para que el video no se reinicie)
+  const oldPlayer = document.getElementById('player');
   $('#app').innerHTML = headerHTML() + `<main>${view}</main>`;
+  const newPlayer = document.getElementById('player');
+  if(oldPlayer && newPlayer && oldPlayer.dataset.key===newPlayer.dataset.key) newPlayer.replaceWith(oldPlayer);
 }
 
 // ───────── Acciones ─────────
@@ -338,7 +395,7 @@ async function run(promise, okMsg){
 document.addEventListener('click', async e=>{
   if(state.menu && !e.target.closest('.menu,[data-act="menu"]')){ state.menu=false; render() }
   const t = e.target.closest('[data-tab],[data-filter],[data-act],[data-win]'); if(!t || t.tagName==='FORM') return;
-  if(t.dataset.tab){state.tab=t.dataset.tab;return render()}
+  if(t.dataset.tab){ const h='#/'+t.dataset.tab.toLowerCase(); if(location.hash===h){ cr.slug=null; return route() } location.hash=h; return }
   if(t.dataset.filter){state.filter=t.dataset.filter;return render()}
   if(t.dataset.win){state.winType=t.dataset.win;state.composer='write';render();return $('#winTitle').focus()}
   const id = +t.closest('[data-id]')?.dataset.id, p = posts.find(x=>x.id===id);
@@ -383,6 +440,7 @@ document.addEventListener('input', e=>{
 document.addEventListener('submit', async e=>{
   e.preventDefault();
   if(e.target.id==='loginForm') return sendLink(e.target);
+  if(e.target.dataset.cr) return crSubmit(e.target);
   const id=+e.target.closest('[data-id]').dataset.id, input=e.target.t, text=input.value.trim();
   if(!text) return;
   input.disabled = true;
@@ -392,6 +450,212 @@ document.addEventListener('submit', async e=>{
   } else input.disabled=false;
 });
 
+// ═════════ Classroom ═════════
+const cr = { courses:null, done:new Set(), slug:null, lessonId:null, openMod:{}, editing:false, form:null, newCourse:false };
+const byPos = (a,b)=>a.position-b.position || a.id-b.id;
+
+async function loadClassroom(){
+  const [{data, error}, prog] = await Promise.all([
+    sb.from('courses').select('id,slug,title,description,cover_url,position,published, modules(id,title,position, lessons(id,title,description,video_url,duration_min,position))').order('position'),
+    sb.from('lesson_progress').select('lesson_id')
+  ]);
+  if(error){ toast('Error al cargar el Classroom: '+error.message); cr.courses = cr.courses||[]; return }
+  cr.courses = data.map(c=>({...c, modules:(c.modules||[]).sort(byPos).map(m=>({...m, lessons:(m.lessons||[]).sort(byPos)}))})).sort(byPos);
+  cr.done = new Set((prog.data||[]).map(r=>r.lesson_id));
+}
+const allLessons = c => c.modules.flatMap(m=>m.lessons);
+function stats(c){ const ls=allLessons(c), d=ls.filter(l=>cr.done.has(l.id)).length; return {d, t:ls.length, pct: ls.length? Math.round(d*100/ls.length) : 0} }
+const slugify = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60) || 'curso';
+
+function coverHTML(c){
+  if(c.cover_url) return `<div class="cover"><img src="${esc(c.cover_url)}" alt=""></div>`;
+  return `<div class="cover"><svg viewBox="0 0 400 140" aria-hidden="true"><defs><linearGradient id="cv${c.id}" x1="0" x2="1"><stop offset="0" stop-color="#1f5cff" stop-opacity="0"/><stop offset=".35" stop-color="#2468ff"/><stop offset="1" stop-color="#7fe6ff"/></linearGradient></defs><path d="M20 120 Q200 -40 380 120" fill="none" stroke="url(#cv${c.id})" stroke-width="4" stroke-linecap="round"/></svg><span>${esc(c.title)}</span></div>`;
+}
+
+// Convierte un enlace de YouTube, Vimeo, Loom, Google Drive o Bunny en reproductor
+function videoHTML(url){
+  if(!url) return '';
+  let u; try{ u = new URL(url) }catch(e){ return '' }
+  if(u.protocol!=='https:') return '';
+  const h = u.hostname.replace(/^www\.|^m\./,''), seg = u.pathname.split('/').filter(Boolean);
+  let src = null;
+  if(h==='youtube.com' && u.searchParams.get('v')) src = 'https://www.youtube-nocookie.com/embed/'+u.searchParams.get('v');
+  else if(h==='youtube.com' && ['shorts','embed','live'].includes(seg[0])) src = 'https://www.youtube-nocookie.com/embed/'+seg[1];
+  else if(h==='youtu.be') src = 'https://www.youtube-nocookie.com/embed/'+seg[0];
+  else if(h==='vimeo.com' && /^\d+$/.test(seg[0])) src = 'https://player.vimeo.com/video/'+seg[0]+(seg[1]?'?h='+seg[1]:'');
+  else if(h==='player.vimeo.com') src = url;
+  else if(h==='loom.com' && seg[0]==='share') src = 'https://www.loom.com/embed/'+seg[1];
+  else if(h==='drive.google.com' && seg[0]==='file') src = `https://drive.google.com/file/d/${seg[2]}/preview`;
+  else if(h==='iframe.mediadelivery.net' || h==='player.mediadelivery.net') src = url;
+  else if(/\.(mp4|webm|mov)$/i.test(u.pathname)) return `<video src="${esc(url)}" controls playsinline preload="metadata"></video>`;
+  if(!src) return '';
+  return `<iframe src="${esc(src)}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+}
+
+function courseFormHTML(c){
+  return `<form class="card form-card" data-cr="course" ${c?`data-cid="${c.id}"`:''}>
+    <h3 class="serif">${c?'Editar curso':'Nuevo curso'}</h3>
+    <label>Título</label><input class="c" name="title" required maxlength="80" value="${esc(c?.title||'')}">
+    <label>Descripción corta</label><input class="c" name="description" maxlength="300" value="${esc(c?.description||'')}">
+    <label>Imagen de portada (opcional)</label><input class="c" name="cover_url" type="url" placeholder="https://…" value="${esc(c?.cover_url||'')}">
+    <div class="hint">Si la dejas vacía, se genera una portada con el título.</div>
+    <label><input type="checkbox" name="published" ${c?.published===false?'':'checked'}> Publicado (visible para los miembros)</label>
+    <div class="row"><button type="button" class="btn ghost" data-cr="cancel">Cancelar</button>${c?`<button type="button" class="btn ghost" style="color:var(--accent)" data-cr="delCourse" data-cid="${c.id}">Eliminar curso</button>`:''}<button class="btn">Guardar</button></div>
+  </form>`;
+}
+function moduleFormHTML(m, courseId){
+  return `<form class="card form-card" data-cr="module" ${m?`data-mid="${m.id}"`:''} data-cid="${courseId}">
+    <h3 class="serif">${m?'Editar módulo':'Nuevo módulo'}</h3>
+    <label>Título del módulo</label><input class="c" name="title" required maxlength="80" value="${esc(m?.title||'')}">
+    <div class="row"><button type="button" class="btn ghost" data-cr="cancel">Cancelar</button><button class="btn">Guardar</button></div>
+  </form>`;
+}
+function lessonFormHTML(l, moduleId){
+  return `<form class="card form-card" data-cr="lesson" ${l?`data-lid="${l.id}"`:''} data-mid="${moduleId}">
+    <h3 class="serif">${l?'Editar lección':'Nueva lección'}</h3>
+    <label>Título</label><input class="c" name="title" required maxlength="120" value="${esc(l?.title||'')}">
+    <label>Enlace del video</label><input class="c" name="video_url" type="url" placeholder="https://youtu.be/…  ·  https://vimeo.com/…  ·  https://www.loom.com/share/…" value="${esc(l?.video_url||'')}">
+    <div class="hint">Sirve YouTube (puede ser "No listado"), Vimeo, Loom, Google Drive o Bunny Stream.</div>
+    <label>Duración (minutos)</label><input class="c" name="duration_min" type="number" min="0" max="600" value="${l?.duration_min??''}">
+    <label>Descripción</label><textarea name="description" rows="5" maxlength="5000">${esc(l?.description||'')}</textarea>
+    <div class="row"><button type="button" class="btn ghost" data-cr="cancel">Cancelar</button><button class="btn">Guardar</button></div>
+  </form>`;
+}
+
+function classroomHTML(){
+  if(!cr.courses) return `<div class="loading">Cargando cursos…</div>`;
+  if(cr.slug) return courseHTML();
+  const list = cr.courses;
+  return `
+    <div class="cr-head"><div class="eyebrow">Classroom</div>${me.is_team?`<button class="btn ghost" data-cr="newCourse">＋ Nuevo curso</button>`:''}</div>
+    ${cr.newCourse?courseFormHTML(null):''}
+    ${list.length?`<div class="cr-grid">${list.map(c=>{const s=stats(c);return `
+      <a class="card course" href="#/curso/${c.slug}" style="position:relative">
+        ${c.published?'':'<span class="draft">BORRADOR</span>'}
+        ${coverHTML(c)}
+        <div class="course-body"><h3 class="serif">${esc(c.title)}</h3><p>${esc(c.description)}</p>
+          <div class="bar"><i style="width:${s.pct}%"></i></div><div class="meta">${s.d} de ${s.t} · ${s.pct}%</div></div>
+      </a>`}).join('')}</div>`
+    : `<div class="card empty">Todavía no hay cursos.${me.is_team?' Crea el primero con “Nuevo curso”.':''}</div>`}`;
+}
+
+function courseHTML(){
+  const c = cr.courses.find(x=>x.slug===cr.slug);
+  if(!c) return `<a class="back" href="#/classroom">‹ Classroom</a><div class="card empty">Este curso no existe o no está disponible.</div>`;
+  const ls = allLessons(c);
+  let l = ls.find(x=>x.id===cr.lessonId) || ls.find(x=>!cr.done.has(x.id)) || ls[0];
+  const i = l ? ls.indexOf(l) : -1, prev = ls[i-1], next = ls[i+1], s = stats(c);
+  if(l && cr._auto!==l.id){ cr._auto=l.id; c.modules.forEach(m=>{ if(m.lessons.includes(l)) cr.openMod[m.id]=true }) }
+  const player = !l ? '' : (videoHTML(l.video_url)
+     ? `<div class="player" id="player" data-key="${l.id}|${esc(l.video_url)}">${videoHTML(l.video_url)}</div>`
+     : `<div class="player"><div class="cover"><span>${esc(l.title)}</span><small>🎬 Video próximamente</small></div></div>`);
+  const f = cr.form;
+  const formFor = (type,id) => f && f.type===type && f.id===id;
+  return `
+    ${l ? `${player}
+    <div class="lesson-top"><div><h1 class="serif">${esc(l.title)}</h1>${l.duration_min?`<div class="time" style="margin-top:6px">⏱ ${l.duration_min} min</div>`:''}</div>
+      <button class="check ${cr.done.has(l.id)?'on':''}" data-cr="toggleDone" data-lid="${l.id}" title="${cr.done.has(l.id)?'Marcar como no vista':'Marcar como completada'}">✓</button></div>
+    ${l.description?`<p class="lesson-desc">${esc(l.description)}</p>`:''}
+    <div class="nav-lessons"><span>${prev?`<a href="#/curso/${c.slug}/${prev.id}">← ${esc(prev.title)}</a>`:''}</span><span style="text-align:right">${next?`<a href="#/curso/${c.slug}/${next.id}">${esc(next.title)} →</a>`:''}</span></div>`
+    : `<div class="card empty" style="margin-top:24px">Este curso todavía no tiene lecciones.</div>`}
+
+    <a class="back" href="#/classroom">‹ Classroom</a>
+    <div style="display:flex;align-items:center;gap:10px;justify-content:space-between"><h2 class="syl-title serif">${esc(c.title)}</h2>
+      ${me.is_team?`<button class="ed" data-cr="toggleEdit">${cr.editing?'✓ Terminar edición':'✏️ Editar curso'}</button>`:''}</div>
+    <div class="bar"><i style="width:${s.pct}%"></i></div><div class="meta">${s.d} de ${s.t} · ${s.pct}%</div>
+    ${cr.editing?`<div class="edit-bar"><button class="btn ghost" data-cr="editCourse">Datos del curso</button><button class="btn ghost" data-cr="newModule">＋ Módulo</button></div>`:''}
+    ${formFor('course',c.id)?courseFormHTML(c):''}
+    ${formFor('module','new')?moduleFormHTML(null,c.id):''}
+    ${c.modules.map((m,mi)=>{
+      const mDone = m.lessons.length && m.lessons.every(x=>cr.done.has(x.id)), open = cr.openMod[m.id] || cr.editing;
+      return `<div class="mod">
+        <button class="mod-h" data-cr="toggleMod" data-mid="${m.id}"><span class="n">${String(mi+1).padStart(2,'0')}</span>${esc(m.title)}
+          <span class="r">${mDone?'<span class="mini">✓</span>':''}${open?'⌄':'›'}</span></button>
+        ${cr.editing?`<div class="edit-bar" style="margin:6px 0 0 8px"><button class="ed" data-cr="editModule" data-mid="${m.id}">Renombrar</button><button class="ed" data-cr="newLesson" data-mid="${m.id}">＋ Lección</button><button class="ed red" data-cr="delModule" data-mid="${m.id}">Eliminar módulo</button></div>`:''}
+        ${formFor('module',m.id)?moduleFormHTML(m,c.id):''}
+        ${formFor('lesson','new:'+m.id)?lessonFormHTML(null,m.id):''}
+        ${open?m.lessons.map(x=>`
+          <a class="les ${l&&x.id===l.id?'cur':''}" href="#/curso/${c.slug}/${x.id}">
+            <span class="dotc ${cr.done.has(x.id)?'on':''}">✓</span><span>${esc(x.title)}</span>
+            ${cr.editing?`<span class="dur"><button class="ed" data-cr="editLesson" data-lid="${x.id}" data-mid="${m.id}">Editar</button><button class="ed red" data-cr="delLesson" data-lid="${x.id}">Borrar</button></span>`
+              : (x.video_url?(x.duration_min?`<span class="dur">${x.duration_min} min</span>`:''):'<span class="dur">Próximamente</span>')}
+          </a>${formFor('lesson',x.id)?lessonFormHTML(x,m.id):''}`).join(''):''}
+      </div>`}).join('')}`;
+}
+
+async function crReload(msg){ await loadClassroom(); cr.form=null; cr.newCourse=false; if(msg) toast(msg); render() }
+
+document.addEventListener('click', async e=>{
+  const t = e.target.closest('[data-cr]'); if(!t || t.tagName==='FORM') return;
+  e.preventDefault(); e.stopPropagation();
+  const c = cr.courses?.find(x=>x.slug===cr.slug);
+  const lid = +t.dataset.lid, mid = +t.dataset.mid, cid = +t.dataset.cid;
+  switch(t.dataset.cr){
+    case 'toggleDone': {
+      const done = cr.done.has(lid);
+      done ? cr.done.delete(lid) : cr.done.add(lid); render();
+      const { error } = done ? await sb.from('lesson_progress').delete().match({user_id:me.id, lesson_id:lid}) : await sb.from('lesson_progress').insert({lesson_id:lid});
+      if(error){ done ? cr.done.add(lid) : cr.done.delete(lid); render(); return toast('Error: '+error.message) }
+      if(!done) toast('¡Lección completada! ✅');
+      return;
+    }
+    case 'toggleMod': cr.openMod[mid] = !cr.openMod[mid]; return render();
+    case 'toggleEdit': cr.editing = !cr.editing; cr.form=null; return render();
+    case 'newCourse': cr.newCourse = !cr.newCourse; return render();
+    case 'cancel': cr.form=null; cr.newCourse=false; return render();
+    case 'editCourse': cr.form={type:'course', id:c.id}; return render();
+    case 'newModule': cr.form={type:'module', id:'new'}; return render();
+    case 'editModule': cr.form={type:'module', id:mid}; return render();
+    case 'newLesson': cr.openMod[mid]=true; cr.form={type:'lesson', id:'new:'+mid}; return render();
+    case 'editLesson': cr.form={type:'lesson', id:lid}; return render();
+    case 'delCourse': if(confirm('¿Eliminar este curso con todos sus módulos y lecciones? No se puede deshacer.')){ const {error}=await sb.from('courses').delete().eq('id',cid); if(error) return toast('Error: '+error.message); location.hash='#/classroom'; return crReload('Curso eliminado') } return;
+    case 'delModule': if(confirm('¿Eliminar este módulo y sus lecciones? No se puede deshacer.')){ const {error}=await sb.from('modules').delete().eq('id',mid); if(error) return toast('Error: '+error.message); return crReload('Módulo eliminado') } return;
+    case 'delLesson': if(confirm('¿Eliminar esta lección? No se puede deshacer.')){ const {error}=await sb.from('lessons').delete().eq('id',lid); if(error) return toast('Error: '+error.message); return crReload('Lección eliminada') } return;
+  }
+}, true);
+
+async function crSubmit(form){
+  const fd = Object.fromEntries(new FormData(form)), btn = form.querySelector('button:not([type=button])');
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  let res, msg = 'Guardado ✅';
+  const nextPos = arr => (arr?.length ? Math.max(...arr.map(x=>x.position))+1 : 1);
+  if(form.dataset.cr==='course'){
+    const row = {title:fd.title.trim(), description:(fd.description||'').trim(), cover_url:(fd.cover_url||'').trim()||null, published:!!fd.published};
+    if(form.dataset.cid) res = await sb.from('courses').update(row).eq('id', +form.dataset.cid);
+    else {
+      let slug = slugify(row.title); if(cr.courses.some(x=>x.slug===slug)) slug = (slug+'-'+Date.now().toString(36)).slice(0,60);
+      res = await sb.from('courses').insert({...row, slug, position:nextPos(cr.courses)});
+      if(!res.error){ msg='Curso creado 🎉'; location.hash = '#/curso/'+slug; cr.editing = true }
+    }
+  } else if(form.dataset.cr==='module'){
+    const c = cr.courses.find(x=>x.id===+form.dataset.cid);
+    res = form.dataset.mid ? await sb.from('modules').update({title:fd.title.trim()}).eq('id', +form.dataset.mid)
+                           : await sb.from('modules').insert({course_id:c.id, title:fd.title.trim(), position:nextPos(c.modules)});
+  } else {
+    const mid = +form.dataset.mid, m = cr.courses.flatMap(c=>c.modules).find(x=>x.id===mid);
+    const row = {title:fd.title.trim(), description:(fd.description||'').trim(), video_url:(fd.video_url||'').trim()||null, duration_min: fd.duration_min===''?null:+fd.duration_min};
+    if(row.video_url && !videoHTML(row.video_url)){ btn.disabled=false; btn.textContent='Guardar'; return toast('Ese enlace de video no es compatible. Usa YouTube, Vimeo, Loom, Drive o Bunny.') }
+    res = form.dataset.lid ? await sb.from('lessons').update(row).eq('id', +form.dataset.lid)
+                           : await sb.from('lessons').insert({...row, module_id:mid, position:nextPos(m.lessons)});
+  }
+  if(res.error){ btn.disabled=false; btn.textContent='Guardar'; return toast('Error: '+res.error.message) }
+  crReload(msg);
+}
+
+// ───────── Rutas (#/comunidad, #/classroom, #/curso/slug/leccion) ─────────
+const TAB_BY_PATH = {comunidad:'Comunidad', classroom:'Classroom', calendario:'Calendario', recursos:'Recursos', leaderboard:'Leaderboard'};
+async function route(){
+  const [p0, p1, p2] = location.hash.replace(/^#\/?/,'').split('/');
+  const prevSlug = cr.slug;
+  if(p0==='curso'){ state.tab='Classroom'; cr.slug=p1||null; cr.lessonId=+p2||null }
+  else { state.tab = TAB_BY_PATH[p0] || 'Comunidad'; cr.slug=null; cr.lessonId=null }
+  if(cr.slug!==prevSlug){ cr.editing=false; cr.form=null; cr.openMod={} }
+  if(state.tab==='Classroom' && !cr.courses){ render(); await loadClassroom() }
+  render();
+  if(p0==='curso' && p2) window.scrollTo({top:0, behavior:'smooth'});
+}
+window.addEventListener('hashchange', ()=>{ if(me) route() });
+
 // ───────── Arranque ─────────
 let started = false;
 async function start(session){
@@ -399,9 +663,9 @@ async function start(session){
   if(started) return; started = true;
   await loadMe(session.user);
   await loadFeed();
-  render();
+  await route();
   startPresence();
-  setInterval(()=>{ if(!document.hidden && state.composer==='closed' && !document.activeElement?.closest?.('form')) refresh() }, 30000);
+  setInterval(()=>{ if(!document.hidden && state.tab!=='Classroom' && state.composer==='closed' && !document.activeElement?.closest?.('form')) refresh() }, 30000);
 }
 sb.auth.onAuthStateChange((_event, session)=>{ setTimeout(()=>start(session), 0) });
 </script>
