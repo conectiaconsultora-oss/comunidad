@@ -117,3 +117,12 @@ insert into public.posts (author_id, type, title, body, created_at) values
  (null, 'anuncio', 'Bienvenidos a la comunidad de Conecta.ia 👋',
   E'Este es el lugar para compartir avances, hacer preguntas y celebrar cada paso.\n\nComparte tus wins con el botón de arriba: cada logro suma en el leaderboard y empuja a toda la comunidad.\n\nPreséntate en los comentarios: ¿quién eres y qué quieres lograr este mes? 💪',
   now());
+
+-- ───────── Endurecimiento (aplicado después, por el Security Advisor) ─────────
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+alter function public.is_team() set schema private;
+revoke execute on function private.is_team() from public, anon;
+grant execute on function private.is_team() to authenticated;
+revoke execute on function public.rls_auto_enable() from public, anon, authenticated;

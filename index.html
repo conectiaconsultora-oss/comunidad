@@ -3,22 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Comunidad — Conecta.ia</title>
+<title>Comunidad — Conect.AI</title>
+<link rel="icon" type="image/png" href="marca/icono-180.png">
+<link rel="apple-touch-icon" href="marca/icono-180.png">
+<meta name="theme-color" content="#071338">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Montserrat:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f5f3ef; --surface:#fff; --fg:#1f2321; --muted:#68706c; --border:#1f23211a;
-  --brand:#178a6e; --brand-strong:#0f7a5f; --brand-soft:#e3f2ec; --brand-fg:#fff;
-  --chip:#1f23210d; --accent:#c25a3a; --accent-soft:#fbe9e2; --online:#2f9e5b;
+  --bg:#f3f5fa; --surface:#fff; --fg:#0d1b45; --muted:#5f6b85; --border:#0d1b451a; --logo-text:#0a1f5c;
+  --brand:#1f6bff; --brand-strong:#1557d6; --brand-soft:#e7efff; --brand-fg:#fff;
+  --chip:#0d1b450b; --accent:#c25a3a; --accent-soft:#fbe9e2; --online:#2f9e5b;
   --shadow:0 1px 2px #1f232109, 0 10px 28px -20px #1f232129;
   --glass:#ffffffcc;
 }
 :root[data-theme="dark"]{
-  --bg:#141615; --surface:#1d201f; --fg:#ecefed; --muted:#9aa39e; --border:#ffffff17;
-  --brand:#3cc49e; --brand-strong:#56d4b0; --brand-soft:#173a30; --brand-fg:#0b1a15;
-  --chip:#ffffff0f; --accent:#ec8a69; --accent-soft:#3a2219;
-  --shadow:0 1px 2px #0006, 0 10px 28px -20px #000c; --glass:#1d201fcc;
+  --bg:#061235; --surface:#0b1c4b; --fg:#eef3ff; --muted:#9fb0d6; --border:#ffffff1a; --logo-text:#ffffff;
+  --brand:#2f86ff; --brand-strong:#5aa2ff; --brand-soft:#13306e; --brand-fg:#fff;
+  --chip:#ffffff10; --accent:#ec8a69; --accent-soft:#3a2219;
+  --shadow:0 1px 2px #0006, 0 10px 28px -20px #000c; --glass:#0b1c4bcc;
 }
 *{box-sizing:border-box;margin:0}
 body{background:var(--bg);color:var(--fg);font:16px/1.55 Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
@@ -30,7 +33,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 header{position:sticky;top:12px;z-index:20;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:22px;box-shadow:var(--shadow);padding:12px 14px}
 .top{display:flex;align-items:center;gap:10px}
 .logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;margin-right:auto}
-.logo i{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--brand),#7cd3b8);display:grid;place-items:center;color:#fff;font-style:normal;font-size:14px}
+.logo-svg{height:40px;width:auto;display:block}
 .cta{background:var(--brand);color:var(--brand-fg);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:600;box-shadow:0 6px 18px -8px var(--brand)}
 .icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--muted)}
 .icon:hover{background:var(--chip);color:var(--fg)}
@@ -114,7 +117,7 @@ textarea:focus,input.c:focus{border-color:var(--brand)}
 .login form{display:grid;gap:10px;margin-top:22px;text-align:left}
 .login label{font:500 11px JetBrains Mono,monospace;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
 .login .btn{justify-content:center;margin-top:6px}
-.big-logo{width:48px;height:48px;border-radius:14px;margin:0 auto;background:linear-gradient(135deg,var(--brand),#7cd3b8);display:grid;place-items:center;color:#fff;font-size:22px}
+.big-logo{width:132px;height:132px;border-radius:30px;margin:0 auto;display:block;box-shadow:0 18px 40px -18px #0a2a7a99}
 .del{margin-left:auto;color:var(--muted);font-size:13px;padding:5px 8px;border-radius:8px}
 .del:hover{background:var(--chip);color:var(--accent)}
 .kind{display:inline-flex;background:var(--chip);border-radius:999px;padding:4px;margin-bottom:12px}
@@ -136,7 +139,7 @@ const SUPABASE_URL = 'https://urhfmohzigccaaenlcxw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_heQno9NDnmJeFocnN1_2IQ_v6KK2tUD';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const TEAM = {name:'Equipo Conecta.ia', color:'#178a6e', is_team:true};
+const TEAM = {name:'Equipo Conect.AI', color:'#1f6bff', is_team:true};
 const WIN_TYPES = [
   {id:'cliente', ic:'🤝', bg:'#f6ecd6', t:'Cliente nuevo', d:'Cerraste un cliente.'},
   {id:'prospectar', ic:'📨', bg:'#dff1e6', t:'Empecé a prospectar', d:'Enviaste tus primeros mensajes.'},
@@ -177,8 +180,8 @@ function toggleTheme(){const th=document.documentElement.dataset.theme==='dark'?
 function renderLogin(sent){
   $('#app').innerHTML = `
   <section class="card login">
-    <div class="big-logo">✦</div>
-    <h1 class="serif">Conecta.ia</h1>
+    <img class="big-logo" src="marca/logo-512.png" alt="Conect.AI">
+    <h1 class="serif">Comunidad</h1>
     <p>Entra a la comunidad con tu correo. Te enviamos un enlace para iniciar sesión, sin contraseña.</p>
     ${sent ? `<p style="margin-top:22px;color:var(--fg)">📬 Te enviamos un enlace a <b>${esc(sent)}</b>.<br>Ábrelo desde este mismo navegador.</p>
       <button class="btn ghost" style="margin-top:16px" data-act="loginAgain">Usar otro correo</button>` : `
@@ -233,7 +236,7 @@ function headerHTML(){
   return `
   <header>
     <div class="top">
-      <div class="logo"><i>✦</i>Conecta.ia</div>
+      <div class="logo"><svg class="logo-svg" viewBox="60 250 900 350" role="img" aria-label="Conect.AI"><defs><linearGradient id="lgAi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f6bff"/><stop offset="1" stop-color="#27b4ff"/></linearGradient><linearGradient id="lgArc" gradientUnits="userSpaceOnUse" x1="250" y1="0" x2="785" y2="0"><stop offset="0" stop-color="#1f5cff" stop-opacity="0"/><stop offset=".28" stop-color="#2468ff"/><stop offset=".7" stop-color="#2f9bff"/><stop offset="1" stop-color="#7fe6ff"/></linearGradient></defs><path d="M250 414 Q515 156 785 432" fill="none" stroke="url(#lgArc)" stroke-width="12" stroke-linecap="round"/><text x="507" y="571" text-anchor="middle" font-family="Montserrat,Arial,sans-serif" font-weight="700" font-size="181" letter-spacing="-3"><tspan fill="var(--logo-text)">Conect</tspan><tspan fill="url(#lgAi)">.AI</tspan></text></svg></div>
       <button class="cta" data-act="soon" data-msg="Tu panel llega pronto">🚀 <span>Mi negocio</span></button>
       <button class="icon" title="Mensajes" data-act="soon" data-msg="Mensajes: próximamente">💬</button>
       <button class="icon" title="Notificaciones" data-act="soon" data-msg="No tienes notificaciones nuevas">🔔</button>
