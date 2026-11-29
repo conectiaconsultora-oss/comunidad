@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 250 900 350" width="900" height="350">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="78%" r="85%">
+      <stop offset="0" stop-color="#0b2a7a"/>
+      <stop offset="0.55" stop-color="#081c58"/>
+      <stop offset="1" stop-color="#050f38"/>
+    </radialGradient>
+    <linearGradient id="ai" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f6bff"/>
+      <stop offset="1" stop-color="#27b4ff"/>
+    </linearGradient>
+    <linearGradient id="arc" gradientUnits="userSpaceOnUse" x1="250" y1="0" x2="785" y2="0">
+      <stop offset="0" stop-color="#1f5cff" stop-opacity="0"/>
+      <stop offset="0.28" stop-color="#2468ff"/>
+      <stop offset="0.7" stop-color="#2f9bff"/>
+      <stop offset="1" stop-color="#7fe6ff"/>
+    </linearGradient>
+    <filter id="glow" x="-10%" y="-40%" width="120%" height="180%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <path d="M250 414 Q515 156 785 432" fill="none" stroke="url(#arc)" stroke-width="10" stroke-linecap="round" filter="url(#glow)"/>
+  <text x="507" y="571" text-anchor="middle" font-family="Montserrat, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="181" letter-spacing="-3">
+    <tspan fill="#0a1f5c">Conect</tspan><tspan fill="url(#ai)">.AI</tspan>
+  </text>
+</svg>
