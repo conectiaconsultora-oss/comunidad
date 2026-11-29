@@ -68,7 +68,7 @@ header{position:sticky;top:12px;z-index:20;background:var(--glass);backdrop-filt
 .opt .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none}
 .opt b{font-weight:600;font-size:15px;display:block}
 .opt span{font-size:13px;color:var(--muted)}
-textarea,input.c{width:100%;font:inherit;color:var(--fg);background:var(--chip);border:1px solid var(--border);border-radius:16px;padding:12px 14px;resize:vertical;outline:none}
+textarea,input.c,select.c{width:100%;font:inherit;color:var(--fg);background:var(--chip);border:1px solid var(--border);border-radius:16px;padding:12px 14px;resize:vertical;outline:none}
 textarea:focus,input.c:focus{border-color:var(--brand)}
 .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
 
@@ -1011,7 +1011,9 @@ const CSTAT = [['idea','Idea'],['guion','Guion'],['grabado','Grabado'],['program
 const PLATFORMS = ['Instagram','TikTok','YouTube','LinkedIn','X','Facebook','Otra'];
 const EXP_CATS = ['Herramientas','Publicidad','Equipo','Freelancers','Oficina','Formación','Impuestos','Otros'];
 const sum = (a, f) => a.reduce((s,x)=>s+(+f(x)||0), 0);
-const money = n => `${B.set.currency} ${Math.round(n||0).toLocaleString('es')}`;
+const NF = (()=>{ try{ return new Intl.NumberFormat('es',{maximumFractionDigits:0, useGrouping:'always'}) }catch(e){ return new Intl.NumberFormat('es-CO',{maximumFractionDigits:0}) } })();
+const num = n => NF.format(Math.round(n||0));
+const money = n => `${B.set.currency} ${num(n)}`;
 const pct = (a,b) => b ? Math.round(a*100/b)+' %' : '—';
 const dLocal = s => new Date(s+'T12:00');
 const monthKey = d => ymd(d).slice(0,7);
@@ -1058,7 +1060,7 @@ function barChart(labels, series, {h=170, money:isMoney=false}={}){
 }
 const hbars = (rows, fmt=v=>v) => { const max=Math.max(1,...rows.map(r=>r[1])); return rows.map(([l,v,extra])=>`<div class="hrow"><span>${esc(l)}</span><b>${extra?`<span class="time" style="font-weight:400">${esc(extra)}</span> `:''}${fmt(v)}</b><div class="bar"><i style="width:${v/max*100}%"></i></div></div>`).join('') };
 const kpi = (l, v, s='') => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
-const delta = (a,b) => b ? `<span class="${a>=b?'up':'down'}">${a>=b?'▲':'▼'} ${Math.abs(Math.round((a-b)*100/b))} %</span>` : '';
+const delta = (a,b) => b>0 ? `<span class="${a>=b?'up':'down'}">${a>=b?'▲':'▼'} ${Math.abs(Math.round((a-b)*100/b))} %</span>` : '';
 
 // ───────── Hitos ─────────
 function milestones(){
@@ -1120,7 +1122,7 @@ function bizResumen(){
     </div>
     <div class="two">
       <section class="card panel"><div class="panel-h"><h3 class="serif">Contenido, 30 días</h3><a href="#/agencia/contenido">Contenido →</a></div>
-        <div class="kpis" style="grid-template-columns:1fr 1fr;margin:0">${kpi('Vistas', sum(pub30,c=>c.views).toLocaleString('es'))}${kpi('Publicados', pub30.length)}</div>
+        <div class="kpis" style="grid-template-columns:1fr 1fr;margin:0">${kpi('Vistas', sum(pub30,c=>c.views).toLocaleString('es',{useGrouping:'always'}))}${kpi('Publicados', pub30.length)}</div>
         ${hbars(['tofu','mofu','bofu'].map(f=>[f.toUpperCase(), pub30.filter(c=>c.funnel===f).length]))}</section>
       <section class="card panel"><div class="panel-h"><h3 class="serif">Próximas calls</h3><a href="#/agencia/calls">Agenda →</a></div>
         ${upcoming.length? upcoming.map(c=>`<div class="list-row"><div class="main">${esc(c.title)}<small>${longDate(new Date(c.scheduled_at))} · ${hhmm(new Date(c.scheduled_at))}</small></div><span class="badge2">${KINDS[c.kind]}</span></div>`).join('') : '<p class="time">No tienes calls agendadas.</p>'}</section>
@@ -1275,9 +1277,9 @@ function bizContenido(){
     <div class="panel-h"><span class="chipsel">${[7,30,90].map(n=>`<button class="${r===n?'on':''}" data-bz="range" data-v="${n}">${n} días</button>`).join('')}</span></div>
     <div class="card note">✨ <span>Por ahora las métricas salen de lo que cargas en cada publicación (vistas, alcance e interacciones). Más adelante podemos conectar Zernio para traerlas solas.</span></div>
     <div class="kpis">
-      ${kpi('Vistas', views.toLocaleString('es'), `${delta(views, sum(pubP,c=>c.views))} vs. ${r} días antes`)}
-      ${kpi('Alcance', reach.toLocaleString('es'), `${delta(reach, sum(pubP,c=>c.reach))} vs. ${r} días antes`)}
-      ${kpi('Interacciones', inter.toLocaleString('es'), `${delta(inter, sum(pubP,c=>c.interactions))} vs. ${r} días antes`)}
+      ${kpi('Vistas', views.toLocaleString('es',{useGrouping:'always'}), `${delta(views, sum(pubP,c=>c.views))} vs. ${r} días antes`)}
+      ${kpi('Alcance', reach.toLocaleString('es',{useGrouping:'always'}), `${delta(reach, sum(pubP,c=>c.reach))} vs. ${r} días antes`)}
+      ${kpi('Interacciones', inter.toLocaleString('es',{useGrouping:'always'}), `${delta(inter, sum(pubP,c=>c.interactions))} vs. ${r} días antes`)}
       ${kpi('Engagement', views?pct(inter, views):'—', 'interacciones / vistas')}
       ${kpi('Publicaciones', pub.length, `${pubP.length} en los ${r} días anteriores`)}
       ${kpi('Programados', sched.length, 'listos para salir')}
@@ -1286,10 +1288,10 @@ function bizContenido(){
       ${barChart(days.map(d=>`${d.getDate()}/${d.getMonth()+1}`), [{name:'Vistas', color:'var(--brand)', values:days.map(d=>sum(pub.filter(c=>ymd(new Date(c.publish_at))===ymd(d)),c=>c.views))},{name:'Alcance', color:'#a48ee3', values:days.map(d=>sum(pub.filter(c=>ymd(new Date(c.publish_at))===ymd(d)),c=>c.reach))}])}</section>
     <div class="two">
       <section class="card panel"><div class="panel-h"><h3 class="serif">Vistas promedio por etapa</h3></div>
-        ${hbars(['tofu','mofu','bofu'].map(f=>{const a=pub.filter(c=>c.funnel===f); return [f.toUpperCase(), a.length?Math.round(sum(a,c=>c.views)/a.length):0, `${a.length} publ.`]}), v=>v.toLocaleString('es'))}
+        ${hbars(['tofu','mofu','bofu'].map(f=>{const a=pub.filter(c=>c.funnel===f); return [f.toUpperCase(), a.length?Math.round(sum(a,c=>c.views)/a.length):0, `${a.length} publ.`]}), v=>v.toLocaleString('es',{useGrouping:'always'}))}
         <p class="time" style="margin-top:10px">TOFU atrae, MOFU nutre, BOFU vende. Marca la etapa de cada contenido en su ficha.</p></section>
       <section class="card panel"><div class="panel-h"><h3 class="serif">Lo que mejor anduvo</h3><span class="time">por vistas</span></div>
-        ${top.length? top.map(c=>`<div class="list-row"><div class="main">${esc(c.title)}<small>${c.platform} · ${c.funnel.toUpperCase()}</small></div><span class="amt">${c.views.toLocaleString('es')}</span></div>`).join('') : '<p class="time">Nada publicado con vistas en este período.</p>'}</section>
+        ${top.length? top.map(c=>`<div class="list-row"><div class="main">${esc(c.title)}<small>${c.platform} · ${c.funnel.toUpperCase()}</small></div><span class="amt">${c.views.toLocaleString('es',{useGrouping:'always'})}</span></div>`).join('') : '<p class="time">Nada publicado con vistas en este período.</p>'}</section>
     </div>
     <section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">Tu contenido</h3><span class="time">De la idea a publicado</span></div>
       <form class="inline-form" data-bz-quick="content" style="margin:0 0 12px">
@@ -1298,7 +1300,7 @@ function bizContenido(){
         <select class="c" name="funnel" style="flex:0 0 100px"><option value="tofu">TOFU</option><option value="mofu">MOFU</option><option value="bofu">BOFU</option></select>
         <button class="btn">Cargar</button></form>
       <div class="board">${CSTAT.map(([k,l])=>{const a=B.cont.filter(c=>c.status===k); return `<div class="col"><div class="col-h">${l}<span>${a.length}</span></div>
-        ${a.length? a.map(c=>`<div class="lead" data-bz="edit" data-t="contents" data-id="${c.id}"><b>${esc(c.title)}</b><small>${c.platform} · ${c.funnel.toUpperCase()}${c.publish_at?' · '+new Date(c.publish_at).toLocaleDateString('es',{day:'numeric',month:'short'}):''}</small>${k==='publicado'?`<small>👁 ${c.views.toLocaleString('es')}</small>`:''}</div>`).join('') : `<div class="empty-col">${k==='idea'?'Lo que se te ocurra, sin filtro':'Nada por aquí todavía'}</div>`}</div>`}).join('')}</div></section>`;
+        ${a.length? a.map(c=>`<div class="lead" data-bz="edit" data-t="contents" data-id="${c.id}"><b>${esc(c.title)}</b><small>${c.platform} · ${c.funnel.toUpperCase()}${c.publish_at?' · '+new Date(c.publish_at).toLocaleDateString('es',{day:'numeric',month:'short'}):''}</small>${k==='publicado'?`<small>👁 ${c.views.toLocaleString('es',{useGrouping:'always'})}</small>`:''}</div>`).join('') : `<div class="empty-col">${k==='idea'?'Lo que se te ocurra, sin filtro':'Nada por aquí todavía'}</div>`}</div>`}).join('')}</div></section>`;
 }
 
 function bizRoadmap(){
