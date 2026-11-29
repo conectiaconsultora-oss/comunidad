@@ -239,6 +239,82 @@ a.btn{text-decoration:none}
 .res-acts .btn{padding:10px 16px;font-size:14px}
 .soon-tag{color:var(--muted);font-size:13px;padding:10px 0}
 select.c{appearance:auto}
+
+/* ───────── Mi agencia ───────── */
+a.cta{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.ag-head{display:flex;align-items:baseline;gap:14px;margin:34px 0 14px;flex-wrap:wrap}
+.ag-head h1{font-size:28px;font-weight:500}
+.subtabs{display:inline-flex;gap:2px;background:var(--chip);border-radius:999px;padding:4px;overflow-x:auto;max-width:100%;margin-bottom:20px}
+.subtabs a{padding:7px 14px;border-radius:999px;font-size:14px;color:var(--muted);white-space:nowrap;text-decoration:none}
+.subtabs a.on{background:var(--surface);color:var(--fg);font-weight:500;box-shadow:0 1px 3px #0000001a}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.kpi{padding:16px 18px;margin:0}
+.kpi .l{font-size:13.5px;color:var(--muted)}
+.kpi .v{font:500 26px/1.2 Fraunces,Georgia,serif;margin:8px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .s{font-size:12.5px;color:var(--muted)}
+.up{color:#2f9e5b}.down{color:var(--accent)}
+.panel{padding:18px 20px;margin-bottom:18px}
+.panel-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.panel-h h3{font-size:18px;font-weight:500;margin-right:auto}
+.panel-h a{color:var(--brand);text-decoration:none;font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.two>.card{margin-bottom:0}
+.two+.two,.two+.card,.card+.two{margin-top:18px}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.hrow{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:14px;margin-top:10px}
+.hrow .bar{grid-column:1/-1;margin-top:0;height:6px}
+.hrow b{font-weight:600}
+.milestone{display:flex;align-items:center;gap:14px;padding:14px 18px;text-decoration:none;color:inherit;margin-bottom:18px;border:1px solid color-mix(in srgb,var(--brand) 35%,transparent)}
+.milestone .flag{width:34px;height:34px;border-radius:50%;background:var(--chip);display:grid;place-items:center;flex:none}
+.milestone .grow{flex:1;min-width:0}
+.milestone .bar{margin-top:6px}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px}
+.col{background:var(--chip);border-radius:16px;padding:10px;min-height:120px}
+.col-h{display:flex;justify-content:space-between;font-weight:600;font-size:14px;padding:4px 6px 8px}
+.col-h span{color:var(--muted);font-weight:500}
+.lead{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;cursor:pointer}
+.lead:hover{border-color:var(--brand)}
+.lead b{display:block}
+.lead small{color:var(--muted);display:block;margin-top:2px}
+.lead select{margin-top:8px;width:100%;font:inherit;font-size:13px;padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--chip);color:var(--fg)}
+.empty-col{color:var(--muted);font-size:13px;padding:10px 6px}
+.list-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border);font-size:14.5px;flex-wrap:wrap}
+.list-row:first-child{border-top:0}
+.list-row .main{flex:1;min-width:160px}
+.list-row .main small{display:block;color:var(--muted);font-size:13px}
+.list-row .amt{font-weight:600;white-space:nowrap}
+.badge2{font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 8px;background:var(--chip);color:var(--muted)}
+.badge2.ok{background:#2f9e5b22;color:#2f9e5b}.badge2.warn{background:#ffb02022;color:#b07a00}.badge2.bad{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
+.chipsel{display:inline-flex;background:var(--chip);border-radius:999px;padding:3px;gap:2px}
+.chipsel button{padding:5px 12px;border-radius:999px;font-size:13px;color:var(--muted)}
+.chipsel button.on{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px #0000001a}
+.mini-btn{font-size:12.5px;border:1px solid var(--border);border-radius:999px;padding:4px 10px}
+.mini-btn:hover{border-color:var(--brand);color:var(--brand)}
+.proj{padding:18px 20px;margin-bottom:14px}
+.task{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14.5px}
+.task input{width:18px;height:18px;accent-color:var(--brand)}
+.task.done span{text-decoration:line-through;color:var(--muted)}
+.inline-form{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.inline-form input.c,.inline-form select.c{flex:1;min-width:140px;padding:9px 12px;border-radius:12px}
+.inline-form .btn{padding:9px 16px;font-size:14px}
+.note{display:flex;gap:12px;align-items:center;padding:14px 18px;margin-bottom:18px;font-size:14px;color:var(--muted)}
+.steps{position:relative;margin-top:10px}
+.step{display:flex;gap:14px;margin-bottom:14px}
+.step .n{width:30px;height:30px;border-radius:50%;border:2px solid var(--border);display:grid;place-items:center;font-size:13px;flex:none;font-weight:600;color:var(--muted)}
+.step.done .n{background:var(--brand);border-color:var(--brand);color:#fff}
+.step.cur .n{border-color:var(--brand);color:var(--brand)}
+.step .body{flex:1}
+.step.cur .body{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow)}
+.step .body h4{font-size:17px;font-weight:600}
+.step .body small{color:var(--muted)}
+.phase{padding:18px 20px;margin-bottom:14px}
+.phase h4{font-size:18px;font-weight:500}
+.phase li{margin:8px 0 0 18px;font-size:14.5px}
+.phase li a{color:var(--brand);text-decoration:none}
+.phase .lbl{font:500 11px JetBrains Mono,monospace;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;margin-top:14px;display:block}
+@media (max-width:700px){ .kpis{grid-template-columns:1fr 1fr} .two{grid-template-columns:1fr} .kpi .v{font-size:21px} }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -350,7 +426,7 @@ function headerHTML(){
   <header>
     <div class="top">
       <div class="logo"><svg class="logo-svg" viewBox="60 250 900 350" role="img" aria-label="Conect.AI"><defs><linearGradient id="lgAi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f6bff"/><stop offset="1" stop-color="#27b4ff"/></linearGradient><linearGradient id="lgArc" gradientUnits="userSpaceOnUse" x1="250" y1="0" x2="785" y2="0"><stop offset="0" stop-color="#1f5cff" stop-opacity="0"/><stop offset=".28" stop-color="#2468ff"/><stop offset=".7" stop-color="#2f9bff"/><stop offset="1" stop-color="#7fe6ff"/></linearGradient></defs><path d="M250 414 Q515 156 785 432" fill="none" stroke="url(#lgArc)" stroke-width="12" stroke-linecap="round"/><text x="507" y="571" text-anchor="middle" font-family="Montserrat,Arial,sans-serif" font-weight="700" font-size="181" letter-spacing="-3"><tspan fill="var(--logo-text)">Conect</tspan><tspan fill="url(#lgAi)">.AI</tspan></text></svg></div>
-      <button class="cta" data-act="soon" data-msg="Tu panel llega pronto">🚀 <span>Mi negocio</span></button>
+      <a class="cta" href="#/agencia" style="${state.tab==='Agencia'?'outline:2px solid var(--brand-soft)':''}">🚀 <span>Mi agencia</span></a>
       <button class="icon" title="Mensajes" data-act="soon" data-msg="Mensajes: próximamente">💬</button>
       <button class="icon" title="Notificaciones" data-act="soon" data-msg="No tienes notificaciones nuevas">🔔</button>
       <button class="icon" id="theme" title="Claro / oscuro" data-act="theme">${document.documentElement.dataset.theme==='dark'?'☀️':'🌙'}</button>
@@ -439,6 +515,7 @@ function render(){
     : state.tab==='Classroom' ? classroomHTML()
     : state.tab==='Calendario' ? calendarHTML()
     : state.tab==='Recursos' ? resourcesHTML()
+    : state.tab==='Agencia' ? agencyHTML()
     : `<div class="eyebrow">${state.tab}</div><div class="card soon" style="margin-top:12px"><h2 class="serif">${state.tab}</h2><p style="color:var(--muted)">Esta sección está en construcción.</p></div>`;
   // Conserva el reproductor si la lección no cambió (para que el video no se reinicie)
   const oldPlayer = document.getElementById('player');
@@ -505,6 +582,7 @@ document.addEventListener('submit', async e=>{
   if(e.target.id==='loginForm') return sendLink(e.target);
   if(e.target.dataset.cr) return crSubmit(e.target);
   if(e.target.dataset.cal || e.target.dataset.res) return calResSubmit(e.target);
+  if(e.target.dataset.bzForm || e.target.dataset.bzQuick) return bizSubmit(e.target);
   const id=+e.target.closest('[data-id]').dataset.id, input=e.target.t, text=input.value.trim();
   if(!text) return;
   input.disabled = true;
@@ -866,7 +944,7 @@ function resFormHTML(r){
 // ───────── Ventana emergente compartida ─────────
 function modalHTML(){
   const md = cal.modal; if(!md) return '';
-  const inner = md.kind==='event' ? eventModalHTML(md.o) : md.kind==='eventForm' ? eventFormHTML(md.ev) : resFormHTML(md.r);
+  const inner = md.kind==='html' ? md.html : md.kind==='event' ? eventModalHTML(md.o) : md.kind==='eventForm' ? eventFormHTML(md.ev) : resFormHTML(md.r);
   return `<div class="modal-bg" data-modal-bg><div class="modal" role="dialog" aria-modal="true"><button class="icon x" data-cal="close" title="Cerrar">✕</button>${inner}</div></div>`;
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && cal.modal){ cal.modal=null; render() } });
@@ -922,20 +1000,459 @@ async function calResSubmit(form){
   cal.modal = null; render(); toast('Guardado ✅');
 }
 
+// ═════════ Mi agencia (datos privados de cada miembro) ═════════
+const B = { loaded:false, sub:'resumen', range:30, callFilter:'todas', set:{currency:'USD', goal_90:''}, leads:[], calls:[], inv:[], exp:[], proj:[], tasks:[], cont:[] };
+const SUBS = [['resumen','Resumen'],['crm','CRM'],['calls','Calls'],['finanzas','Finanzas'],['proyectos','Proyectos'],['contenido','Contenido'],['roadmap','Roadmap']];
+const STAGES = [['discovery','Discovery'],['venta','Venta'],['onboarding','Onboarding'],['proyecto','Proyecto'],['no_show','No se presentó'],['perdido','Perdido']];
+const STAGE = Object.fromEntries(STAGES);
+const KINDS = {discovery:'Discovery', venta:'Venta', onboarding:'Onboarding'};
+const KCOL = {discovery:'#2f86ff', venta:'#e07a52', onboarding:'#2c9a7a'};
+const CSTAT = [['idea','Idea'],['guion','Guion'],['grabado','Grabado'],['programado','Programado'],['publicado','Publicado']];
+const PLATFORMS = ['Instagram','TikTok','YouTube','LinkedIn','X','Facebook','Otra'];
+const EXP_CATS = ['Herramientas','Publicidad','Equipo','Freelancers','Oficina','Formación','Impuestos','Otros'];
+const sum = (a, f) => a.reduce((s,x)=>s+(+f(x)||0), 0);
+const money = n => `${B.set.currency} ${Math.round(n||0).toLocaleString('es')}`;
+const pct = (a,b) => b ? Math.round(a*100/b)+' %' : '—';
+const dLocal = s => new Date(s+'T12:00');
+const monthKey = d => ymd(d).slice(0,7);
+const isWon = l => !!l.won_at;
+const isActiveClient = l => ['onboarding','proyecto'].includes(l.stage);
+function monthsBack(n){ const out=[], d=today0(); d.setDate(1); for(let i=n-1;i>=0;i--){ const x=new Date(d.getFullYear(), d.getMonth()-i, 1); out.push({key:monthKey(x), label:x.toLocaleDateString('es',{month:'short'}).replace('.','')}) } return out }
+function weeksBack(n){ const out=[], d=today0(); d.setDate(d.getDate()-((d.getDay()+6)%7)); for(let i=n-1;i>=0;i--){ const s=new Date(d.getTime()-i*WEEK); out.push({start:s, end:new Date(s.getTime()+WEEK), label:`${s.getDate()}/${s.getMonth()+1}`}) } return out }
+const collected = k => sum(B.inv.filter(i=>i.paid_on && i.paid_on.startsWith(k)), i=>i.amount);
+const invoiced = k => sum(B.inv.filter(i=>i.issued_on.startsWith(k)), i=>i.amount);
+const spent = k => sum(B.exp.filter(e=> e.monthly ? e.spent_on.slice(0,7)<=k : e.spent_on.startsWith(k)), e=>e.amount);
+const owed = () => sum(B.inv.filter(i=>!i.paid_on), i=>i.amount);
+const doneCall = c => c.outcome==='hecha' || c.outcome==='cerrada';
+
+async function loadBiz(){
+  const q = t => sb.from(t).select('*');
+  const res = await Promise.all([q('agency_settings').maybeSingle(), q('leads').order('created_at'), q('calls').order('scheduled_at'),
+    q('invoices').order('issued_on',{ascending:false}), q('expenses').order('spent_on',{ascending:false}), q('projects').order('created_at'),
+    q('project_tasks').order('created_at'), q('contents').order('created_at',{ascending:false}),
+    cr.courses ? null : loadClassroom(), cal.events ? null : loadCal()]);
+  const err = res.slice(0,8).find(r=>r.error); if(err) toast('Error al cargar Mi agencia: '+err.error.message);
+  const [s,l,c,i,e,p,t,ct] = res.map(r=>r?.data);
+  B.set = s || {currency:'USD', goal_90:''}; B.leads=l||[]; B.calls=c||[]; B.inv=i||[]; B.exp=e||[]; B.proj=p||[]; B.tasks=t||[]; B.cont=ct||[];
+  B.loaded = true;
+}
+
+// ───────── Gráficos ─────────
+function barChart(labels, series, {h=170, money:isMoney=false}={}){
+  const all = series.flatMap(s=>s.values), max = Math.max(1, ...all), min = Math.min(0, ...all), empty = all.every(v=>!v);
+  const W=600, H=h, L=34, T=8, B2=22, ih=H-T-B2, gw=(W-L)/labels.length, bw=Math.min(26, gw*0.72/series.length);
+  const y = v => T + (max - v)/(max-min)*ih, zero = y(0);
+  const fmt = v => isMoney ? (Math.abs(v)>=1000? Math.round(v/1000)+'k' : Math.round(v)) : Math.round(v);
+  const every = Math.ceil(labels.length/7);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img"><line x1="${L}" x2="${W}" y1="${T}" y2="${T}" stroke="var(--border)"/><line x1="${L}" x2="${W}" y1="${zero}" y2="${zero}" stroke="var(--border)"/>
+    <text x="${L-6}" y="${T+4}" text-anchor="end" font-size="11" fill="var(--muted)">${fmt(max)}</text><text x="${L-6}" y="${zero+4}" text-anchor="end" font-size="11" fill="var(--muted)">0</text>`;
+  labels.forEach((lb,i)=>{
+    const gx = L + i*gw + (gw - bw*series.length)/2;
+    series.forEach((se,j)=>{ const v=se.values[i]||0; if(!v) return; const y1=Math.min(y(v),zero), hh=Math.max(2,Math.abs(y(v)-zero));
+      s += `<rect x="${gx+j*bw}" y="${y1}" width="${bw-2}" height="${hh}" rx="3" fill="${v<0?'var(--accent)':se.color}"><title>${esc(lb)} · ${esc(se.name)}: ${isMoney?money(v):v}</title></rect>` });
+    if(i%every===0 || i===labels.length-1) s += `<text x="${L+i*gw+gw/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(lb)}</text>`;
+  });
+  if(empty) s += `<text x="${(W+L)/2}" y="${T+ih/2}" text-anchor="middle" font-size="13" fill="var(--muted)">Todavía no hay datos</text>`;
+  s += '</svg>';
+  return `<div class="chart">${s}${series.length>1||series[0]?.name?`<div class="legend">${series.map(se=>`<span><i style="background:${se.color}"></i>${esc(se.name)}</span>`).join('')}</div>`:''}</div>`;
+}
+const hbars = (rows, fmt=v=>v) => { const max=Math.max(1,...rows.map(r=>r[1])); return rows.map(([l,v,extra])=>`<div class="hrow"><span>${esc(l)}</span><b>${extra?`<span class="time" style="font-weight:400">${esc(extra)}</span> `:''}${fmt(v)}</b><div class="bar"><i style="width:${v/max*100}%"></i></div></div>`).join('') };
+const kpi = (l, v, s='') => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+const delta = (a,b) => b ? `<span class="${a>=b?'up':'down'}">${a>=b?'▲':'▼'} ${Math.abs(Math.round((a-b)*100/b))} %</span>` : '';
+
+// ───────── Hitos ─────────
+function milestones(){
+  const maxMonth = Math.max(0, ...monthsBack(24).map(m=>collected(m.key)));
+  const disc = B.calls.filter(c=>c.kind==='discovery' && doneCall(c)).length, won = B.leads.filter(isWon).length, act = B.leads.filter(isActiveClient).length;
+  const c = B.set.currency;
+  return [
+    {t:'Arma tu sistema', need:'1 lead cargado', cur:B.leads.length, goal:1, unit:'lead', go:'crm', todo:'Lo que no se anota se pierde. Carga en el CRM a cada persona con la que hablaste de tu servicio, aunque solo haya dicho “tal vez”.'},
+    {t:'Tu primera llamada de descubrimiento', need:'1 discovery hecha', cur:disc, goal:1, unit:'discovery', go:'calls', todo:'Agenda una llamada de descubrimiento con alguien de tu CRM y márcala como hecha cuando termine.'},
+    {t:'Tu primer cliente', need:'1 cliente ganado', cur:won, goal:1, unit:'cliente', go:'crm', todo:'Lleva un lead a Onboarding o Proyecto: eso lo cuenta como cliente ganado.'},
+    {t:`${c} 1.000 en un mes`, need:`${c} 1.000 cobrados en un mes`, cur:maxMonth, goal:1000, money:true, go:'finanzas', todo:'Registra tus facturas y márcalas como cobradas cuando te paguen.'},
+    {t:'3 clientes activos', need:'3 clientes activos a la vez', cur:act, goal:3, unit:'clientes', go:'crm', todo:'Mantén tres clientes en Onboarding o Proyecto al mismo tiempo.'},
+    {t:`${c} 3.000 en un mes`, need:`${c} 3.000 cobrados en un mes`, cur:maxMonth, goal:3000, money:true, go:'finanzas', todo:'Sube tu ticket o suma clientes recurrentes para llegar a este nivel.'},
+    {t:`${c} 5.000 en un mes`, need:`${c} 5.000 cobrados en un mes`, cur:maxMonth, goal:5000, money:true, go:'finanzas', todo:'Sistematiza la entrega para crecer sin que se te coma la semana.'},
+    {t:`${c} 10.000 en un mes`, need:`${c} 10.000 cobrados en un mes`, cur:maxMonth, goal:10000, money:true, go:'finanzas', todo:'Delegar, automatizar y vender con un proceso predecible.'},
+  ].map(m=>({...m, done:m.cur>=m.goal}));
+}
+const curMilestone = ms => { const i = ms.findIndex(m=>!m.done); return i<0 ? {i:ms.length-1, m:ms[ms.length-1], all:true} : {i, m:ms[i]} };
+const progTxt = m => m.money ? `${money(m.cur)} de ${money(m.goal)}` : `${Math.min(m.cur,m.goal)} de ${m.goal} ${m.unit}`;
+
+// ───────── Vistas de Mi agencia ─────────
+function agencyHTML(){
+  if(!B.loaded) return `<div class="loading">Cargando tu tablero…</div>`;
+  const view = {resumen:bizResumen, crm:bizCRM, calls:bizCalls, finanzas:bizFinanzas, proyectos:bizProyectos, contenido:bizContenido, roadmap:bizRoadmap}[B.sub] || bizResumen;
+  return `<div class="ag-head"><div class="eyebrow" style="margin:0">Mi agencia</div><h1 class="serif">Tu tablero</h1></div>
+    <nav class="subtabs">${SUBS.map(([k,l])=>`<a href="#/agencia/${k}" class="${k===B.sub?'on':''}">${l}</a>`).join('')}</nav>
+    ${view()}`;
+}
+
+function bizResumen(){
+  const ms = milestones(), {i, m, all} = curMilestone(ms), mk = monthKey(today0()), months = monthsBack(12), prevK = months[10].key;
+  const col = collected(mk), gan = col - spent(mk), won = B.leads.filter(isWon).length, act = B.leads.filter(isActiveClient).length;
+  const pipe = sum(B.leads.filter(l=>['discovery','venta'].includes(l.stage)), l=>l.value);
+  const vDone = B.calls.filter(c=>c.kind==='venta' && doneCall(c)), vClosed = vDone.filter(c=>c.outcome==='cerrada').length;
+  const att = B.calls.filter(c=>doneCall(c)||c.outcome==='no_show'), wk = weeksBack(8), now = new Date();
+  const from30 = new Date(now.getTime()-30*864e5), pub30 = B.cont.filter(c=>c.status==='publicado' && c.publish_at && new Date(c.publish_at)>=from30);
+  const upcoming = B.calls.filter(c=>c.outcome==='pendiente' && new Date(c.scheduled_at)>=now).slice(0,4);
+  const projs = B.proj.filter(p=>p.status==='activo').slice(0,4);
+  const ls = (cr.courses||[]).flatMap(allLessons), dn = ls.filter(l=>cr.done.has(l.id)), mins = sum(dn, l=>l.duration_min);
+  return `
+    <a class="card milestone" href="#/agencia/roadmap"><span class="flag">${all?'🏆':'⚑'}</span><span class="grow"><span class="meta" style="margin:0">Hito ${i+1} de ${ms.length}</span><b style="display:block">${esc(m.t)}</b>
+      <div class="bar"><i style="width:${Math.min(100,m.cur/m.goal*100)}%"></i></div></span><span class="time">${progTxt(m)}</span><span style="color:var(--brand)">→</span></a>
+    <div class="kpis">
+      ${kpi('Cobrado este mes', money(col), `${delta(col, collected(prevK))} vs. el mes pasado`)}
+      ${kpi('Ganancia del mes', money(gan), 'cobrado − gastos')}
+      ${kpi('Por cobrar', money(owed()), 'facturado sin cobrar')}
+      ${kpi('Pipeline abierto', money(pipe), 'estimado de los leads vivos')}
+      ${kpi('Clientes activos', act, `${won} ganados en total`)}
+      ${kpi('Cierre de ventas', vDone.length?pct(vClosed, vDone.length):'—', vDone.length?`${vClosed} de ${vDone.length} calls de venta`:'sin calls de venta hechas')}
+    </div>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Cobrado y gastado, 12 meses</h3><a href="#/agencia/finanzas">Finanzas →</a></div>
+      ${barChart(months.map(x=>x.label), [{name:'Cobrado', color:'var(--brand)', values:months.map(x=>collected(x.key))},{name:'Gastado', color:'#e3a191', values:months.map(x=>spent(x.key))}], {money:true})}</section>
+    <div class="two">
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Embudo de ventas</h3><a href="#/agencia/crm">CRM →</a></div>
+        ${hbars([['Leads', B.leads.length],['A venta', B.leads.filter(l=>['venta','onboarding','proyecto'].includes(l.stage)||isWon(l)).length],['Ganados', won]])}
+        <p class="time" style="margin-top:12px">Asistencia a las calls: ${pct(att.filter(doneCall).length, att.length)}</p></section>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Calls por semana</h3><a href="#/agencia/calls">Calls →</a></div>
+        ${barChart(wk.map(w=>w.label), Object.keys(KINDS).map(k=>({name:KINDS[k], color:KCOL[k], values:wk.map(w=>B.calls.filter(c=>c.kind===k && new Date(c.scheduled_at)>=w.start && new Date(c.scheduled_at)<w.end).length)})))}</section>
+    </div>
+    <div class="two">
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Contenido, 30 días</h3><a href="#/agencia/contenido">Contenido →</a></div>
+        <div class="kpis" style="grid-template-columns:1fr 1fr;margin:0">${kpi('Vistas', sum(pub30,c=>c.views).toLocaleString('es'))}${kpi('Publicados', pub30.length)}</div>
+        ${hbars(['tofu','mofu','bofu'].map(f=>[f.toUpperCase(), pub30.filter(c=>c.funnel===f).length]))}</section>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Próximas calls</h3><a href="#/agencia/calls">Agenda →</a></div>
+        ${upcoming.length? upcoming.map(c=>`<div class="list-row"><div class="main">${esc(c.title)}<small>${longDate(new Date(c.scheduled_at))} · ${hhmm(new Date(c.scheduled_at))}</small></div><span class="badge2">${KINDS[c.kind]}</span></div>`).join('') : '<p class="time">No tienes calls agendadas.</p>'}</section>
+    </div>
+    <div class="two">
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Proyectos en curso</h3><a href="#/agencia/proyectos">Proyectos →</a></div>
+        ${projs.length? projs.map(p=>{const ts=B.tasks.filter(t=>t.project_id===p.id); return `<div class="hrow"><span>${esc(p.client)} · ${esc(p.title)}</span><b>${ts.filter(t=>t.done).length}/${ts.length}</b><div class="bar"><i style="width:${ts.length?ts.filter(t=>t.done).length/ts.length*100:0}%"></i></div></div>`}).join('') : '<p class="time">Sin proyectos en curso.</p>'}</section>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Tu avance en el programa</h3><a href="#/classroom">Classroom →</a></div>
+        <div class="kpis" style="grid-template-columns:1fr 1fr 1fr;margin:0">${kpi('Avance', pct(dn.length, ls.length))}${kpi('Clases', `${dn.length}/${ls.length}`)}${kpi('Horas', Math.round(mins/60*10)/10+' h')}</div>
+        ${hbars((cr.courses||[]).map(c=>{const s=stats(c); return [c.title, s.pct, `${s.d}/${s.t}`]}), v=>v+' %')}</section>
+    </div>`;
+}
+
+function bizCRM(){
+  const now = today0(), mk = monthKey(now), months = monthsBack(6), prevK = months[4].key;
+  const live = B.leads.filter(l=>['discovery','venta'].includes(l.stage)), active = B.leads.filter(l=>!['perdido','no_show'].includes(l.stage));
+  const won = B.leads.filter(isWon), lost = B.leads.filter(l=>l.stage==='perdido'), wonM = k => B.leads.filter(l=>l.won_at && monthKey(new Date(l.won_at))===k).length;
+  const sources = {}; B.leads.forEach(l=>{ const s=l.source||'Sin origen'; sources[s]=(sources[s]||0)+1 });
+  return `
+    <div class="panel-h"><h3 class="serif" style="font-size:24px">Tu CRM</h3><button class="btn" data-bz="new" data-t="leads">＋ Nuevo lead</button></div>
+    <div class="kpis">
+      ${kpi('Pipeline abierto', money(sum(live,l=>l.value)), 'en discovery y venta')}
+      ${kpi('Leads activos', active.length, `${B.leads.filter(l=>monthKey(new Date(l.created_at))===mk).length} nuevos este mes`)}
+      ${kpi('Ganados este mes', wonM(mk), `${wonM(prevK)} el mes pasado`)}
+      ${kpi('Tasa de cierre', pct(won.length, won.length+lost.length), won.length+lost.length?'ganados sobre definidos':'sin leads definidos')}
+      ${kpi('Ticket promedio', won.length?money(sum(won,l=>l.value)/won.length):'—', 'por cliente ganado')}
+      ${kpi('No se presentaron', B.leads.filter(l=>l.stage==='no_show').length)}
+    </div>
+    <div class="two">
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Leads nuevos y ganados por mes</h3></div>
+        ${barChart(months.map(x=>x.label), [{name:'Nuevos', color:'var(--brand)', values:months.map(x=>B.leads.filter(l=>monthKey(new Date(l.created_at))===x.key).length)},{name:'Ganados', color:'#2c9a7a', values:months.map(x=>wonM(x.key))}])}</section>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Valor por etapa</h3></div>
+        ${hbars(STAGES.slice(0,4).map(([k,l])=>{const a=B.leads.filter(x=>x.stage===k); return [l, sum(a,x=>x.value), `${a.length} leads`]}), money)}</section>
+    </div>
+    <div class="two">
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Embudo de conversión</h3></div>
+        ${hbars([['Entraron', B.leads.length],['Llegaron a venta', B.leads.filter(l=>['venta','onboarding','proyecto'].includes(l.stage)||isWon(l)).length],['Ganados', won.length]])}</section>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">De dónde vienen</h3></div>
+        ${B.leads.length? hbars(Object.entries(sources).sort((a,b)=>b[1]-a[1])) : '<p class="time">Todavía no hay leads.</p>'}</section>
+    </div>
+    <section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">Tablero</h3></div>
+      <div class="board">${STAGES.map(([k,l])=>{const a=B.leads.filter(x=>x.stage===k); return `<div class="col"><div class="col-h">${l}<span>${a.length}</span></div>
+        ${a.length? a.map(x=>`<div class="lead" data-bz="edit" data-t="leads" data-id="${x.id}"><b>${esc(x.name)}</b><small>${esc([x.company, x.source].filter(Boolean).join(' · ')||'—')}</small><small>${money(x.value)}</small>
+          <select data-bz-stage="${x.id}" aria-label="Mover de etapa">${STAGES.map(([sk,sl])=>`<option value="${sk}" ${sk===x.stage?'selected':''}>${sl}</option>`).join('')}</select></div>`).join('') : `<div class="empty-col">${['no_show','perdido'].includes(k)?'Nada por aquí':'Sin leads en esta etapa'}</div>`}</div>`}).join('')}</div>
+      <p class="time" style="margin-top:8px">Desliza de lado para ver todas las etapas. Toca un lead para editarlo.</p></section>`;
+}
+
+function bizCalls(){
+  const now = new Date(), mk = monthKey(today0()), prevK = monthsBack(2)[0].key, in7 = new Date(now.getTime()+7*864e5);
+  const pend = B.calls.filter(c=>c.outcome==='pendiente'), future = pend.filter(c=>new Date(c.scheduled_at)>=now), past = pend.filter(c=>new Date(c.scheduled_at)<now);
+  const doneM = k => B.calls.filter(c=>doneCall(c) && monthKey(new Date(c.scheduled_at))===k).length;
+  const att = B.calls.filter(c=>doneCall(c)||c.outcome==='no_show'), ns = att.filter(c=>c.outcome==='no_show').length;
+  const vDone = B.calls.filter(c=>c.kind==='venta' && doneCall(c)), vClosed = vDone.filter(c=>c.outcome==='cerrada').length;
+  const wk = weeksBack(12), f = B.callFilter, flt = a => f==='todas'? a : a.filter(c=>c.kind===f);
+  const row = c => `<div class="list-row"><div class="main">${esc(c.title)}<small>${longDate(new Date(c.scheduled_at))} · ${hhmm(new Date(c.scheduled_at))}${c.lead_id?` · ${esc(B.leads.find(l=>l.id===c.lead_id)?.name||'')}`:''}</small></div>
+    <span class="badge2">${KINDS[c.kind]}</span>
+    ${new Date(c.scheduled_at)<now ? `<button class="mini-btn" data-bz="outcome" data-id="${c.id}" data-v="hecha">✓ Hecha</button>${c.kind==='venta'?`<button class="mini-btn" data-bz="outcome" data-id="${c.id}" data-v="cerrada">🤝 Cerrada</button>`:''}<button class="mini-btn" data-bz="outcome" data-id="${c.id}" data-v="no_show">✗ No vino</button>`:''}
+    <button class="ed" data-bz="edit" data-t="calls" data-id="${c.id}">Editar</button></div>`;
+  return `
+    <div class="panel-h"><h3 class="serif" style="font-size:24px">Tus números</h3><button class="btn" data-bz="new" data-t="calls">📅 Agendar call</button></div>
+    <div class="kpis">
+      ${kpi('Próximas agendadas', future.length, `${future.filter(c=>new Date(c.scheduled_at)<in7).length} en los próximos 7 días`)}
+      ${kpi('Hechas este mes', doneM(mk), `${doneM(prevK)} el mes pasado`)}
+      ${kpi('Asistencia', pct(att.length-ns, att.length), 'se presentan a la call')}
+      ${kpi('No-show', pct(ns, att.length), `${ns} no vinieron`)}
+      ${kpi('Cierre de venta', pct(vClosed, vDone.length), `sobre ${vDone.length} calls de venta`)}
+      ${kpi('Cierras', vClosed? `1 de cada ${Math.round(vDone.length/vClosed*10)/10}` : '—', vClosed? 'calls de venta' : 'todavía sin cierres')}
+    </div>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Calls por semana</h3></div>
+      ${barChart(wk.map(w=>w.label), Object.keys(KINDS).map(k=>({name:KINDS[k], color:KCOL[k], values:wk.map(w=>B.calls.filter(c=>c.kind===k && new Date(c.scheduled_at)>=w.start && new Date(c.scheduled_at)<w.end).length)})))}</section>
+    <div class="two">
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Cómo terminan</h3></div>
+        ${att.length? hbars([['Hechas', B.calls.filter(c=>c.outcome==='hecha').length],['Cerradas', B.calls.filter(c=>c.outcome==='cerrada').length],['No vinieron', ns]]) : '<p class="time">Cuando marques cómo salieron tus calls, aquí ves cuántas se hacen.</p>'}</section>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Asistencia por tipo</h3></div>
+        ${hbars(Object.keys(KINDS).map(k=>{const a=att.filter(c=>c.kind===k); return [KINDS[k], a.length?Math.round(a.filter(doneCall).length*100/a.length):0, a.length?`${a.length} calls`:'sin datos']}), v=>v+' %')}</section>
+    </div>
+    <section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">Agenda</h3>
+      <span class="chipsel">${[['todas','Todas'],...Object.entries(KINDS)].map(([k,l])=>`<button class="${f===k?'on':''}" data-bz="callFilter" data-v="${k}">${l}</button>`).join('')}</span></div>
+      ${flt(past).length?`<div class="meta">Por marcar</div>${flt(past).map(row).join('')}`:''}
+      <div class="meta" style="margin-top:10px">Próximas</div>
+      ${flt(future).length? flt(future).map(row).join('') : `<p class="time" style="padding:8px 0">No tienes calls agendadas de aquí en adelante. <button class="ed" data-bz="new" data-t="calls">Agendar una</button></p>`}</section>`;
+}
+
+function bizFinanzas(){
+  const months = monthsBack(12), mk = months[11].key, pk = months[10].key, mlabel = today0().toLocaleDateString('es',{month:'long'});
+  const col = collected(mk), gan = col - spent(mk), ganP = collected(pk) - spent(pk);
+  const cats = {}; B.exp.forEach(e=>{ const n = e.monthly ? months.filter(m=>e.spent_on.slice(0,7)<=m.key).length : (e.spent_on.slice(0,7)>=months[0].key?1:0); if(n) cats[e.category]=(cats[e.category]||0)+n*e.amount });
+  const clients = {}; B.inv.filter(i=>i.paid_on).forEach(i=>clients[i.client]=(clients[i.client]||0)+ +i.amount);
+  const ageB = [['0 a 30 días',0],['31 a 60 días',0],['61 a 90 días',0],['Más de 90 días',0]];
+  B.inv.filter(i=>!i.paid_on).forEach(i=>{ const d=(today0()-dLocal(i.issued_on))/864e5; ageB[d<=30?0:d<=60?1:d<=90?2:3][1]+= +i.amount });
+  return `
+    <div class="kpis">
+      ${kpi(`Cobrado en ${mlabel}`, money(col), `${delta(col, collected(pk))} vs. el mes pasado`)}
+      ${kpi('Facturado este mes', money(invoiced(mk)), `${delta(invoiced(mk), invoiced(pk))} vs. el mes pasado`)}
+      ${kpi('Ganancia del mes', money(gan), `${delta(gan, ganP)} vs. el mes pasado`)}
+      ${kpi('Margen del mes', col?pct(gan, col):'—', 'ganancia / cobrado')}
+      ${kpi('Por cobrar', money(owed()), 'de todos los meses')}
+      ${kpi('Gastos fijos por mes', money(sum(B.exp.filter(e=>e.monthly), e=>e.amount)), 'los mensuales')}
+    </div>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Facturas</h3><button class="btn" data-bz="new" data-t="invoices">＋ Cargar factura</button></div>
+      ${B.inv.length? B.inv.slice(0,30).map(i=>`<div class="list-row"><div class="main">${esc(i.client)}<small>${esc(i.description||'')} ${i.description?'·':''} emitida el ${dLocal(i.issued_on).toLocaleDateString('es')}</small></div>
+        <span class="amt">${money(i.amount)}</span>${i.paid_on?`<span class="badge2 ok">Cobrada</span>`:`<span class="badge2 warn">Por cobrar</span><button class="mini-btn" data-bz="paid" data-id="${i.id}">Marcar cobrada</button>`}
+        <button class="ed" data-bz="edit" data-t="invoices" data-id="${i.id}">Editar</button></div>`).join('') : '<p class="time">Sin facturas cargadas.</p>'}</section>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Gastos</h3><button class="btn" data-bz="new" data-t="expenses">＋ Anotar gasto</button></div>
+      ${B.exp.length? B.exp.slice(0,30).map(e=>`<div class="list-row"><div class="main">${esc(e.description)}<small>${esc(e.category)} · ${dLocal(e.spent_on).toLocaleDateString('es')}</small></div>
+        <span class="amt">${money(e.amount)}</span>${e.monthly?'<span class="badge2">Mensual</span>':''}<button class="ed" data-bz="edit" data-t="expenses" data-id="${e.id}">Editar</button></div>`).join('') : '<p class="time">Sin gastos anotados.</p>'}</section>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Cobrado y gastado · últimos 12 meses</h3></div>
+      ${barChart(months.map(x=>x.label), [{name:'Cobrado', color:'var(--brand)', values:months.map(x=>collected(x.key))},{name:'Gastado', color:'#e3a191', values:months.map(x=>spent(x.key))}], {money:true})}</section>
+    <div class="two">
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Ganancia por mes</h3></div>
+        ${barChart(months.map(x=>x.label), [{name:'Ganancia', color:'#2c9a7a', values:months.map(x=>collected(x.key)-spent(x.key))}], {money:true})}</section>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Gastos por categoría · 12 meses</h3></div>
+        ${Object.keys(cats).length? hbars(Object.entries(cats).sort((a,b)=>b[1]-a[1]), money) : '<p class="time">Cuando anotes gastos, aquí ves en qué se va el dinero. Los mensuales cuentan solos cada mes.</p>'}</section>
+    </div>
+    <div class="two">
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Los clientes que más te pagaron</h3></div>
+        ${Object.keys(clients).length? hbars(Object.entries(clients).sort((a,b)=>b[1]-a[1]).slice(0,6), money) : '<p class="time">Cuando cobres tu primera factura, aquí ves quién te paga más.</p>'}</section>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Por cobrar, según antigüedad</h3></div>
+        ${owed()? hbars(ageB, money) : '<p class="time">No te deben nada. Cuando una factura quede sin cobrar, aparece aquí según los días que lleva.</p>'}</section>
+    </div>`;
+}
+
+function bizProyectos(){
+  const t0 = today0(), in7 = new Date(t0.getTime()+7*864e5);
+  const act = B.proj.filter(p=>p.status==='activo'), late = act.filter(p=>p.due_on && dLocal(p.due_on)<t0);
+  const weekTasks = B.tasks.filter(t=>!t.done && t.due_on && dLocal(t.due_on)<=in7);
+  const order = {activo:0, pausado:1, entregado:2};
+  return `
+    <div class="kpis">${kpi('Activos', act.length)}${kpi('Tareas esta semana', weekTasks.length, 'pendientes que vencen en 7 días')}${kpi('Atrasados', late.length, 'proyectos pasados de fecha')}</div>
+    <div class="panel-h"><h3 class="serif" style="font-size:22px">Proyectos</h3><button class="btn" data-bz="new" data-t="projects">＋ Nuevo proyecto</button></div>
+    ${B.proj.length? [...B.proj].sort((a,b)=>order[a.status]-order[b.status] || (a.due_on||'9').localeCompare(b.due_on||'9')).map(p=>{
+      const ts = B.tasks.filter(t=>t.project_id===p.id), d = ts.filter(t=>t.done).length, isLate = p.status==='activo' && p.due_on && dLocal(p.due_on)<t0;
+      return `<section class="card proj"><div class="panel-h" style="margin-bottom:4px"><div style="margin-right:auto"><h3 class="serif" style="font-size:19px">${esc(p.title)}</h3><span class="time">${esc(p.client)}${p.due_on?` · entrega ${dLocal(p.due_on).toLocaleDateString('es')}`:''}</span></div>
+        ${isLate?'<span class="badge2 bad">Atrasado</span>':''}
+        <select class="c" style="width:auto;padding:6px 10px" data-bz-pstatus="${p.id}" aria-label="Estado">${[['activo','Activo'],['pausado','Pausado'],['entregado','Entregado']].map(([k,l])=>`<option value="${k}" ${k===p.status?'selected':''}>${l}</option>`).join('')}</select>
+        <button class="ed" data-bz="edit" data-t="projects" data-id="${p.id}">Editar</button></div>
+        <div class="bar"><i style="width:${ts.length?d/ts.length*100:0}%"></i></div><div class="meta">${d} de ${ts.length} tareas</div>
+        ${ts.map(t=>`<label class="task ${t.done?'done':''}"><input type="checkbox" data-bz-task="${t.id}" ${t.done?'checked':''}><span>${esc(t.title)}</span>${t.due_on?`<small class="time">${dLocal(t.due_on).toLocaleDateString('es',{day:'numeric',month:'short'})}</small>`:''}<button class="ed red" style="margin-left:auto" data-bz="delTask" data-id="${t.id}" title="Borrar tarea">✕</button></label>`).join('')}
+        <form class="inline-form" data-bz-quick="task" data-pid="${p.id}"><input class="c" name="title" required maxlength="200" placeholder="Nueva tarea…"><input class="c" type="date" name="due_on" style="flex:0 0 150px"><button class="btn">Agregar</button></form>
+      </section>`}).join('') : '<div class="card empty">Sin proyectos cargados.</div>'}`;
+}
+
+function bizContenido(){
+  const r = B.range, now = new Date(), from = new Date(now.getTime()-r*864e5), prev = new Date(from.getTime()-r*864e5);
+  const inR = (c,a,b) => c.status==='publicado' && c.publish_at && new Date(c.publish_at)>=a && new Date(c.publish_at)<b;
+  const pub = B.cont.filter(c=>inR(c,from,now)), pubP = B.cont.filter(c=>inR(c,prev,from));
+  const views = sum(pub,c=>c.views), reach = sum(pub,c=>c.reach), inter = sum(pub,c=>c.interactions);
+  const days = Array.from({length:r},(_,i)=>{ const d=new Date(today0().getTime()-(r-1-i)*864e5); return d });
+  const sched = B.cont.filter(c=>c.status==='programado').sort((a,b)=>(a.publish_at||'').localeCompare(b.publish_at||''));
+  const top = [...pub].sort((a,b)=>b.views-a.views).slice(0,5);
+  return `
+    <div class="panel-h"><span class="chipsel">${[7,30,90].map(n=>`<button class="${r===n?'on':''}" data-bz="range" data-v="${n}">${n} días</button>`).join('')}</span></div>
+    <div class="card note">✨ <span>Por ahora las métricas salen de lo que cargas en cada publicación (vistas, alcance e interacciones). Más adelante podemos conectar Zernio para traerlas solas.</span></div>
+    <div class="kpis">
+      ${kpi('Vistas', views.toLocaleString('es'), `${delta(views, sum(pubP,c=>c.views))} vs. ${r} días antes`)}
+      ${kpi('Alcance', reach.toLocaleString('es'), `${delta(reach, sum(pubP,c=>c.reach))} vs. ${r} días antes`)}
+      ${kpi('Interacciones', inter.toLocaleString('es'), `${delta(inter, sum(pubP,c=>c.interactions))} vs. ${r} días antes`)}
+      ${kpi('Engagement', views?pct(inter, views):'—', 'interacciones / vistas')}
+      ${kpi('Publicaciones', pub.length, `${pubP.length} en los ${r} días anteriores`)}
+      ${kpi('Programados', sched.length, 'listos para salir')}
+    </div>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Vistas por día de publicación</h3></div>
+      ${barChart(days.map(d=>`${d.getDate()}/${d.getMonth()+1}`), [{name:'Vistas', color:'var(--brand)', values:days.map(d=>sum(pub.filter(c=>ymd(new Date(c.publish_at))===ymd(d)),c=>c.views))},{name:'Alcance', color:'#a48ee3', values:days.map(d=>sum(pub.filter(c=>ymd(new Date(c.publish_at))===ymd(d)),c=>c.reach))}])}</section>
+    <div class="two">
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Vistas promedio por etapa</h3></div>
+        ${hbars(['tofu','mofu','bofu'].map(f=>{const a=pub.filter(c=>c.funnel===f); return [f.toUpperCase(), a.length?Math.round(sum(a,c=>c.views)/a.length):0, `${a.length} publ.`]}), v=>v.toLocaleString('es'))}
+        <p class="time" style="margin-top:10px">TOFU atrae, MOFU nutre, BOFU vende. Marca la etapa de cada contenido en su ficha.</p></section>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Lo que mejor anduvo</h3><span class="time">por vistas</span></div>
+        ${top.length? top.map(c=>`<div class="list-row"><div class="main">${esc(c.title)}<small>${c.platform} · ${c.funnel.toUpperCase()}</small></div><span class="amt">${c.views.toLocaleString('es')}</span></div>`).join('') : '<p class="time">Nada publicado con vistas en este período.</p>'}</section>
+    </div>
+    <section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">Tu contenido</h3><span class="time">De la idea a publicado</span></div>
+      <form class="inline-form" data-bz-quick="content" style="margin:0 0 12px">
+        <input class="c" name="title" required maxlength="200" placeholder="Nueva idea…">
+        <select class="c" name="platform" style="flex:0 0 140px">${PLATFORMS.map(p=>`<option>${p}</option>`).join('')}</select>
+        <select class="c" name="funnel" style="flex:0 0 100px"><option value="tofu">TOFU</option><option value="mofu">MOFU</option><option value="bofu">BOFU</option></select>
+        <button class="btn">Cargar</button></form>
+      <div class="board">${CSTAT.map(([k,l])=>{const a=B.cont.filter(c=>c.status===k); return `<div class="col"><div class="col-h">${l}<span>${a.length}</span></div>
+        ${a.length? a.map(c=>`<div class="lead" data-bz="edit" data-t="contents" data-id="${c.id}"><b>${esc(c.title)}</b><small>${c.platform} · ${c.funnel.toUpperCase()}${c.publish_at?' · '+new Date(c.publish_at).toLocaleDateString('es',{day:'numeric',month:'short'}):''}</small>${k==='publicado'?`<small>👁 ${c.views.toLocaleString('es')}</small>`:''}</div>`).join('') : `<div class="empty-col">${k==='idea'?'Lo que se te ocurra, sin filtro':'Nada por aquí todavía'}</div>`}</div>`}).join('')}</div></section>`;
+}
+
+function bizRoadmap(){
+  const ms = milestones(), {i:ci, all} = curMilestone(ms);
+  const pending = (cr.courses||[]).flatMap(c=>allLessons(c).map(l=>({l, c}))).filter(x=>!cr.done.has(x.l.id));
+  const live = (cal.events||[]).filter(e=>e.recurrence==='weekly');
+  const phases = [
+    {d:'Días 1 a 30', t:'Ordena tu base y empieza a generar conversaciones.', task:'Carga a todos tus contactos en el CRM y agenda tus primeras 5 llamadas de descubrimiento.', end:'Un sistema donde anotas todo y conversaciones reales en la agenda.'},
+    {d:'Días 31 a 60', t:'Vende y entrega tus primeros proyectos sin que se coman tu semana.', task:'Documenta tu proceso de entrega paso a paso y úsalo en el próximo proyecto.', end:'Al menos un proyecto entregado en fecha, con el cliente usando el sistema.'},
+    {d:'Días 61 a 90', t:'Sistematiza, sube tu ticket y crece sin depender solo de ti.', task:'Elige la tarea que más horas te come, automatízala o delégala, y sube el precio en tu próxima propuesta.', end:'Más clientes o mejor ticket, con menos horas tuyas por cliente.'},
+  ];
+  const curPhase = Math.min(2, Math.floor(ci/3));
+  return `
+    <div class="eyebrow" style="margin-top:0">Los hitos de tu agencia</div>
+    <h2 class="serif" style="font-size:28px;font-weight:500;margin:6px 0">${all?'¡Completaste los 8 hitos! 🏆':`Hito ${ci+1} de ${ms.length}: ${esc(ms[ci].t)}`}</h2>
+    <p class="time" style="font-size:14.5px">Se marcan solos con lo que cargas en Mi agencia: no hay nada que tildar a mano. Llevas ${ms.filter(m=>m.done).length} de ${ms.length}.</p>
+    <div class="steps" style="margin-top:18px">${ms.map((m,i)=>`<div class="step ${m.done?'done':''} ${i===ci&&!all?'cur':''}"><span class="n">${m.done?'✓':i+1}</span><div class="body">
+      ${i===ci&&!all?`<span class="badge">ESTÁS AQUÍ</span> <small>Pide ${esc(m.need)}</small><h4 class="serif" style="font-size:22px;font-weight:500;margin-top:6px">${esc(m.t)}</h4>
+        <span class="meta" style="display:block;margin-top:10px">Qué hacer ahora</span><p style="margin-top:4px">${esc(m.todo)}</p>
+        <div class="bar"><i style="width:${Math.min(100,m.cur/m.goal*100)}%"></i></div><div class="meta">${progTxt(m)} · ${Math.min(100,Math.round(m.cur/m.goal*100))}%</div>
+        <a class="btn" style="margin-top:12px" href="#/agencia/${m.go}">Ir a ${SUBS.find(s=>s[0]===m.go)[1]} →</a>`
+      : `<h4>${esc(m.t)}</h4><small>${m.done?'Logrado':`Pide ${esc(m.need)}`}</small>`}</div></div>`).join('')}</div>
+
+    <div class="eyebrow" style="margin-top:30px">Tu roadmap de 90 días</div>
+    <h2 class="serif" style="font-size:26px;font-weight:500;margin:6px 0">Qué ver, en qué orden y qué hacer</h2>
+    <section class="card panel" style="margin-top:14px"><div class="panel-h"><h3 class="serif">Tu meta a 90 días</h3><button class="ed" data-bz="goal">${B.set.goal_90?'Editar':'Definir meta'}</button></div>
+      <p style="font:italic 500 19px Fraunces,Georgia,serif">${B.set.goal_90?`“${esc(B.set.goal_90)}”`:'<span class="time">Escribe una meta concreta, por ejemplo: “3 clientes fijos de 1.500 al mes”.</span>'}</p></section>
+    ${phases.map((p,i)=>{ const ls = pending.slice(i*4, i*4+4), ev = live[i % Math.max(1,live.length)];
+      return `<section class="card phase"><div class="panel-h" style="margin:0"><span class="badge2 ${i===curPhase?'ok':''}">${i+1}</span><span class="meta" style="margin:0 auto 0 6px">${p.d}</span>${i===curPhase?'<span class="badge">ESTÁS AQUÍ</span>':''}</div>
+        <h4 class="serif" style="margin-top:8px">${p.t}</h4>
+        ${ls.length||ev?`<ul>${ls.map(x=>`<li><a href="#/curso/${x.c.slug}/${x.l.id}">${esc(x.l.title)}</a> <span class="time">· Clase${x.l.duration_min?` · ${x.l.duration_min} min`:''} · ${esc(x.c.title)}</span></li>`).join('')}
+          ${ev?`<li><a href="#/calendario">${esc(ev.title)}</a> <span class="time">· Sesión en vivo · trae tus dudas de esta etapa</span></li>`:''}</ul>`:''}
+        <span class="lbl">Tu tarea</span><p>${p.task}</p><span class="lbl">Al terminar</span><p>${p.end}</p></section>` }).join('')}`;
+}
+
+// ───────── Formularios de Mi agencia ─────────
+const fOpt = (name, cur, pairs) => `<select class="c" name="${name}">${pairs.map(([v,l])=>`<option value="${esc(v)}" ${String(cur)===String(v)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+const fIn = (label, name, val='', attrs='') => `<label>${label}</label><input class="c" name="${name}" value="${esc(val??'')}" ${attrs}>`;
+const toLocalInput = ts => { const d=new Date(ts); return `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}` };
+function bizForm(t, x){
+  const head = (n,e) => `<h2 class="serif" style="margin-bottom:6px">${x?e:n}</h2>`;
+  const foot = `<div class="row">${x?`<button type="button" class="btn ghost" style="color:var(--accent)" data-bz="del" data-t="${t}" data-id="${x.id}">Eliminar</button>`:''}<button type="button" class="btn ghost" data-cal="close">Cancelar</button><button class="btn">Guardar</button></div>`;
+  const body = {
+    leads: () => head('Nuevo lead','Editar lead') + fIn('Nombre','name',x?.name,'required maxlength="120"') + fIn('Empresa','company',x?.company,'maxlength="120"')
+      + fIn('Contacto (WhatsApp, correo…)','contact',x?.contact,'maxlength="200"') + fIn('Origen (Instagram, referido, LinkedIn…)','source',x?.source,'maxlength="60" list="srcList"')
+      + `<datalist id="srcList">${[...new Set(B.leads.map(l=>l.source).filter(Boolean).concat(['Instagram','LinkedIn','Referido','WhatsApp','Prospección en frío']))].map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`
+      + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Etapa</label>${fOpt('stage', x?.stage||'discovery', STAGES)}</div><div>${fIn(`Valor estimado (${B.set.currency})`,'value',x?.value??'','type="number" min="0" step="1"')}</div></div>`
+      + `<label>Notas</label><textarea name="notes" rows="3" maxlength="4000">${esc(x?.notes||'')}</textarea>`,
+    calls: () => { const d = x? new Date(x.scheduled_at) : (()=>{const z=new Date(); z.setDate(z.getDate()+1); z.setHours(10,0,0,0); return z})();
+      return head('Agendar call','Editar call') + fIn('Título','title',x?.title,'required maxlength="120" placeholder="Discovery con…"')
+      + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Tipo</label>${fOpt('kind', x?.kind||'discovery', Object.entries(KINDS))}</div><div><label>Lead</label>${fOpt('lead_id', x?.lead_id||'', [['','— Ninguno —'], ...B.leads.map(l=>[l.id, l.name])])}</div></div>`
+      + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Fecha</label><input class="c" type="date" name="date" required value="${ymd(d)}"></div><div><label>Hora</label><input class="c" type="time" name="time" required value="${pad(d.getHours())}:${pad(d.getMinutes())}"></div></div>`
+      + `<label>Cómo salió</label>${fOpt('outcome', x?.outcome||'pendiente', [['pendiente','Pendiente'],['hecha','Hecha'],['cerrada','Cerrada (venta)'],['no_show','No vino']])}`
+      + `<label>Notas</label><textarea name="notes" rows="3" maxlength="4000">${esc(x?.notes||'')}</textarea>` },
+    invoices: () => head('Cargar factura','Editar factura') + fIn('Cliente','client',x?.client,'required maxlength="120" list="cliList"')
+      + `<datalist id="cliList">${[...new Set(B.inv.map(i=>i.client).concat(B.leads.filter(isWon).map(l=>l.company||l.name)))].map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`
+      + fIn('Concepto','description',x?.description,'maxlength="300"') + fIn(`Monto (${B.set.currency})`,'amount',x?.amount,'required type="number" min="0" step="0.01"')
+      + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div>${fIn('Emitida el','issued_on',x?.issued_on||ymd(today0()),'type="date" required')}</div><div>${fIn('Cobrada el (vacío si no)','paid_on',x?.paid_on||'','type="date"')}</div></div>`,
+    expenses: () => head('Anotar gasto','Editar gasto') + fIn('Descripción','description',x?.description,'required maxlength="160"')
+      + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Categoría</label>${fOpt('category', x?.category||'Herramientas', EXP_CATS.map(c=>[c,c]))}</div><div>${fIn(`Monto (${B.set.currency})`,'amount',x?.amount,'required type="number" min="0" step="0.01"')}</div></div>`
+      + fIn('Fecha','spent_on',x?.spent_on||ymd(today0()),'type="date" required')
+      + `<label><input type="checkbox" name="monthly" ${x?.monthly?'checked':''}> Es un gasto mensual (se cuenta solo todos los meses desde esta fecha)</label>`,
+    projects: () => head('Nuevo proyecto','Editar proyecto') + fIn('Cliente','client',x?.client,'required maxlength="120"') + fIn('Proyecto','title',x?.title,'required maxlength="160" placeholder="Agente de WhatsApp para citas"')
+      + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div>${fIn('Fecha de entrega','due_on',x?.due_on||'','type="date"')}</div><div><label>Estado</label>${fOpt('status', x?.status||'activo', [['activo','Activo'],['pausado','Pausado'],['entregado','Entregado']])}</div></div>`,
+    contents: () => head('Nuevo contenido','Editar contenido') + fIn('Título','title',x?.title,'required maxlength="200"')
+      + `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div><label>Plataforma</label>${fOpt('platform', x?.platform||'Instagram', PLATFORMS.map(p=>[p,p]))}</div><div><label>Etapa</label>${fOpt('funnel', x?.funnel||'tofu', [['tofu','TOFU'],['mofu','MOFU'],['bofu','BOFU']])}</div><div><label>Estado</label>${fOpt('status', x?.status||'idea', CSTAT)}</div></div>`
+      + fIn('Fecha de publicación','publish_at',x?.publish_at?toLocalInput(x.publish_at):'','type="datetime-local"')
+      + `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div>${fIn('Vistas','views',x?.views??0,'type="number" min="0"')}</div><div>${fIn('Alcance','reach',x?.reach??0,'type="number" min="0"')}</div><div>${fIn('Interacciones','interactions',x?.interactions??0,'type="number" min="0"')}</div></div>`
+      + `<label>Guion y notas</label><textarea name="notes" rows="5" maxlength="8000">${esc(x?.notes||'')}</textarea>`,
+    agency_settings: () => `<h2 class="serif" style="margin-bottom:6px">Tu meta a 90 días</h2>` + fIn('Meta','goal_90',B.set.goal_90,'maxlength="200" placeholder="3 clientes fijos de 1.500 al mes"')
+      + `<label>Moneda</label>${fOpt('currency', B.set.currency, [['USD','USD · Dólar'],['PEN','PEN · Sol'],['MXN','MXN · Peso mexicano'],['COP','COP · Peso colombiano'],['ARS','ARS · Peso argentino'],['CLP','CLP · Peso chileno'],['EUR','EUR · Euro']])}`,
+  }[t]();
+  return `<form data-bz-form="${t}" ${x?`data-id="${x.id}"`:''} class="form-card" style="padding:0;margin:0">${body}${t==='agency_settings'?`<div class="row"><button type="button" class="btn ghost" data-cal="close">Cancelar</button><button class="btn">Guardar</button></div>`:foot}</form>`;
+}
+const TABLE_KEY = {leads:'leads', calls:'calls', invoices:'inv', expenses:'exp', projects:'proj', contents:'cont'};
+function bizRow(t, fd, x){
+  const s = v => (v||'').trim(), n = v => v===''||v==null ? 0 : +v;
+  switch(t){
+    case 'leads': { const r = {name:s(fd.name), company:s(fd.company), contact:s(fd.contact), source:s(fd.source), stage:fd.stage, value:n(fd.value), notes:s(fd.notes)};
+      if(['onboarding','proyecto'].includes(r.stage) && !x?.won_at) r.won_at = new Date().toISOString(); return r }
+    case 'calls': return {title:s(fd.title), kind:fd.kind, lead_id:fd.lead_id?+fd.lead_id:null, scheduled_at:new Date(`${fd.date}T${fd.time}`).toISOString(), outcome:fd.outcome, notes:s(fd.notes)};
+    case 'invoices': return {client:s(fd.client), description:s(fd.description), amount:n(fd.amount), issued_on:fd.issued_on, paid_on:fd.paid_on||null};
+    case 'expenses': return {description:s(fd.description), category:fd.category, amount:n(fd.amount), spent_on:fd.spent_on, monthly:!!fd.monthly};
+    case 'projects': return {client:s(fd.client), title:s(fd.title), due_on:fd.due_on||null, status:fd.status};
+    case 'contents': return {title:s(fd.title), platform:fd.platform, funnel:fd.funnel, status:fd.status, publish_at:fd.publish_at?new Date(fd.publish_at).toISOString():null, views:n(fd.views), reach:n(fd.reach), interactions:n(fd.interactions), notes:s(fd.notes)};
+    case 'agency_settings': return {user_id:me.id, goal_90:s(fd.goal_90), currency:fd.currency, updated_at:new Date().toISOString()};
+  }
+}
+async function bizSave(promise, msg='Guardado ✅'){
+  const { error } = await promise;
+  if(error){ toast('Error: '+error.message); return false }
+  await loadBiz(); cal.modal = null; render(); if(msg) toast(msg); return true;
+}
+
+async function bizSubmit(form){
+  const btn = form.querySelector('button:not([type=button])'); if(btn){ btn.disabled = true }
+  const fd = Object.fromEntries(new FormData(form));
+  if(form.dataset.bzQuick==='task'){
+    const ok = await bizSave(sb.from('project_tasks').insert({project_id:+form.dataset.pid, title:fd.title.trim(), due_on:fd.due_on||null}), null);
+    if(!ok && btn) btn.disabled=false; return;
+  }
+  if(form.dataset.bzQuick==='content'){
+    const ok = await bizSave(sb.from('contents').insert({title:fd.title.trim(), platform:fd.platform, funnel:fd.funnel}), 'Idea guardada 💡');
+    if(!ok && btn) btn.disabled=false; return;
+  }
+  const t = form.dataset.bzForm, x = form.dataset.id ? B[TABLE_KEY[t]].find(r=>r.id===+form.dataset.id) : null;
+  const row = bizRow(t, fd, x);
+  if(t==='calls' && isNaN(new Date(row.scheduled_at))){ if(btn) btn.disabled=false; return toast('Revisa la fecha y la hora') }
+  const q = t==='agency_settings' ? sb.from(t).upsert(row) : x ? sb.from(t).update(row).eq('id', x.id) : sb.from(t).insert(row);
+  if(!await bizSave(q) && btn) btn.disabled=false;
+}
+
+document.addEventListener('click', async e=>{
+  const t = e.target.closest('[data-bz]'); if(!t || t.tagName==='FORM' || t.tagName==='SELECT') return;
+  if(e.target.closest('select')) return;
+  e.preventDefault(); e.stopPropagation();
+  const id = +t.dataset.id, tb = t.dataset.t;
+  switch(t.dataset.bz){
+    case 'new': cal.modal = {kind:'html', html:bizForm(tb, null)}; return render();
+    case 'edit': cal.modal = {kind:'html', html:bizForm(tb, B[TABLE_KEY[tb]].find(r=>r.id===id))}; return render();
+    case 'goal': cal.modal = {kind:'html', html:bizForm('agency_settings')}; return render();
+    case 'del': if(confirm('¿Eliminar? No se puede deshacer.')) return bizSave(sb.from(tb).delete().eq('id', id), 'Eliminado'); return;
+    case 'delTask': return bizSave(sb.from('project_tasks').delete().eq('id', id), null);
+    case 'paid': return bizSave(sb.from('invoices').update({paid_on:ymd(today0())}).eq('id', id), 'Factura cobrada 💰');
+    case 'outcome': return bizSave(sb.from('calls').update({outcome:t.dataset.v}).eq('id', id), 'Call actualizada');
+    case 'range': B.range = +t.dataset.v; return render();
+    case 'callFilter': B.callFilter = t.dataset.v; return render();
+  }
+}, true);
+document.addEventListener('change', e=>{
+  const el = e.target;
+  if(el.dataset.bzStage){ const l = B.leads.find(x=>x.id===+el.dataset.bzStage), stage = el.value, row = {stage};
+    if(['onboarding','proyecto'].includes(stage) && !l.won_at) row.won_at = new Date().toISOString();
+    return bizSave(sb.from('leads').update(row).eq('id', l.id), row.won_at?'¡Cliente ganado! 🎉':'Lead movido') }
+  if(el.dataset.bzTask) return bizSave(sb.from('project_tasks').update({done:el.checked}).eq('id', +el.dataset.bzTask), null);
+  if(el.dataset.bzPstatus) return bizSave(sb.from('projects').update({status:el.value}).eq('id', +el.dataset.bzPstatus), 'Proyecto actualizado');
+});
+
 // ───────── Rutas (#/comunidad, #/classroom, #/curso/slug/leccion) ─────────
 const TAB_BY_PATH = {comunidad:'Comunidad', classroom:'Classroom', calendario:'Calendario', recursos:'Recursos', leaderboard:'Leaderboard'};
 async function route(){
   const [p0, p1, p2] = location.hash.replace(/^#\/?/,'').split('/');
   const prevSlug = cr.slug;
   if(p0==='curso'){ state.tab='Classroom'; cr.slug=p1||null; cr.lessonId=+p2||null }
+  else if(p0==='agencia'){ state.tab='Agencia'; B.sub = SUBS.some(x=>x[0]===p1) ? p1 : 'resumen'; cr.slug=null }
   else { state.tab = TAB_BY_PATH[p0] || 'Comunidad'; cr.slug=null; cr.lessonId=null }
   if(cr.slug!==prevSlug){ cr.editing=false; cr.form=null; cr.openMod={} }
   cal.modal = null;
   if(state.tab==='Classroom' && !cr.courses){ render(); await loadClassroom() }
   if(state.tab==='Calendario' && !cal.events){ render(); await loadCal() }
   if(state.tab==='Recursos' && !resx.items){ render(); await loadRes() }
+  if(state.tab==='Agencia' && !B.loaded){ render(); await loadBiz() }
   render();
-  if(p0==='curso' && p2) window.scrollTo({top:0, behavior:'smooth'});
+  if((p0==='curso' && p2) || p0==='agencia') window.scrollTo({top:0, behavior:'smooth'});
 }
 window.addEventListener('hashchange', ()=>{ if(me) route() });
 
@@ -948,7 +1465,7 @@ async function start(session){
   await loadFeed();
   await route();
   startPresence();
-  setInterval(()=>{ if(!document.hidden && state.tab!=='Classroom' && state.composer==='closed' && !document.activeElement?.closest?.('form')) refresh() }, 30000);
+  setInterval(()=>{ if(!document.hidden && state.tab==='Comunidad' && !cal.modal && state.composer==='closed' && !document.activeElement?.closest?.('form')) refresh() }, 30000);
 }
 sb.auth.onAuthStateChange((_event, session)=>{ setTimeout(()=>start(session), 0) });
 </script>
