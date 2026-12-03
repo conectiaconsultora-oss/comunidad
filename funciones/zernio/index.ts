@@ -149,6 +149,194 @@ Deno.serve(async (req) => {
       });
     }
 
+    // ───────── Calendly ─────────
+    const cal = () => admin.from("calendly_connections");
+    async function calGet(token: string, url: string) {
+      const r = await fetch(url.startsWith("http") ? url : "https://api.calendly.com" + url, { headers: { Authorization: `Bearer ${token}` } });
+      const b = await r.json().catch(() => ({}));
+      if (!r.ok) throw Object.assign(new Error(b?.message || b?.title || `Calendly respondió ${r.status}`), { status: r.status });
+      return b;
+    }
+    if (action === "calendly_status") {
+      const { data } = await cal().select("user_name, last_sync_at, connected_at").eq("user_id", user.id).maybeSingle();
+      return json(req, { connected: !!data, name: data?.user_name ?? "", last_sync_at: data?.last_sync_at ?? null });
+    }
+    if (action === "calendly_connect") {
+      const token = String(apiKey ?? "").trim();
+      if (token.length < 20 || token.length > 2000) return json(req, { error: "Ese token no parece válido" }, 400);
+      let me;
+      try { me = (await calGet(token, "/users/me")).resource; }
+      catch (e) { return json(req, { error: (e as any).status === 401 ? "Calendly rechazó el token. Revisa que esté bien copiado." : (e as Error).message }, 400); }
+      const enc = await encrypt(token);
+      const { error } = await cal().upsert({ user_id: user.id, ...enc, user_uri: me.uri, user_name: me.name ?? "", connected_at: new Date().toISOString() });
+      if (error) throw error;
+      return json(req, { connected: true, name: me.name ?? "" });
+    }
+    if (action === "calendly_disconnect") {
+      await cal().delete().eq("user_id", user.id);
+      return json(req, { connected: false });
+    }
+
+    // ───────── Sincronizar leads (Instagram + Calendly) ─────────
+    if (action === "sync_leads") {
+      if (agency) return json(req, { error: "La sincronización usa el espacio Conect.AI Equipo" }, 400);
+      const zrow = await readRow();
+      if (!zrow) return json(req, { error: "Primero conecta Zernio en Contenido" }, 400);
+      const zkey = await decrypt(zrow.key_cipher, zrow.key_iv);
+      const since = new Date(Date.now() - 90 * 864e5);
+      const leadsMap = new Map<string, any>();       // ext_id → fila
+      const byUser = new Map<string, string>();      // usuario IG → ext_id
+      const norm = (u: unknown) => String(u ?? "").trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/[/?#].*$/, "").toLowerCase();
+      const ts = (v: unknown) => { const d = v ? new Date(String(v)) : null; return d && !isNaN(+d) ? d.toISOString() : null; };
+      const minIso = (a: string | null, b: string | null) => !a ? b : !b ? a : (a < b ? a : b);
+      const maxIso = (a: string | null, b: string | null) => !a ? b : !b ? a : (a > b ? a : b);
+      const stats = { conversaciones: 0, comentarios: 0, calendly: 0, nuevos: 0, actualizados: 0, avisos: [] as string[] };
+
+      const accs = ((await zget(zkey, "/accounts"))?.accounts ?? []).filter((a: any) => a.platform === "instagram");
+      const ownNames = new Set(accs.map((a: any) => norm(a.username)));
+
+      // 1) Comentarios en publicaciones recientes → prospectos orgánicos
+      const commenters = new Map<string, { name: string; at: string | null }>();
+      for (const a of accs) {
+        const accountId = a._id ?? a.id;
+        try {
+          const posts = await zget(zkey, "/inbox/comments", { accountId, limit: "15" });
+          const list = posts?.data ?? posts?.posts ?? posts?.comments ?? [];
+          for (const p of list.slice(0, 15)) {
+            const postId = p.postId ?? p._id ?? p.id; if (!postId) continue;
+            const th = await zget(zkey, `/inbox/comments/${encodeURIComponent(postId)}`, { accountId, limit: "100" }).catch(() => null);
+            for (const c of th?.comments ?? th?.data ?? []) {
+              const au = c.from ?? c.author ?? c.user ?? {};
+              const un = norm(au.username ?? au.handle ?? au.name);
+              if (!un || ownNames.has(un)) continue;
+              const at = ts(c.createdTime ?? c.createdAt ?? c.timestamp);
+              const prev = commenters.get(un);
+              commenters.set(un, { name: au.name ?? au.username ?? un, at: minIso(prev?.at ?? null, at) });
+              stats.comentarios++;
+            }
+          }
+        } catch (e) { stats.avisos.push("Comentarios: " + (e as Error).message); }
+      }
+
+      // 2) Conversaciones de DM → canal (anuncio / historia / comentario / dm), seguidor y envío de Calendly
+      for (const a of accs) {
+        const accountId = a._id ?? a.id;
+        let cursor = "", pages = 0;
+        try {
+          do {
+            const page = await zget(zkey, "/inbox/conversations", { accountId, limit: "50", ...(cursor ? { cursor } : {}) });
+            const convs = page?.data ?? page?.conversations ?? [];
+            for (const c of convs) {
+              const last = ts(c.lastMessageAt ?? c.updatedAt ?? c.lastMessage?.createdAt);
+              if (last && new Date(last) < since) continue;
+              const p = c.participant ?? c.contact ?? (c.participants ?? []).find((x: any) => !ownNames.has(norm(x.username))) ?? {};
+              const un = norm(p.username ?? c.participantUsername);
+              const name = p.name ?? c.participantName ?? un;
+              const prof = p.instagramProfile ?? c.instagramProfile ?? {};
+              let channel = "dm", first: string | null = ts(c.createdAt), calSent: string | null = null;
+              try {
+                const mm = await zget(zkey, `/inbox/conversations/${encodeURIComponent(c.id ?? c._id)}/messages`, { accountId, limit: "50" });
+                const msgs = mm?.data ?? mm?.messages ?? [];
+                for (const m of msgs) {
+                  const at = ts(m.createdAt ?? m.sentAt ?? m.timestamp);
+                  first = minIso(first, at);
+                  const raw = JSON.stringify(m);
+                  const incoming = (m.direction ?? (m.isOutgoing ? "outgoing" : "incoming")) !== "outgoing";
+                  if (incoming && /"referral"|"adId"|"ad_id"|"ads_context/i.test(raw)) channel = "anuncio";
+                  else if (incoming && channel !== "anuncio" && /story/i.test(raw)) channel = "historia";
+                  if (!incoming && /calendly\.com\//i.test(String(m.text ?? m.message ?? raw))) calSent = minIso(calSent, at);
+                }
+              } catch (_) { /* sin mensajes: seguimos con lo que hay */ }
+              if (channel === "dm" && un && commenters.has(un)) channel = "comentario";
+              const ext = "ig:" + (c.id ?? c._id);
+              leadsMap.set(ext, {
+                ext_id: ext, ig_username: un || null, name: String(name || un || "Lead de Instagram").slice(0, 120), channel,
+                follower: typeof prof.isFollower === "boolean" ? prof.isFollower : null,
+                first_contact_at: first, last_contact_at: last, calendly_sent_at: calSent, source: "Instagram",
+              });
+              if (un) byUser.set(un, ext);
+              stats.conversaciones++;
+            }
+            cursor = page?.pagination?.nextCursor ?? page?.nextCursor ?? "";
+            pages++;
+          } while (cursor && pages < 4);
+        } catch (e) { stats.avisos.push("Mensajes: " + (e as Error).message); }
+      }
+      // Quien solo comentó (nunca escribió por DM) también es prospecto
+      for (const [un, v] of commenters) {
+        if (byUser.has(un)) continue;
+        const ext = "igc:" + un;
+        leadsMap.set(ext, { ext_id: ext, ig_username: un, name: String(v.name).slice(0, 120), channel: "comentario", follower: null,
+          first_contact_at: v.at, last_contact_at: v.at, calendly_sent_at: null, source: "Instagram" });
+        byUser.set(un, ext);
+      }
+
+      // 3) Calendly: agendadas, asistidas, no-shows y canceladas, unidas por la pregunta de Instagram
+      const calendly: any[] = [];
+      const { data: crow } = await cal().select("key_cipher, key_iv, user_uri").eq("user_id", user.id).maybeSingle();
+      if (crow) {
+        try {
+          const ctoken = await decrypt(crow.key_cipher, crow.key_iv);
+          let url: string | null = `/scheduled_events?user=${encodeURIComponent(crow.user_uri)}&min_start_time=${encodeURIComponent(since.toISOString())}&count=100&sort=start_time:desc`;
+          let n = 0;
+          while (url && n < 3) {
+            const page = await calGet(ctoken, url);
+            for (const ev of page?.collection ?? []) {
+              const inv = await calGet(ctoken, `${ev.uri}/invitees?count=10`).catch(() => null);
+              for (const i of inv?.collection ?? []) {
+                const qa = (i.questions_and_answers ?? []).find((q: any) => /instagram|\big\b|usuario/i.test(q.question ?? ""));
+                const past = new Date(ev.start_time) < new Date();
+                const status = ev.status === "canceled" || i.status === "canceled" ? "cancelada" : !past ? "agendada" : i.no_show ? "no_show" : "asistio";
+                calendly.push({ ig: norm(qa?.answer), name: i.name, email: i.email, at: ts(ev.start_time), status, event: ev.name });
+              }
+            }
+            url = page?.pagination?.next_page ?? null; n++;
+          }
+          await cal().update({ last_sync_at: new Date().toISOString() }).eq("user_id", user.id);
+        } catch (e) { stats.avisos.push("Calendly: " + (e as Error).message); }
+      }
+      // La llamada más reciente de cada persona manda
+      calendly.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+      const seenCal = new Set<string>();
+      for (const c of calendly) {
+        const key = c.ig || ("mail:" + String(c.email).toLowerCase());
+        if (seenCal.has(key)) continue; seenCal.add(key);
+        stats.calendly++;
+        const ext = c.ig ? byUser.get(c.ig) : undefined;
+        if (ext) Object.assign(leadsMap.get(ext), { call_status: c.status, call_at: c.at });
+        else {
+          const e2 = c.ig ? "igc:" + c.ig : "cal:" + String(c.email).toLowerCase();
+          leadsMap.set(e2, { ext_id: e2, ig_username: c.ig || null, name: String(c.name || c.email).slice(0, 120), channel: "calendly", follower: null,
+            first_contact_at: c.at, last_contact_at: c.at, calendly_sent_at: null, call_status: c.status, call_at: c.at, source: "Calendly", contact: c.email ?? "" });
+        }
+      }
+
+      // 4) Guardar sin pisar lo que el equipo cambió a mano
+      const rows = [...leadsMap.values()];
+      const { data: existing } = await admin.from("leads").select("id, ext_id, stage, channel, won_at, calendly_sent_at, call_status, first_contact_at")
+        .eq("user_id", user.id).eq("team_shared", false).not("ext_id", "is", null);
+      const ex = new Map((existing ?? []).map((r: any) => [r.ext_id, r]));
+      for (const r of rows) {
+        const old = ex.get(r.ext_id);
+        const callStage = r.call_status === "agendada" || r.call_status === "asistio" ? "venta" : r.call_status === "no_show" ? "no_show" : null;
+        if (!old) {
+          const { error } = await admin.from("leads").insert({ ...r, user_id: user.id, team_shared: false, auto: true, stage: callStage ?? "discovery",
+            contact: r.contact ?? (r.ig_username ? "@" + r.ig_username : ""), created_at: r.first_contact_at ?? new Date().toISOString() });
+          if (!error) stats.nuevos++; else stats.avisos.push("Guardar: " + error.message);
+        } else {
+          const upd: any = { last_contact_at: r.last_contact_at, follower: r.follower ?? undefined,
+            calendly_sent_at: old.calendly_sent_at ?? r.calendly_sent_at, first_contact_at: minIso(old.first_contact_at, r.first_contact_at) };
+          if (!old.channel || old.channel === "dm" || old.channel === "comentario") upd.channel = r.channel === "dm" ? (old.channel ?? "dm") : r.channel;
+          if (r.call_status) { upd.call_status = r.call_status; upd.call_at = r.call_at;
+            if (callStage && !old.won_at && ["discovery", "venta", "no_show"].includes(old.stage)) upd.stage = callStage; }
+          Object.keys(upd).forEach((k) => upd[k] === undefined && delete upd[k]);
+          const { error } = await admin.from("leads").update(upd).eq("id", old.id);
+          if (!error) stats.actualizados++;
+        }
+      }
+      return json(req, { ok: true, ...stats });
+    }
+
     if (action === "ads") {
       const row = await readRow();
       if (!row) return json(req, { connected: false });
