@@ -541,7 +541,7 @@ async function run(promise, okMsg){
 document.addEventListener('click', async e=>{
   if(state.menu && !e.target.closest('.menu,[data-act="menu"]')){ state.menu=false; render() }
   const t = e.target.closest('[data-tab],[data-filter],[data-act],[data-win]'); if(!t || t.tagName==='FORM') return;
-  if(t.dataset.tab){ const h = t.dataset.tab==='Agencia' ? (me.is_team?'#/crm':'#/agencia') : '#/'+t.dataset.tab.toLowerCase(); if(location.hash===h){ cr.slug=null; return route() } location.hash=h; return }
+  if(t.dataset.tab){ const h = t.dataset.tab==='Agencia' ? '#/agencia' : '#/'+t.dataset.tab.toLowerCase(); if(location.hash===h){ cr.slug=null; return route() } location.hash=h; return }
   if(t.dataset.filter){state.filter=t.dataset.filter;return render()}
   if(t.dataset.win){state.winType=t.dataset.win;state.composer='write';render();return $('#winTitle').focus()}
   const id = +t.closest('[data-id]')?.dataset.id, p = posts.find(x=>x.id===id);
@@ -1100,8 +1100,8 @@ const progTxt = m => m.money ? `${money(m.cur)} de ${money(m.goal)}` : `${Math.m
 function agencyHTML(){
   if(!B.loaded) return `<div class="loading">Cargando tu tablero…</div>`;
   const view = {resumen:bizResumen, anuncios:bizAnuncios, crm:bizCRM, calls:bizCalls, finanzas:bizFinanzas, proyectos:bizProyectos, contenido:bizContenido, roadmap:bizRoadmap}[B.sub] || bizResumen;
-  const sw = me.is_team ? `<span class="chipsel" style="margin-left:auto"><a href="#/crm/${B.sub}" class="${B.team?'on':''}" style="padding:5px 12px;border-radius:999px;font-size:13px;text-decoration:none;color:inherit;${B.team?'background:var(--surface)':''}">🏢 Conect.AI (equipo)</a><a href="#/agencia/${B.sub}" class="${B.team?'':'on'}" style="padding:5px 12px;border-radius:999px;font-size:13px;text-decoration:none;color:inherit;${B.team?'':'background:var(--surface)'}">👤 Mi espacio</a></span>` : '';
-  return `<div class="ag-head"><div class="eyebrow" style="margin:0">Agencia</div><h1 class="serif">${B.team?'Conect.AI':'Mi espacio'}</h1>${sw}</div>
+  const sw = me.is_team ? `<span class="chipsel" style="margin-left:auto"><span class="on" style="padding:5px 12px;border-radius:999px;font-size:13px;background:var(--surface)">🏢 Conect.AI Equipo</span></span>` : '';
+  return `<div class="ag-head"><div class="eyebrow" style="margin:0">Agencia</div><h1 class="serif">${me.is_team?'Conect.AI Equipo':'Tu tablero'}</h1>${sw}</div>
     <nav class="subtabs">${subsNow().map(([k,l])=>`<a href="${bzBase()}${k}" class="${k===B.sub?'on':''}">${l}</a>`).join('')}</nav>
     ${view()}`;
 }
@@ -1146,7 +1146,7 @@ function bizResumen(){
     <div class="two">
       <section class="card panel"><div class="panel-h"><h3 class="serif">Proyectos en curso</h3><a href="${bzBase()}proyectos">Proyectos →</a></div>
         ${projs.length? projs.map(p=>{const ts=B.tasks.filter(t=>t.project_id===p.id); return `<div class="hrow"><span>${esc(p.client)} · ${esc(p.title)}</span><b>${ts.filter(t=>t.done).length}/${ts.length}</b><div class="bar"><i style="width:${ts.length?ts.filter(t=>t.done).length/ts.length*100:0}%"></i></div></div>`}).join('') : '<p class="time">Sin proyectos en curso.</p>'}</section>
-      ${B.team ? `<section class="card panel"><div class="panel-h"><h3 class="serif">Anuncios de Meta, ${B.range} días</h3><a href="#/crm/anuncios">Anuncios →</a></div>${adsMiniHTML()}</section>`
+      ${me.is_team ? `<section class="card panel"><div class="panel-h"><h3 class="serif">Anuncios de Meta, ${B.range} días</h3><a href="${bzBase()}anuncios">Anuncios →</a></div>${adsMiniHTML()}</section>`
       : `<section class="card panel"><div class="panel-h"><h3 class="serif">Tu avance en el programa</h3><a href="#/classroom">Classroom →</a></div>
         <div class="kpis" style="grid-template-columns:1fr 1fr 1fr;margin:0">${kpi('Avance', pct(dn.length, ls.length))}${kpi('Clases', `${dn.length}/${ls.length}`)}${kpi('Horas', Math.round(mins/60*10)/10+' h')}</div>
         ${hbars((cr.courses||[]).map(c=>{const s=stats(c); return [c.title, s.pct, `${s.d}/${s.t}`]}), v=>v+' %')}</section>`}
@@ -1706,7 +1706,8 @@ async function route(){
   const prevSlug = cr.slug;
   if(p0==='curso'){ state.tab='Classroom'; cr.slug=p1||null; cr.lessonId=+p2||null }
   else if(p0==='agencia'){ B = BP; state.tab='Agencia'; B.sub = SUBS.some(x=>x[0]===p1) ? p1 : 'resumen'; cr.slug=null }
-  else if(p0==='crm' && me.is_team){ B = BA; state.tab='CRM'; B.sub = SUBS_TEAM.some(x=>x[0]===p1) ? p1 : 'resumen'; cr.slug=null }
+  else if(p0==='crm'){ location.replace('#/agencia/'+(p1||'resumen')); return }
+  else if(false){ B = BA; state.tab='CRM'; B.sub = SUBS_TEAM.some(x=>x[0]===p1) ? p1 : 'resumen'; cr.slug=null }
   else { state.tab = TAB_BY_PATH[p0] || 'Comunidad'; cr.slug=null; cr.lessonId=null }
   if(cr.slug!==prevSlug){ cr.editing=false; cr.form=null; cr.openMod={} }
   cal.modal = null;
@@ -1714,7 +1715,7 @@ async function route(){
   if(state.tab==='Calendario' && !cal.events){ render(); await loadCal() }
   if(state.tab==='Recursos' && !resx.items){ render(); await loadRes() }
   if((state.tab==='Agencia' || state.tab==='CRM') && !B.loaded){ render(); await loadBiz() }
-  if(state.tab==='CRM' && B.sub==='resumen'){ zEnsure().then(()=>{ if(B.z.connected) adsEnsure() }) }
+  if((state.tab==='CRM' || (state.tab==='Agencia' && me.is_team)) && B.sub==='resumen'){ zEnsure().then(()=>{ if(B.z.connected) adsEnsure() }) }
   if(state.tab==='Miembros' && me.is_team){ render(); await loadMembers() }
   render();
   if((p0==='curso' && p2) || p0==='agencia') window.scrollTo({top:0, behavior:'smooth'});
