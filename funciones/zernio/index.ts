@@ -177,6 +177,28 @@ Deno.serve(async (req) => {
       return json(req, { connected: false });
     }
 
+    // Muestra la forma de los datos de Zernio (solo nombres de campos y marcas, sin textos) para ajustar la clasificación
+    if (action === "inbox_shape") {
+      const zrow = await readRow(); if (!zrow) return json(req, { error: "Sin Zernio" }, 400);
+      const zkey = await decrypt(zrow.key_cipher, zrow.key_iv);
+      const acc = ((await zget(zkey, "/accounts"))?.accounts ?? []).find((a: any) => a.platform === "instagram");
+      const accountId = acc?._id ?? acc?.id;
+      const page = await zget(zkey, "/inbox/conversations", { accountId, limit: "8" });
+      const convs = page?.data ?? page?.conversations ?? [];
+      const shape = (o: any, depth = 0): any => {
+        if (o === null || typeof o !== "object") return o === null ? "null" : typeof o === "string" ? (o.length > 40 ? "str" : (/story|ad|referral|reply|share|media|text|incoming|outgoing|image|video/i.test(o) ? o : "str")) : typeof o;
+        if (Array.isArray(o)) return o.length ? [shape(o[0], depth + 1)] : [];
+        if (depth > 3) return "obj";
+        return Object.fromEntries(Object.entries(o).filter(([k]) => !/^(text|message|body|content|name|username|caption|title)$/i.test(k)).map(([k, v]) => [k, shape(v, depth + 1)]));
+      };
+      const out: any[] = [];
+      for (const c of convs.slice(0, 8)) {
+        const mm = await zget(zkey, `/inbox/conversations/${encodeURIComponent(c.id ?? c._id)}/messages`, { accountId, limit: "6" }).catch(() => null);
+        out.push({ conv: shape(c), msgs: (mm?.data ?? mm?.messages ?? []).slice(0, 6).map((m: any) => shape(m)) });
+      }
+      return json(req, { sample: out });
+    }
+
     // ───────── Sincronizar leads (Instagram + Calendly) ─────────
     if (action === "sync_leads") {
       if (agency) return json(req, { error: "La sincronización usa el espacio Conect.AI Equipo" }, 400);
