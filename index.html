@@ -204,7 +204,7 @@ textarea:focus,input.c:focus{border-color:var(--brand)}
 .agenda button{display:flex;gap:12px;width:100%;text-align:left;padding:12px 4px;border-top:1px solid var(--border)}
 .agenda .d{font:500 12px JetBrains Mono,monospace;color:var(--brand);width:74px;flex:none;text-transform:uppercase}
 .modal-bg{position:fixed;inset:0;background:#0006;backdrop-filter:blur(3px);display:grid;place-items:center;z-index:60;padding:16px}
-.modal{background:var(--surface);border-radius:24px;box-shadow:0 30px 80px -20px #0008;padding:24px;width:min(460px,100%);max-height:90vh;overflow:auto;position:relative}
+.modal{background:var(--surface);border-radius:24px;box-shadow:0 30px 80px -20px #0008;padding:24px;width:min(480px,100%);max-height:90vh;overflow:auto;position:relative}
 .modal h2{font-size:28px;font-weight:500;padding-right:36px;line-height:1.2}
 .modal .x{position:absolute;right:16px;top:16px}
 .modal .when{margin-top:10px;font-weight:500}
@@ -1392,6 +1392,28 @@ function adsNoticeHTML(){
   }
   return '';
 }
+// Reproductor de creativos dentro de la School: Instagram (embed) o, si no hay, el video de Facebook
+function adEmbedSrc(a, which){
+  const ig = /instagram\.com\/(p|reel|tv)\/([^/?#]+)/.exec(a.link||'');
+  const fb = /facebook\.com\/watch\/?\?v=(\d+)/.exec(a.video||'') || /facebook\.com\/watch\/?\?v=(\d+)/.exec(a.link||'');
+  if(which!=='fb' && ig) return {kind:'ig', src:`https://www.instagram.com/${ig[1]}/${ig[2]}/embed/`, alt: fb?'fb':null, open:`https://www.instagram.com/${ig[1]}/${ig[2]}/`};
+  if(fb) return {kind:'fb', src:`https://www.facebook.com/plugins/video.php?href=${encodeURIComponent('https://www.facebook.com/watch/?v='+fb[1])}&show_text=false&autoplay=true`, alt: ig?'ig':null, open:`https://www.facebook.com/watch/?v=${fb[1]}`};
+  return null;
+}
+function adPlayerHTML(i, which){
+  const a = B.ads.data.ads[i], e = adEmbedSrc(a, which), cur = B.ads.data.currency;
+  if(!e) return `<h2 class="serif">${esc(a.name)}</h2><p class="time" style="margin-top:10px">Este creativo no tiene un video que se pueda reproducir aquí.</p>`;
+  const ctr = a.impressions ? (a.clicks/a.impressions*100).toFixed(2)+' %' : '—';
+  return `<h2 class="serif" style="font-size:22px">${esc(a.name)}</h2><div class="time" style="margin:2px 0 12px">${esc(a.campaign)}</div>
+    <div style="border-radius:14px;overflow:hidden;background:#000;height:min(72vh,${e.kind==='ig'?'760':'640'}px)">
+      <iframe src="${esc(e.src)}" style="width:100%;height:100%;border:0;display:block" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen scrolling="no" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <div class="m" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px;font-size:13px;color:var(--muted)">
+      <span>Inversión<br><b style="color:var(--fg)">${adsMoney(a.spend, cur)}</b></span><span>CTR<br><b style="color:var(--fg)">${ctr}</b></span>
+      <span>CPC<br><b style="color:var(--fg)">${a.clicks?adsMoney2(a.spend/a.clicks, cur):'—'}</b></span><span>Conv.<br><b style="color:var(--fg)">${num(a.conversions)}</b></span></div>
+    <div class="row" style="margin-top:12px">${e.alt?`<button class="btn ghost" data-bz="playAd" data-i="${i}" data-w="${e.alt}">${e.alt==='fb'?'¿No carga? Ver la versión de Facebook':'Ver la versión de Instagram'}</button>`:''}
+      <a class="btn line" href="${esc(e.open)}" target="_blank" rel="noopener">Abrir en ${e.kind==='ig'?'Instagram':'Facebook'} ↗</a></div>`;
+}
+
 // Qué hacer con cada campaña, comparada con el promedio de la cuenta en el mismo período
 function adsVerdict(c, t){
   const share = t.spend ? c.spend/t.spend : 0, ctr = c.impressions ? c.clicks/c.impressions*100 : 0;
@@ -1448,14 +1470,14 @@ function bizAnuncios(){
       const ta = adsTotals(ads); ta.cur = cur;
       return `<section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">🎬 Creativos</h3><span class="time">${ads.length} anuncios con gasto · ordenados por inversión</span></div>
         <div class="cr-ads">${ads.map((a,i)=>{ const v = adsVerdict(a, ta), ctr = a.impressions? a.clicks/a.impressions*100 : 0;
-          const thumb = a.thumb ? `<a class="thumb" href="${esc(a.link||a.thumb)}" target="_blank" rel="noopener" style="background-image:url('${esc(a.thumb)}')">` : `<a class="thumb none" ${a.link?`href="${esc(a.link)}" target="_blank" rel="noopener"`:''}>Sin vista previa`;
-          return `<div class="adc">${thumb}<span class="rank">#${i+1}</span>${a.isVideo?'<span class="play">▶ Video</span>':''}</a>
+          const thumb = `<a class="thumb ${a.thumb?'':'none'}" href="#" data-bz="playAd" data-i="${i}" title="Reproducir aquí" ${a.thumb?`style="background-image:url('${esc(a.thumb)}')"`:''}>${a.thumb?'':'Sin vista previa'}`;
+          return `<div class="adc">${thumb}<span class="rank">#${i+1}</span><span class="play">▶ ${a.isVideo?'Reproducir':'Ver'}</span></a>
             <div class="info"><b>${esc(a.name)}</b><span class="time">${esc(a.campaign)}</span>
               ${a.headline||a.text?`<span class="time" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(a.headline||a.text)}</span>`:''}
               <div class="m"><span>Inversión<br><b>${adsMoney(a.spend, cur)}</b></span><span>CTR<br><b>${ctr.toFixed(2)} %</b></span>
                 <span>CPC<br><b>${a.clicks?adsMoney2(a.spend/a.clicks, cur):'—'}</b></span><span>Conv.<br><b>${num(a.conversions)}${a.conversions?` · ${adsMoney2(a.spend/a.conversions, cur)}`:''}</b></span></div>
               <span class="badge2 ${VERDICT_CLS[v.k]}" title="${esc(v.why)}" style="align-self:flex-start">${v.l}</span></div></div>` }).join('')}</div>
-        <p class="time" style="margin-top:10px">Cada creativo se compara con el promedio de tus anuncios del período. Pasa el mouse sobre la etiqueta para ver el motivo; toca la imagen para abrir el anuncio.</p></section>` })()}
+        <p class="time" style="margin-top:10px">Cada creativo se compara con el promedio de tus anuncios del período. Pasa el mouse sobre la etiqueta para ver el motivo; toca un creativo para verlo aquí mismo.</p></section>` })()}
     <section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">Campañas</h3><span class="time">${camps.length}</span></div>
       ${camps.length? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:820px">
         <tr style="text-align:left;color:var(--muted);font-size:12.5px"><th style="padding:8px 6px">Campaña</th><th>Estado</th><th>Inversión</th><th>Impresiones</th><th>Clics</th><th>CTR</th><th>CPC</th><th>Conv.</th><th>Costo/conv.</th><th>Qué hacer</th></tr>
@@ -1722,6 +1744,7 @@ document.addEventListener('click', async e=>{
     case 'range': B.range = +t.dataset.v; return render();
     case 'callFilter': B.callFilter = t.dataset.v; return render();
     case 'zRefresh': B.z.range = null; B.z.err = null; return render();
+    case 'playAd': cal.modal = {kind:'html', html:adPlayerHTML(+t.dataset.i, t.dataset.w)}; return render();
     case 'syncLeads': return syncLeads();
     case 'calDisconnect': if(!confirm('¿Desconectar Calendly? Se borra el token guardado.')) return;
       try{ await zcall('calendly_disconnect', {}, BP); Object.assign(BP.cal, {connected:false}); toast('Calendly desconectado') }catch(e){ toast('Error: '+e.message) }
