@@ -438,7 +438,7 @@ function headerHTML(){
       <button data-act="menu" title="Tu cuenta">${av(me,36)}</button>
     </div>
     ${state.menu?`<div class="menu"><div>${esc(me.name)}${me.is_team?' · Equipo':''}</div><button data-act="rename">✏️ Cambiar mi nombre</button><button data-act="password">🔑 Cambiar mi contraseña</button>${me.is_team?`<button data-act="members">👥 Miembros y accesos</button>`:''}<button data-act="logout">↩️ Cerrar sesión</button></div>`:''}
-    <nav class="tabs">${TABS.map(t=>`<button class="tab ${t===state.tab||(t==='Agencia'&&state.tab==='CRM')?'on':''}" data-tab="${t}">${t==='Agencia'?(me.is_team?'📊 Conect.AI Equipo':'📊 Mi agencia'):t}</button>`).join('')}</nav>
+    <nav class="tabs">${TABS.filter(t=>t!=='Agencia'||me.is_team).map(t=>`<button class="tab ${t===state.tab||(t==='Agencia'&&state.tab==='CRM')?'on':''}" data-tab="${t}">${t==='Agencia'?(me.is_team?'📊 Conect.AI Equipo':'📊 Mi agencia'):t}</button>`).join('')}</nav>
   </header>`;
 }
 
@@ -1705,6 +1705,7 @@ async function route(){
   const [p0, p1, p2] = location.hash.replace(/^#\/?/,'').split('/');
   const prevSlug = cr.slug;
   if(p0==='curso'){ state.tab='Classroom'; cr.slug=p1||null; cr.lessonId=+p2||null }
+  else if(p0==='agencia' && !me.is_team){ location.replace('#/comunidad'); return }
   else if(p0==='agencia'){ B = BP; state.tab='Agencia'; B.sub = SUBS.some(x=>x[0]===p1) ? p1 : 'resumen'; cr.slug=null }
   else if(p0==='crm'){ location.replace('#/agencia/'+(p1||'resumen')); return }
   else if(false){ B = BA; state.tab='CRM'; B.sub = SUBS_TEAM.some(x=>x[0]===p1) ? p1 : 'resumen'; cr.slug=null }
