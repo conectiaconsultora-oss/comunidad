@@ -1344,6 +1344,8 @@ function bizAnuncios(){
   const cur = d.currency, days = d.days, t = adsTotals(days); t.cur = cur;
   const dayLabels = days.map(x=>{const z=dLocal(x.date); return `${z.getDate()}/${z.getMonth()+1}`});
   const camps = d.campaigns;
+  // Promedio de referencia para recomendar: el de las campañas del período
+  const tc = adsTotals(camps.length ? camps : days); tc.cur = cur;
   return head + `
     <div class="kpis">
       ${kpi('Inversión', adsMoney(t.spend, cur), `${days.length} días con datos`)}
@@ -1361,8 +1363,8 @@ function bizAnuncios(){
       <section class="card panel"><div class="panel-h"><h3 class="serif">Inversión por campaña</h3></div>
         ${camps.length? hbars(camps.slice(0,6).map(c=>[c.name, c.spend, `${num(c.clicks)} clics`]), v=>adsMoney(v, cur)) : '<p class="time">Sin campañas con gasto en este período.</p>'}</section>
     </div>
-    ${(()=>{ const vs = camps.map(c=>({c, v:adsVerdict(c,t)})), up = vs.filter(x=>x.v.k==='scale'), down = vs.filter(x=>x.v.k==='stop');
-      return `<section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">🚀 Qué escalar</h3><span class="time">comparado con el promedio de la cuenta${t.conversions?' (costo por conversión)':' (CTR y costo por clic)'}</span></div>
+    ${(()=>{ const vs = camps.map(c=>({c, v:adsVerdict(c,tc)})), up = vs.filter(x=>x.v.k==='scale'), down = vs.filter(x=>x.v.k==='stop');
+      return `<section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">🚀 Qué escalar</h3><span class="time">comparado con el promedio de tus campañas${tc.conversions?' (costo por conversión)':' (CTR y costo por clic)'}</span></div>
         ${up.length? up.map(x=>`<div class="list-row"><div class="main"><b>${esc(x.c.name)}</b><small>${esc(x.v.why)}</small></div><span class="badge2 ok">Escalar</span></div>`).join('') : '<p class="time">Ninguna campaña destaca sobre el promedio todavía. Deja correr las pruebas o compara con 30 o 90 días.</p>'}
         ${down.length? `<div class="meta" style="margin-top:14px">Para revisar o pausar</div>${down.map(x=>`<div class="list-row"><div class="main"><b>${esc(x.c.name)}</b><small>${esc(x.v.why)}</small></div><span class="badge2 bad">${x.v.l}</span></div>`).join('')}`:''}
         <p class="time" style="margin-top:10px">Regla práctica: escala de a 20 % cada 2–3 días y vuelve a mirar el costo por resultado antes de subir más.</p></section>` })()}
@@ -1373,7 +1375,7 @@ function bizAnuncios(){
           <td><span class="badge2 ${/active/i.test(c.status)?'ok':''}">${/active/i.test(c.status)?'Activa':/paus/i.test(c.status)?'Pausada':esc(c.status||'—')}</span></td>
           <td>${adsMoney(c.spend, cur)}</td><td>${num(c.impressions)}</td><td>${num(c.clicks)}</td>
           <td>${c.impressions?(c.clicks/c.impressions*100).toFixed(2)+' %':'—'}</td><td>${c.clicks?adsMoney2(c.spend/c.clicks, cur):'—'}</td><td>${num(c.conversions)}</td><td>${c.conversions?adsMoney2(c.spend/c.conversions, cur):'—'}</td>
-          <td>${(v=>`<span class="badge2 ${VERDICT_CLS[v.k]}" title="${esc(v.why)}">${v.l}</span>`)(adsVerdict(c,t))}</td></tr>`).join('')}
+          <td>${(v=>`<span class="badge2 ${VERDICT_CLS[v.k]}" title="${esc(v.why)}">${v.l}</span>`)(adsVerdict(c,tc))}</td></tr>`).join('')}
       </table></div>` : '<p class="time">No hay campañas en este período.</p>'}</section>`;
 }
 function adsMiniHTML(){
