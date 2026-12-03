@@ -420,10 +420,33 @@ Deno.serve(async (req) => {
         ctr: n(c.metrics?.ctr), cpc: n(c.metrics?.cpc), cpm: n(c.metrics?.cpm), conversions: n(c.metrics?.conversions),
       })).sort((a: any, b: any) => b.spend - a.spend);
       currency ||= tree?.campaigns?.[0]?.currency ?? "";
+      // Creativos: cada anuncio con sus métricas (del árbol) y su pieza (de la lista de anuncios)
+      const flat: any[] = [];
+      for (const c of tree?.campaigns ?? []) for (const s2 of c.adSets ?? []) for (const ad of s2.ads ?? [])
+        flat.push({ id: ad._id ?? ad.id, platformAdId: ad.platformAdId ?? null, name: ad.name ?? "(sin nombre)", status: ad.status ?? "",
+          campaign: c.campaignName ?? c.name ?? "", adSet: s2.adSetName ?? s2.name ?? "",
+          spend: n(ad.metrics?.spend), impressions: n(ad.metrics?.impressions), clicks: n(ad.metrics?.clicks), reach: n(ad.metrics?.reach), conversions: n(ad.metrics?.conversions) });
+      try {
+        const list = await zget(key, "/ads", { accountId, limit: "200" });
+        const rowsAds = list?.ads ?? list?.data ?? [];
+        const byId = new Map(rowsAds.map((x: any) => [String(x._id ?? x.id), x]));
+        const byPlat = new Map(rowsAds.map((x: any) => [String(x.platformAdId ?? ""), x]));
+        for (const f of flat) {
+          const x: any = byId.get(String(f.id)) ?? byPlat.get(String(f.platformAdId ?? "")) ?? {};
+          const cr = x.creative ?? x.adCreative ?? {};
+          f.thumb = cr.thumbnailUrl ?? cr.thumbnail_url ?? cr.imageUrl ?? cr.image_url ?? x.thumbnailUrl ?? x.imageUrl ?? null;
+          f.video = cr.videoUrl ?? cr.video_url ?? x.videoUrl ?? null;
+          f.isVideo = !!(f.video || /video/i.test(String(cr.type ?? cr.mediaType ?? x.mediaType ?? cr.object_type ?? "")) || cr.videoId || cr.video_id);
+          f.link = x.previewUrl ?? x.previewShareableLink ?? cr.instagramPermalinkUrl ?? cr.instagram_permalink_url ?? x.permalinkUrl ?? f.video ?? null;
+          f.text = String(cr.body ?? cr.primaryText ?? cr.message ?? x.body ?? "").slice(0, 160);
+          f.headline = String(cr.headline ?? cr.title ?? x.headline ?? "").slice(0, 100);
+        }
+      } catch (_) { /* sin piezas: mostramos solo las métricas */ }
+      const ads = flat.filter((f) => f.spend > 0 || f.impressions > 0).sort((a, b) => b.spend - a.spend).slice(0, 60);
       return json(req, {
         connected: true, adsConnected: true, fromDate, toDate, currency,
         account: { name: adsAcc.displayName ?? adsAcc.username ?? adsAcc.name ?? "Meta Ads", platform: adsAcc.platform },
-        days: Object.values(days).sort((a: any, b: any) => a.date.localeCompare(b.date)), campaigns,
+        days: Object.values(days).sort((a: any, b: any) => a.date.localeCompare(b.date)), campaigns, ads,
       });
     }
 
