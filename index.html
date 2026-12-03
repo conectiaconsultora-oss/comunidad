@@ -336,7 +336,7 @@ const WIN_TYPES = [
   {id:'no50', ic:'✋', bg:'#f1e4dc', t:'Mis primeros 50 "no"', d:'Cincuenta rechazos: vas por buen camino.'},
   {id:'otra', ic:'✨', bg:'#e8ebee', t:'Otra win', d:'Cualquier paso que quieras celebrar.'},
 ];
-const TABS = ['Comunidad','Classroom','Calendario','Recursos','Agencia','Leaderboard'];
+const TABS = ['Agencia','Comunidad','Classroom','Calendario','Recursos','Leaderboard'];
 
 let me = null;          // perfil del usuario
 let posts = [];
@@ -438,7 +438,7 @@ function headerHTML(){
       <button data-act="menu" title="Tu cuenta">${av(me,36)}</button>
     </div>
     ${state.menu?`<div class="menu"><div>${esc(me.name)}${me.is_team?' · Equipo':''}</div><button data-act="rename">✏️ Cambiar mi nombre</button><button data-act="password">🔑 Cambiar mi contraseña</button>${me.is_team?`<button data-act="members">👥 Miembros y accesos</button>`:''}<button data-act="logout">↩️ Cerrar sesión</button></div>`:''}
-    <nav class="tabs">${TABS.map(t=>`<button class="tab ${t===state.tab||(t==='Agencia'&&state.tab==='CRM')?'on':''}" data-tab="${t}">${t==='Agencia'?'📊 Agencia':t}</button>`).join('')}</nav>
+    <nav class="tabs">${TABS.map(t=>`<button class="tab ${t===state.tab||(t==='Agencia'&&state.tab==='CRM')?'on':''}" data-tab="${t}">${t==='Agencia'?(me.is_team?'📊 Conect.AI Equipo':'📊 Mi agencia'):t}</button>`).join('')}</nav>
   </header>`;
 }
 
@@ -1100,7 +1100,7 @@ const progTxt = m => m.money ? `${money(m.cur)} de ${money(m.goal)}` : `${Math.m
 function agencyHTML(){
   if(!B.loaded) return `<div class="loading">Cargando tu tablero…</div>`;
   const view = {resumen:bizResumen, anuncios:bizAnuncios, crm:bizCRM, calls:bizCalls, finanzas:bizFinanzas, proyectos:bizProyectos, contenido:bizContenido, roadmap:bizRoadmap}[B.sub] || bizResumen;
-  const sw = me.is_team ? `<span class="chipsel" style="margin-left:auto"><span class="on" style="padding:5px 12px;border-radius:999px;font-size:13px;background:var(--surface)">🏢 Conect.AI Equipo</span></span>` : '';
+  const sw = '';
   return `<div class="ag-head"><div class="eyebrow" style="margin:0">Agencia</div><h1 class="serif">${me.is_team?'Conect.AI Equipo':'Tu tablero'}</h1>${sw}</div>
     <nav class="subtabs">${subsNow().map(([k,l])=>`<a href="${bzBase()}${k}" class="${k===B.sub?'on':''}">${l}</a>`).join('')}</nav>
     ${view()}`;
