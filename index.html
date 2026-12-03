@@ -1153,6 +1153,70 @@ function bizResumen(){
     </div>`;
 }
 
+// ───────── Leads automáticos: Instagram (Zernio) + Calendly ─────────
+const CHANNELS = [['anuncio','📣 Anuncio'],['comentario','💬 Comentario'],['historia','📲 Historia'],['dm','✉️ DM directo'],['calendly','📅 Calendly'],['otro','✍️ Manual / otro']];
+const CH = Object.fromEntries(CHANNELS);
+const CALL = {agendada:['📅 Agendada',''], asistio:['✅ Asistió','ok'], no_show:['❌ No asistió','bad'], cancelada:['↩️ Cancelada','warn']};
+const chOf = l => l.channel || 'otro';
+const leadAt = l => new Date(l.first_contact_at || l.created_at);
+B.cal = BP.cal = { checked:false, connected:false, name:'', last:null, syncing:false, lastSync:null };
+async function calEnsure(){
+  const C = BP.cal; if(C.checked || C.loading) return; C.loading = true;
+  try{ const r = await zcall('calendly_status', {}, BP); Object.assign(C, {checked:true, connected:r.connected, name:r.name, last:r.last_sync_at}) }
+  catch(e){ C.checked = true; C.err = e.message }
+  C.loading = false; if(B===BP && B.sub==='crm') render();
+}
+async function syncLeads(){
+  const C = BP.cal; if(C.syncing) return; C.syncing = true; render();
+  try{
+    const r = await zcall('sync_leads', {}, BP);
+    C.lastSync = r; await loadBiz();
+    toast(`Leads sincronizados: ${r.nuevos} nuevos, ${r.actualizados} actualizados`);
+  }catch(e){ toast('No se pudo sincronizar: '+e.message); C.lastSync = {error:e.message} }
+  C.syncing = false; render();
+}
+function leadFunnelHTML(){
+  if(B.team) return '';
+  calEnsure();
+  const C = BP.cal, r = B.range, from = new Date(Date.now()-r*864e5);
+  const L = B.leads.filter(l=>leadAt(l)>=from);
+  const sent = L.filter(l=>l.calendly_sent_at), booked = L.filter(l=>l.call_status), went = L.filter(l=>l.call_status==='asistio'), ns = L.filter(l=>l.call_status==='no_show'), clients = L.filter(isWon);
+  const fol = L.filter(l=>l.follower===true).length, newp = L.filter(l=>l.follower===false).length, unk = L.length-fol-newp;
+  const rate = (a,b) => b ? Math.round(a*100/b)+' %' : '—';
+  const last = C.lastSync;
+  return `
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Leads de Instagram</h3>
+      <span class="chipsel">${[7,30,90].map(n=>`<button class="${r===n?'on':''}" data-bz="range" data-v="${n}">${n} días</button>`).join('')}</span>
+      <button class="btn" data-bz="syncLeads" ${C.syncing?'disabled':''}>${C.syncing?'Sincronizando…':'↻ Traer leads'}</button></div>
+      <p class="time" style="font-size:14px">Trae a quienes nos escribieron por DM, comentaron una publicación o respondieron una historia, y detecta si venían de un anuncio. ${C.last?`Última sincronización de Calendly: ${new Date(C.last).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}.`:''}</p>
+      ${last && !last.error ? `<p class="time" style="margin-top:6px">Revisé ${last.conversaciones} conversaciones, ${last.comentarios} comentarios y ${last.calendly} llamadas de Calendly. ${last.avisos?.length?`<span class="down">Avisos: ${esc(last.avisos.slice(0,3).join(' · '))}</span>`:''}</p>`:''}
+      <div class="kpis" style="margin-top:14px">
+        ${kpi('Nuevos leads', L.length, `${fol} ya nos seguían · ${newp} nuevos${unk?` · ${unk} sin dato`:''}`)}
+        ${kpi('Link de Calendly enviado', sent.length, `${rate(sent.length, L.length)} de los leads`)}
+        ${kpi('Agendaron llamada', booked.length, `${rate(booked.length, L.length)} lead → llamada`)}
+        ${kpi('Asistieron', went.length, `${rate(went.length, went.length+ns.length)} de asistencia`)}
+        ${kpi('No asistieron', ns.length, `${L.filter(l=>l.call_status==='cancelada').length} cancelaron`)}
+        ${kpi('Clientes', clients.length, `${rate(clients.length, went.length)} de los que asistieron`)}
+      </div>
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:640px">
+        <tr style="text-align:left;color:var(--muted);font-size:12.5px"><th style="padding:8px 6px">Fuente</th><th>Leads</th><th>Ya seguían</th><th>Link enviado</th><th>Llamada</th><th>Asistió</th><th>Clientes</th><th>Lead → cliente</th></tr>
+        ${CHANNELS.map(([k,lbl])=>{ const a=L.filter(l=>chOf(l)===k); if(!a.length) return '';
+          return `<tr style="border-top:1px solid var(--border)"><td style="padding:10px 6px;font-weight:500">${lbl}</td><td>${a.length}</td><td>${a.filter(l=>l.follower===true).length}</td><td>${a.filter(l=>l.calendly_sent_at).length}</td>
+            <td>${a.filter(l=>l.call_status).length}</td><td>${a.filter(l=>l.call_status==='asistio').length}</td><td>${a.filter(isWon).length}</td><td><b>${rate(a.filter(isWon).length, a.length)}</b></td></tr>` }).join('')
+          || `<tr><td colspan="8" class="time" style="padding:12px 6px">Sin leads en este período. Pulsa «Traer leads».</td></tr>`}
+      </table></div>
+    </section>
+    ${C.checked && !C.connected ? `<section class="card panel"><div class="panel-h"><h3 class="serif">Conecta Calendly</h3><span class="time">para saber quién agendó y quién asistió</span></div>
+      <ol style="margin:4px 0 0 18px;font-size:14.5px;line-height:1.8">
+        <li>En Calendly ve a <b>Integraciones → API y webhooks</b> y genera un <b>token de acceso personal</b>.</li>
+        <li>En tu evento de llamada, agrega la pregunta obligatoria <b>«¿Cuál es tu usuario de Instagram?»</b>. Con eso uno cada llamada con su lead.</li>
+        <li>Pega el token aquí abajo.</li></ol>
+      <form class="inline-form" data-bz-quick="calendly" autocomplete="off" style="margin-top:12px">
+        <input class="c" name="apiKey" type="password" required minlength="20" placeholder="Token de Calendly" autocomplete="off" spellcheck="false"><button class="btn">Conectar</button></form>
+      <p class="time" style="margin-top:8px">🔒 Se guarda cifrado en el servidor y nunca vuelve a tu navegador.</p></section>`
+    : C.connected ? `<div class="card note" style="justify-content:space-between;flex-wrap:wrap"><span>✅ <b style="color:var(--fg)">Calendly conectado</b>${C.name?' · '+esc(C.name):''}</span><button class="mini-btn" data-bz="calDisconnect">Desconectar</button></div>` : ''}`;
+}
+
 function bizCRM(){
   const now = today0(), mk = monthKey(now), months = monthsBack(6), prevK = months[4].key;
   const live = B.leads.filter(l=>['discovery','venta'].includes(l.stage)), active = B.leads.filter(l=>!['perdido','no_show'].includes(l.stage));
@@ -1160,6 +1224,7 @@ function bizCRM(){
   const sources = {}; B.leads.forEach(l=>{ const s=l.source||'Sin origen'; sources[s]=(sources[s]||0)+1 });
   return `
     <div class="panel-h"><h3 class="serif" style="font-size:24px">Tu CRM</h3><button class="btn" data-bz="new" data-t="leads">＋ Nuevo lead</button></div>
+    ${leadFunnelHTML()}
     <div class="kpis">
       ${kpi('Pipeline abierto', money(sum(live,l=>l.value)), 'en discovery y venta')}
       ${kpi('Leads activos', active.length, `${B.leads.filter(l=>monthKey(new Date(l.created_at))===mk).length} nuevos este mes`)}
@@ -1182,7 +1247,8 @@ function bizCRM(){
     </div>
     <section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">Tablero</h3></div>
       <div class="board">${STAGES.map(([k,l])=>{const a=B.leads.filter(x=>x.stage===k); return `<div class="col"><div class="col-h">${l}<span>${a.length}</span></div>
-        ${a.length? a.map(x=>`<div class="lead" data-bz="edit" data-t="leads" data-id="${x.id}"><b>${esc(x.name)}</b><small>${esc([x.company, x.source].filter(Boolean).join(' · ')||'—')}</small><small>${money(x.value)}</small>
+        ${a.length? a.map(x=>`<div class="lead" data-bz="edit" data-t="leads" data-id="${x.id}"><b>${esc(x.name)}</b><small>${esc([x.ig_username?'@'+x.ig_username:'', x.company].filter(Boolean).join(' · ')||'—')}</small>
+          <small><span class="badge2">${CH[chOf(x)]}</span>${x.follower===true?' <span class="badge2">Seguidor</span>':x.follower===false?' <span class="badge2">Nuevo</span>':''}${x.call_status?` <span class="badge2 ${CALL[x.call_status][1]}">${CALL[x.call_status][0]}</span>`:x.calendly_sent_at?' <span class="badge2">🔗 Link enviado</span>':''}</small><small>${money(x.value)}</small>
           <select data-bz-stage="${x.id}" aria-label="Mover de etapa">${STAGES.map(([sk,sl])=>`<option value="${sk}" ${sk===x.stage?'selected':''}>${sl}</option>`).join('')}</select></div>`).join('') : `<div class="empty-col">${['no_show','perdido'].includes(k)?'Nada por aquí':'Sin leads en esta etapa'}</div>`}</div>`}).join('')}</div>
       <p class="time" style="margin-top:8px">Desliza de lado para ver todas las etapas. Toca un lead para editarlo.</p></section>`;
 }
@@ -1533,7 +1599,9 @@ function bizForm(t, x){
   const foot = `<div class="row">${x?`<button type="button" class="btn ghost" style="color:var(--accent)" data-bz="del" data-t="${t}" data-id="${x.id}">Eliminar</button>`:''}<button type="button" class="btn ghost" data-cal="close">Cancelar</button><button class="btn">Guardar</button></div>`;
   const body = {
     leads: () => head('Nuevo lead','Editar lead') + fIn('Nombre','name',x?.name,'required maxlength="120"') + fIn('Empresa','company',x?.company,'maxlength="120"')
-      + fIn('Contacto (WhatsApp, correo…)','contact',x?.contact,'maxlength="200"') + fIn('Origen (Instagram, referido, LinkedIn…)','source',x?.source,'maxlength="60" list="srcList"')
+      + fIn('Contacto (WhatsApp, correo…)','contact',x?.contact,'maxlength="200"') + fIn('Usuario de Instagram','ig_username',x?.ig_username||'','maxlength="60" placeholder="sin @"')
+      + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Fuente</label>${fOpt('channel', x?.channel||'otro', CHANNELS)}</div><div><label>Llamada</label>${fOpt('call_status', x?.call_status||'', [['','— Sin llamada —'],['agendada','Agendada'],['asistio','Asistió'],['no_show','No asistió'],['cancelada','Cancelada']])}</div></div>`
+      + fIn('Detalle del origen (campaña, publicación…)','source',x?.source,'maxlength="60" list="srcList"')
       + `<datalist id="srcList">${[...new Set(B.leads.map(l=>l.source).filter(Boolean).concat(['Instagram','LinkedIn','Referido','WhatsApp','Prospección en frío']))].map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`
       + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Etapa</label>${fOpt('stage', x?.stage||'discovery', STAGES)}</div><div>${fIn(`Valor estimado (${B.set.currency})`,'value',x?.value??'','type="number" min="0" step="1"')}</div></div>`
       + `<label>Notas</label><textarea name="notes" rows="3" maxlength="4000">${esc(x?.notes||'')}</textarea>`,
@@ -1543,7 +1611,8 @@ function bizForm(t, x){
       + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Fecha</label><input class="c" type="date" name="date" required value="${ymd(d)}"></div><div><label>Hora</label><input class="c" type="time" name="time" required value="${pad(d.getHours())}:${pad(d.getMinutes())}"></div></div>`
       + `<label>Cómo salió</label>${fOpt('outcome', x?.outcome||'pendiente', [['pendiente','Pendiente'],['hecha','Hecha'],['cerrada','Cerrada (venta)'],['no_show','No vino']])}`
       + `<label>Notas</label><textarea name="notes" rows="3" maxlength="4000">${esc(x?.notes||'')}</textarea>` },
-    invoices: () => head('Cargar factura','Editar factura') + fIn('Cliente','client',x?.client,'required maxlength="120" list="cliList"')
+    invoices: () => head('Cargar factura','Editar factura') + `<label>Lead (al guardar, pasa a cliente)</label>${fOpt('lead_id', x?.lead_id||'', [['','— Ninguno —'], ...B.leads.filter(l=>l.stage!=='perdido').map(l=>[l.id, l.name+(l.ig_username?' (@'+l.ig_username+')':'')])])}`
+      + fIn('Cliente','client',x?.client,'required maxlength="120" list="cliList"')
       + `<datalist id="cliList">${[...new Set(B.inv.map(i=>i.client).concat(B.leads.filter(isWon).map(l=>l.company||l.name)))].map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`
       + fIn('Concepto','description',x?.description,'maxlength="300"') + fIn(`Monto (${B.set.currency})`,'amount',x?.amount,'required type="number" min="0" step="0.01"')
       + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div>${fIn('Emitida el','issued_on',x?.issued_on||ymd(today0()),'type="date" required')}</div><div>${fIn('Cobrada el (vacío si no)','paid_on',x?.paid_on||'','type="date"')}</div></div>`,
@@ -1567,10 +1636,11 @@ const TABLE_KEY = {leads:'leads', calls:'calls', invoices:'inv', expenses:'exp',
 function bizRow(t, fd, x){
   const s = v => (v||'').trim(), n = v => v===''||v==null ? 0 : +v;
   switch(t){
-    case 'leads': { const r = {name:s(fd.name), company:s(fd.company), contact:s(fd.contact), source:s(fd.source), stage:fd.stage, value:n(fd.value), notes:s(fd.notes)};
+    case 'leads': { const r = {name:s(fd.name), company:s(fd.company), contact:s(fd.contact), source:s(fd.source), stage:fd.stage, value:n(fd.value), notes:s(fd.notes),
+        ig_username:(s(fd.ig_username).replace(/^@/,'').toLowerCase()||null), channel:fd.channel||null, call_status:fd.call_status||null};
       if(['onboarding','proyecto'].includes(r.stage) && !x?.won_at) r.won_at = new Date().toISOString(); return r }
     case 'calls': return {title:s(fd.title), kind:fd.kind, lead_id:fd.lead_id?+fd.lead_id:null, scheduled_at:new Date(`${fd.date}T${fd.time}`).toISOString(), outcome:fd.outcome, notes:s(fd.notes)};
-    case 'invoices': return {client:s(fd.client), description:s(fd.description), amount:n(fd.amount), issued_on:fd.issued_on, paid_on:fd.paid_on||null};
+    case 'invoices': return {client:s(fd.client), description:s(fd.description), amount:n(fd.amount), issued_on:fd.issued_on, paid_on:fd.paid_on||null, lead_id:fd.lead_id?+fd.lead_id:null};
     case 'expenses': return {description:s(fd.description), category:fd.category, amount:n(fd.amount), spent_on:fd.spent_on, monthly:!!fd.monthly};
     case 'projects': return {client:s(fd.client), title:s(fd.title), due_on:fd.due_on||null, status:fd.status};
     case 'contents': return {title:s(fd.title), platform:fd.platform, funnel:fd.funnel, status:fd.status, publish_at:fd.publish_at?new Date(fd.publish_at).toISOString():null, views:n(fd.views), reach:n(fd.reach), interactions:n(fd.interactions), notes:s(fd.notes)};
@@ -1589,6 +1659,12 @@ async function bizSubmit(form){
   if(form.dataset.bzQuick==='task'){
     const ok = await bizSave(sb.from('project_tasks').insert({team_shared:!!B.team, project_id:+form.dataset.pid, title:fd.title.trim(), due_on:fd.due_on||null}), null);
     if(!ok && btn) btn.disabled=false; return;
+  }
+  if(form.dataset.bzQuick==='calendly'){
+    const key = (fd.apiKey||'').trim(); form.reset(); if(btn) btn.textContent='Conectando…';
+    try{ const r = await zcall('calendly_connect', {apiKey:key}, BP); Object.assign(BP.cal, {checked:true, connected:true, name:r.name}); toast('Calendly conectado ✅') }
+    catch(e){ toast('No se pudo conectar Calendly: '+e.message) }
+    render(); return;
   }
   if(form.dataset.bzQuick==='zernio'){
     const key = (fd.apiKey||'').trim(); form.reset();
@@ -1624,6 +1700,10 @@ document.addEventListener('click', async e=>{
     case 'range': B.range = +t.dataset.v; return render();
     case 'callFilter': B.callFilter = t.dataset.v; return render();
     case 'zRefresh': B.z.range = null; B.z.err = null; return render();
+    case 'syncLeads': return syncLeads();
+    case 'calDisconnect': if(!confirm('¿Desconectar Calendly? Se borra el token guardado.')) return;
+      try{ await zcall('calendly_disconnect', {}, BP); Object.assign(BP.cal, {connected:false}); toast('Calendly desconectado') }catch(e){ toast('Error: '+e.message) }
+      return render();
     case 'adsRefresh': B.ads.range = null; B.ads.err = null; return render();
     case 'zDisconnect': if(!confirm('¿Desconectar Zernio? Se borra la API key guardada.')) return;
       try{ await zcall('disconnect'); Object.assign(B.z, {connected:false, data:null, accounts:[], range:null}); toast('Zernio desconectado') }catch(e){ toast('Error: '+e.message) }
