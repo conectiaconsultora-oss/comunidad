@@ -1171,7 +1171,7 @@ async function syncLeads(){
   try{
     const r = await zcall('sync_leads', {}, BP);
     C.lastSync = r; await loadBiz();
-    toast(`Leads sincronizados: ${r.nuevos} nuevos, ${r.actualizados} actualizados`);
+    toast(`Leads sincronizados: ${r.nuevos} nuevos, ${r.actualizados} actualizados${r.parcial?' · quedó a medias por el límite de Zernio: vuelve a pulsar en un minuto':''}`);
   }catch(e){ toast('No se pudo sincronizar: '+e.message); C.lastSync = {error:e.message} }
   C.syncing = false; render();
 }
