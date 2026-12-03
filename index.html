@@ -408,7 +408,7 @@ async function loadMe(user){
 }
 async function loadFeed(){
   const { data, error } = await sb.from('posts')
-    .select('id,type,win_type,title,body,created_at,author_id, author:profiles(id,name,color,is_team), comments(id,body,created_at,author_id, author:profiles(id,name,color,is_team)), fires(user_id)')
+    .select('id,type,win_type,title,body,created_at,author_id, author:profiles!posts_author_id_fkey(id,name,color,is_team), comments(id,body,created_at,author_id, author:profiles!comments_author_id_fkey(id,name,color,is_team)), fires(user_id)')
     .order('created_at', {ascending:false})
     .limit(100);
   if(error){ toast('Error al cargar: '+error.message); return }
