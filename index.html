@@ -432,7 +432,7 @@ function headerHTML(){
   <header>
     <div class="top">
       <div class="logo"><svg class="logo-svg" viewBox="60 250 900 350" role="img" aria-label="Conect.AI"><defs><linearGradient id="lgAi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f6bff"/><stop offset="1" stop-color="#27b4ff"/></linearGradient><linearGradient id="lgArc" gradientUnits="userSpaceOnUse" x1="250" y1="0" x2="785" y2="0"><stop offset="0" stop-color="#1f5cff" stop-opacity="0"/><stop offset=".28" stop-color="#2468ff"/><stop offset=".7" stop-color="#2f9bff"/><stop offset="1" stop-color="#7fe6ff"/></linearGradient></defs><path d="M250 414 Q515 156 785 432" fill="none" stroke="url(#lgArc)" stroke-width="12" stroke-linecap="round"/><text x="507" y="571" text-anchor="middle" font-family="Montserrat,Arial,sans-serif" font-weight="700" font-size="181" letter-spacing="-3"><tspan fill="var(--logo-text)">Conect</tspan><tspan fill="url(#lgAi)">.AI</tspan></text></svg></div>
-      <a class="cta" href="#/agencia" style="${state.tab==='Agencia'?'outline:2px solid var(--brand-soft)':''}">🚀 <span>Mi agencia</span></a>
+      ${me.is_team?`<a class="cta" href="#/crm" style="background:#0a1f5c;${state.tab==='CRM'?'outline:2px solid var(--brand-soft)':''}">📊 <span>CRM</span></a>`:''}<a class="cta" href="#/agencia" style="${state.tab==='Agencia'?'outline:2px solid var(--brand-soft)':''}">🚀 <span>Mi agencia</span></a>
       <button class="icon" title="Mensajes" data-act="soon" data-msg="Mensajes: próximamente">💬</button>
       <button class="icon" title="Notificaciones" data-act="soon" data-msg="No tienes notificaciones nuevas">🔔</button>
       <button class="icon" id="theme" title="Claro / oscuro" data-act="theme">${document.documentElement.dataset.theme==='dark'?'☀️':'🌙'}</button>
@@ -521,7 +521,7 @@ function render(){
     : state.tab==='Classroom' ? classroomHTML()
     : state.tab==='Calendario' ? calendarHTML()
     : state.tab==='Recursos' ? resourcesHTML()
-    : state.tab==='Agencia' ? agencyHTML()
+    : (state.tab==='Agencia' || state.tab==='CRM') ? agencyHTML()
     : state.tab==='Miembros' ? membersHTML()
     : `<div class="eyebrow">${state.tab}</div><div class="card soon" style="margin-top:12px"><h2 class="serif">${state.tab}</h2><p style="color:var(--muted)">Esta sección está en construcción.</p></div>`;
   // Conserva el reproductor si la lección no cambió (para que el video no se reinicie)
@@ -1011,7 +1011,13 @@ async function calResSubmit(form){
 }
 
 // ═════════ Mi agencia (datos privados de cada miembro) ═════════
-const B = { loaded:false, sub:'resumen', range:30, callFilter:'todas', set:{currency:'USD', goal_90:''}, leads:[], calls:[], inv:[], exp:[], proj:[], tasks:[], cont:[] };
+const BP = { loaded:false, sub:'resumen', range:30, callFilter:'todas', set:{currency:'USD', goal_90:''}, leads:[], calls:[], inv:[], exp:[], proj:[], tasks:[], cont:[] };
+const BA = { loaded:false, sub:'resumen', range:30, callFilter:'todas', set:{currency:'USD', goal_90:''}, leads:[], calls:[], inv:[], exp:[], proj:[], tasks:[], cont:[] };
+BA.team = true; BA.sub = 'resumen';
+let B = BP;
+const SUBS_TEAM = [['resumen','Resumen'],['anuncios','Anuncios'],['contenido','Contenido'],['crm','CRM'],['calls','Calls'],['finanzas','Finanzas'],['proyectos','Proyectos']];
+const bzBase = () => B.team ? '#/crm/' : '#/agencia/';
+const subsNow = () => B.team ? SUBS_TEAM : SUBS;
 const SUBS = [['resumen','Resumen'],['crm','CRM'],['calls','Calls'],['finanzas','Finanzas'],['proyectos','Proyectos'],['contenido','Contenido'],['roadmap','Roadmap']];
 const STAGES = [['discovery','Discovery'],['venta','Venta'],['onboarding','Onboarding'],['proyecto','Proyecto'],['no_show','No se presentó'],['perdido','Perdido']];
 const STAGE = Object.fromEntries(STAGES);
@@ -1038,8 +1044,8 @@ const owed = () => sum(B.inv.filter(i=>!i.paid_on), i=>i.amount);
 const doneCall = c => c.outcome==='hecha' || c.outcome==='cerrada';
 
 async function loadBiz(){
-  const q = t => sb.from(t).select('*');
-  const res = await Promise.all([q('agency_settings').maybeSingle(), q('leads').order('created_at'), q('calls').order('scheduled_at'),
+  const q = t => sb.from(t).select('*').eq('team_shared', !!B.team);
+  const res = await Promise.all([B.team ? sb.from('team_settings').select('*').eq('id',1).maybeSingle() : sb.from('agency_settings').select('*').maybeSingle(), q('leads').order('created_at'), q('calls').order('scheduled_at'),
     q('invoices').order('issued_on',{ascending:false}), q('expenses').order('spent_on',{ascending:false}), q('projects').order('created_at'),
     q('project_tasks').order('created_at'), q('contents').order('created_at',{ascending:false}),
     cr.courses ? null : loadClassroom(), cal.events ? null : loadCal()]);
@@ -1094,9 +1100,9 @@ const progTxt = m => m.money ? `${money(m.cur)} de ${money(m.goal)}` : `${Math.m
 // ───────── Vistas de Mi agencia ─────────
 function agencyHTML(){
   if(!B.loaded) return `<div class="loading">Cargando tu tablero…</div>`;
-  const view = {resumen:bizResumen, crm:bizCRM, calls:bizCalls, finanzas:bizFinanzas, proyectos:bizProyectos, contenido:bizContenido, roadmap:bizRoadmap}[B.sub] || bizResumen;
-  return `<div class="ag-head"><div class="eyebrow" style="margin:0">Mi agencia</div><h1 class="serif">Tu tablero</h1></div>
-    <nav class="subtabs">${SUBS.map(([k,l])=>`<a href="#/agencia/${k}" class="${k===B.sub?'on':''}">${l}</a>`).join('')}</nav>
+  const view = {resumen:bizResumen, anuncios:bizAnuncios, crm:bizCRM, calls:bizCalls, finanzas:bizFinanzas, proyectos:bizProyectos, contenido:bizContenido, roadmap:bizRoadmap}[B.sub] || bizResumen;
+  return `<div class="ag-head"><div class="eyebrow" style="margin:0">${B.team?'CRM de la agencia · solo equipo':'Mi agencia'}</div><h1 class="serif">${B.team?'Conect.AI':'Tu tablero'}</h1></div>
+    <nav class="subtabs">${subsNow().map(([k,l])=>`<a href="${bzBase()}${k}" class="${k===B.sub?'on':''}">${l}</a>`).join('')}</nav>
     ${view()}`;
 }
 
@@ -1111,8 +1117,8 @@ function bizResumen(){
   const projs = B.proj.filter(p=>p.status==='activo').slice(0,4);
   const ls = (cr.courses||[]).flatMap(allLessons), dn = ls.filter(l=>cr.done.has(l.id)), mins = sum(dn, l=>l.duration_min);
   return `
-    <a class="card milestone" href="#/agencia/roadmap"><span class="flag">${all?'🏆':'⚑'}</span><span class="grow"><span class="meta" style="margin:0">Hito ${i+1} de ${ms.length}</span><b style="display:block">${esc(m.t)}</b>
-      <div class="bar"><i style="width:${Math.min(100,m.cur/m.goal*100)}%"></i></div></span><span class="time">${progTxt(m)}</span><span style="color:var(--brand)">→</span></a>
+    ${B.team?'':`<a class="card milestone" href="#/agencia/roadmap"><span class="flag">${all?'🏆':'⚑'}</span><span class="grow"><span class="meta" style="margin:0">Hito ${i+1} de ${ms.length}</span><b style="display:block">${esc(m.t)}</b>
+      <div class="bar"><i style="width:${Math.min(100,m.cur/m.goal*100)}%"></i></div></span><span class="time">${progTxt(m)}</span><span style="color:var(--brand)">→</span></a>`}
     <div class="kpis">
       ${kpi('Cobrado este mes', money(col), `${delta(col, collected(prevK))} vs. el mes pasado`)}
       ${kpi('Ganancia del mes', money(gan), 'cobrado − gastos')}
@@ -1121,28 +1127,29 @@ function bizResumen(){
       ${kpi('Clientes activos', act, `${won} ganados en total`)}
       ${kpi('Cierre de ventas', vDone.length?pct(vClosed, vDone.length):'—', vDone.length?`${vClosed} de ${vDone.length} calls de venta`:'sin calls de venta hechas')}
     </div>
-    <section class="card panel"><div class="panel-h"><h3 class="serif">Cobrado y gastado, 12 meses</h3><a href="#/agencia/finanzas">Finanzas →</a></div>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Cobrado y gastado, 12 meses</h3><a href="${bzBase()}finanzas">Finanzas →</a></div>
       ${barChart(months.map(x=>x.label), [{name:'Cobrado', color:'var(--brand)', values:months.map(x=>collected(x.key))},{name:'Gastado', color:'#e3a191', values:months.map(x=>spent(x.key))}], {money:true})}</section>
     <div class="two">
-      <section class="card panel"><div class="panel-h"><h3 class="serif">Embudo de ventas</h3><a href="#/agencia/crm">CRM →</a></div>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Embudo de ventas</h3><a href="${bzBase()}crm">CRM →</a></div>
         ${hbars([['Leads', B.leads.length],['A venta', B.leads.filter(l=>['venta','onboarding','proyecto'].includes(l.stage)||isWon(l)).length],['Ganados', won]])}
         <p class="time" style="margin-top:12px">Asistencia a las calls: ${pct(att.filter(doneCall).length, att.length)}</p></section>
-      <section class="card panel"><div class="panel-h"><h3 class="serif">Calls por semana</h3><a href="#/agencia/calls">Calls →</a></div>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Calls por semana</h3><a href="${bzBase()}calls">Calls →</a></div>
         ${barChart(wk.map(w=>w.label), Object.keys(KINDS).map(k=>({name:KINDS[k], color:KCOL[k], values:wk.map(w=>B.calls.filter(c=>c.kind===k && new Date(c.scheduled_at)>=w.start && new Date(c.scheduled_at)<w.end).length)})))}</section>
     </div>
     <div class="two">
-      <section class="card panel"><div class="panel-h"><h3 class="serif">Contenido, 30 días</h3><a href="#/agencia/contenido">Contenido →</a></div>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Contenido, 30 días</h3><a href="${bzBase()}contenido">Contenido →</a></div>
         <div class="kpis" style="grid-template-columns:1fr 1fr;margin:0">${kpi('Vistas', sum(pub30,c=>c.views).toLocaleString('es',{useGrouping:'always'}))}${kpi('Publicados', pub30.length)}</div>
         ${hbars(['tofu','mofu','bofu'].map(f=>[f.toUpperCase(), pub30.filter(c=>c.funnel===f).length]))}</section>
-      <section class="card panel"><div class="panel-h"><h3 class="serif">Próximas calls</h3><a href="#/agencia/calls">Agenda →</a></div>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Próximas calls</h3><a href="${bzBase()}calls">Agenda →</a></div>
         ${upcoming.length? upcoming.map(c=>`<div class="list-row"><div class="main">${esc(c.title)}<small>${longDate(new Date(c.scheduled_at))} · ${hhmm(new Date(c.scheduled_at))}</small></div><span class="badge2">${KINDS[c.kind]}</span></div>`).join('') : '<p class="time">No tienes calls agendadas.</p>'}</section>
     </div>
     <div class="two">
-      <section class="card panel"><div class="panel-h"><h3 class="serif">Proyectos en curso</h3><a href="#/agencia/proyectos">Proyectos →</a></div>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Proyectos en curso</h3><a href="${bzBase()}proyectos">Proyectos →</a></div>
         ${projs.length? projs.map(p=>{const ts=B.tasks.filter(t=>t.project_id===p.id); return `<div class="hrow"><span>${esc(p.client)} · ${esc(p.title)}</span><b>${ts.filter(t=>t.done).length}/${ts.length}</b><div class="bar"><i style="width:${ts.length?ts.filter(t=>t.done).length/ts.length*100:0}%"></i></div></div>`}).join('') : '<p class="time">Sin proyectos en curso.</p>'}</section>
-      <section class="card panel"><div class="panel-h"><h3 class="serif">Tu avance en el programa</h3><a href="#/classroom">Classroom →</a></div>
+      ${B.team ? `<section class="card panel"><div class="panel-h"><h3 class="serif">Anuncios de Meta, ${B.range} días</h3><a href="#/crm/anuncios">Anuncios →</a></div>${adsMiniHTML()}</section>`
+      : `<section class="card panel"><div class="panel-h"><h3 class="serif">Tu avance en el programa</h3><a href="#/classroom">Classroom →</a></div>
         <div class="kpis" style="grid-template-columns:1fr 1fr 1fr;margin:0">${kpi('Avance', pct(dn.length, ls.length))}${kpi('Clases', `${dn.length}/${ls.length}`)}${kpi('Horas', Math.round(mins/60*10)/10+' h')}</div>
-        ${hbars((cr.courses||[]).map(c=>{const s=stats(c); return [c.title, s.pct, `${s.d}/${s.t}`]}), v=>v+' %')}</section>
+        ${hbars((cr.courses||[]).map(c=>{const s=stats(c); return [c.title, s.pct, `${s.d}/${s.t}`]}), v=>v+' %')}</section>`}
     </div>`;
 }
 
@@ -1275,26 +1282,104 @@ function bizProyectos(){
       </section>`}).join('') : '<div class="card empty">Sin proyectos cargados.</div>'}`;
 }
 
+// ───────── Anuncios de Meta (vía Zernio, solo CRM de la agencia) ─────────
+async function adsEnsure(){
+  const sp = B, A = sp.ads; if(A.loading || A.range===sp.range) return;
+  A.loading = true; render();
+  try{
+    const to = new Date(), from = new Date(to.getTime()-(sp.range-1)*864e5);
+    A.data = await zcall('ads', {from:ymd(from), to:ymd(to)}, sp); A.err = null;
+  }catch(e){ A.err = e.message; A.data = null }
+  A.range = sp.range; A.loading = false;
+  if(B===sp) render();
+}
+const adsMoney = (v, cur) => `${cur||B.set.currency} ${NF.format(Math.round(v||0))}`;
+const adsMoney2 = (v, cur) => `${cur||B.set.currency} ${(v||0).toLocaleString('es',{minimumFractionDigits:2, maximumFractionDigits:2})}`;
+function adsTotals(days){
+  const t = {spend:sum(days,d=>d.spend), impressions:sum(days,d=>d.impressions), reach:sum(days,d=>d.reach), clicks:sum(days,d=>d.clicks), conversions:sum(days,d=>d.conversions)};
+  t.ctr = t.impressions ? t.clicks/t.impressions*100 : 0; t.cpc = t.clicks ? t.spend/t.clicks : 0; t.cpm = t.impressions ? t.spend/t.impressions*1000 : 0; t.cpa = t.conversions ? t.spend/t.conversions : 0;
+  return t;
+}
+function adsNoticeHTML(){
+  const d = B.ads.data;
+  if(!B.z.checked) return `<div class="card note">⏳ <span>Revisando la conexión con Zernio…</span></div>`;
+  if(!B.z.connected) return `<div class="card note">🔌 <span>Primero conecta el Zernio de Conect.AI en la pestaña <a href="#/crm/contenido" style="color:var(--brand)">Contenido</a>. Con la misma API key se leen los anuncios.</span></div>`;
+  if(B.ads.err) return `<div class="card note">⚠️ <span class="down">${esc(B.ads.err)}</span> <button class="mini-btn" data-bz="adsRefresh">Reintentar</button></div>`;
+  if(!d) return `<div class="card note">⏳ <span>Trayendo tus anuncios de Meta…</span></div>`;
+  if(d.adsConnected===false){
+    const why = {addon:'Tu plan de Zernio no incluye anuncios. Actívalo en Zernio (Ads add-on) para leer las métricas.', reconnect:'Zernio pide reconectar la cuenta de Facebook con los permisos de anuncios (ads_read).'}[d.reason]
+      || 'Todavía no hay una cuenta de Meta Ads conectada en el Zernio de Conect.AI.';
+    return `<section class="card panel"><div class="panel-h"><h3 class="serif">Conecta Meta Ads</h3></div><p class="time" style="font-size:14.5px">${esc(why)}</p>
+      <ol style="margin:12px 0 0 18px;font-size:14.5px;line-height:1.8"><li>En <a href="https://zernio.com/dashboard" target="_blank" rel="noopener" style="color:var(--brand)">Zernio</a> ve a <b>Connections</b> y conecta <b>Meta Ads</b> con la cuenta publicitaria de Conect.AI.</li>
+      <li>O, en tu cuenta de Facebook conectada, activa el interruptor <b>Ads sync</b>.</li><li>Vuelve aquí y pulsa <button class="mini-btn" data-bz="adsRefresh">↻ Actualizar</button></li></ol>
+      ${d.message?`<p class="time" style="margin-top:8px">Detalle de Zernio: ${esc(d.message)}</p>`:''}</section>`;
+  }
+  return '';
+}
+function bizAnuncios(){
+  zEnsure(); if(B.z.connected) adsEnsure();
+  const r = B.range, d = B.ads.data, ok = d && d.adsConnected;
+  const head = `<div class="panel-h"><span class="chipsel">${[7,30,90].map(n=>`<button class="${r===n?'on':''}" data-bz="range" data-v="${n}">${n} días</button>`).join('')}</span>
+    ${ok?`<span class="time">${esc(d.account?.name||'Meta Ads')} · datos de Zernio${B.ads.loading?' · actualizando…':''}</span><button class="mini-btn" data-bz="adsRefresh">↻ Actualizar</button>`:''}</div>`;
+  if(!ok) return head + adsNoticeHTML();
+  const cur = d.currency, days = d.days, t = adsTotals(days), half = Math.floor(days.length/2);
+  const dayLabels = days.map(x=>{const z=dLocal(x.date); return `${z.getDate()}/${z.getMonth()+1}`});
+  const camps = d.campaigns;
+  return head + `
+    <div class="kpis">
+      ${kpi('Inversión', adsMoney(t.spend, cur), `${days.length} días con datos`)}
+      ${kpi('Impresiones', num(t.impressions), `alcance ${num(t.reach)}`)}
+      ${kpi('Clics', num(t.clicks), `CTR ${t.ctr.toFixed(2)} %`)}
+      ${kpi('Costo por clic (CPC)', t.clicks?adsMoney2(t.cpc, cur):'—', 'inversión / clics')}
+      ${kpi('CPM', t.impressions?adsMoney2(t.cpm, cur):'—', 'costo por 1.000 impresiones')}
+      ${kpi('Conversiones', num(t.conversions), t.conversions?`${adsMoney2(t.cpa, cur)} por conversión`:'sin conversiones registradas')}
+    </div>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Inversión por día</h3></div>
+      ${barChart(dayLabels, [{name:'Inversión', color:'var(--brand)', values:days.map(x=>x.spend)}], {money:true})}</section>
+    <div class="two">
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Clics por día</h3></div>
+        ${barChart(dayLabels, [{name:'Clics', color:'#e07a52', values:days.map(x=>x.clicks)}])}</section>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Inversión por campaña</h3></div>
+        ${camps.length? hbars(camps.slice(0,6).map(c=>[c.name, c.spend, `${num(c.clicks)} clics`]), v=>adsMoney(v, cur)) : '<p class="time">Sin campañas con gasto en este período.</p>'}</section>
+    </div>
+    <section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">Campañas</h3><span class="time">${camps.length}</span></div>
+      ${camps.length? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:640px">
+        <tr style="text-align:left;color:var(--muted);font-size:12.5px"><th style="padding:8px 6px">Campaña</th><th>Estado</th><th>Inversión</th><th>Impresiones</th><th>Clics</th><th>CTR</th><th>CPC</th><th>Conv.</th></tr>
+        ${camps.map(c=>`<tr style="border-top:1px solid var(--border)"><td style="padding:10px 6px;font-weight:500">${esc(c.name)}</td>
+          <td><span class="badge2 ${/active/i.test(c.status)?'ok':''}">${/active/i.test(c.status)?'Activa':/paus/i.test(c.status)?'Pausada':esc(c.status||'—')}</span></td>
+          <td>${adsMoney(c.spend, cur)}</td><td>${num(c.impressions)}</td><td>${num(c.clicks)}</td>
+          <td>${c.impressions?(c.clicks/c.impressions*100).toFixed(2)+' %':'—'}</td><td>${c.clicks?adsMoney2(c.spend/c.clicks, cur):'—'}</td><td>${num(c.conversions)}</td></tr>`).join('')}
+      </table></div>` : '<p class="time">No hay campañas en este período.</p>'}</section>`;
+}
+function adsMiniHTML(){
+  const d = B.ads.data;
+  if(!(d && d.adsConnected)) return `<p class="time">${B.z.connected?'Conecta Meta Ads en Zernio para ver tus anuncios aquí.':'Conecta Zernio en la pestaña Contenido.'}</p>`;
+  const t = adsTotals(d.days);
+  return `<div class="kpis" style="grid-template-columns:1fr 1fr;margin:0">${kpi('Inversión', adsMoney(t.spend, d.currency))}${kpi('Clics', num(t.clicks))}</div>
+    ${hbars([['CTR', +t.ctr.toFixed(2)],['Conversiones', t.conversions]], v=>String(v))}`;
+}
+
 // ───────── Zernio (vía la función segura del servidor) ─────────
-B.z = { checked:false, connected:false, accounts:[], data:null, range:null, loading:false, err:null };
-async function zcall(action, extra={}){
-  const { data, error } = await sb.functions.invoke('zernio', { body:{ action, ...extra } });
+for(const sp of [BP, BA]){ sp.z = { checked:false, connected:false, accounts:[], data:null, range:null, loading:false, err:null }; sp.ads = { data:null, range:null, loading:false, err:null } }
+async function zcall(action, extra={}, sp=B){
+  const { data, error } = await sb.functions.invoke('zernio', { body:{ action, ...extra, ...(sp.team?{scope:'agency'}:{}) } });
   if(error){ let m = error.message; try{ m = (await error.context.json()).error || m }catch(e){} throw new Error(m) }
   return data;
 }
 async function zEnsure(){
-  if(B.z.loading) return;
+  const sp = B;
+  if(sp.z.loading) return;
   try{
-    if(!B.z.checked){ B.z.loading=true; const s = await zcall('status'); Object.assign(B.z, {checked:true, connected:s.connected, accounts:s.accounts||[]}) }
-    if(B.z.connected && B.z.range!==B.range){
-      B.z.loading=true; render();
-      const to = new Date(), from = new Date(to.getTime()-2*B.range*864e5);
-      B.z.data = await zcall('metrics', {from:ymd(from), to:ymd(to)}); B.z.range = B.range; B.z.err = null;
-      if(B.z.data.accounts) B.z.accounts = B.z.data.accounts;
-      if(B.z.data.connected===false) Object.assign(B.z, {connected:false, data:null});
+    if(!sp.z.checked){ sp.z.loading=true; const s = await zcall('status', {}, sp); Object.assign(sp.z, {checked:true, connected:s.connected, accounts:s.accounts||[]}) }
+    if(sp.z.connected && sp.z.range!==sp.range){
+      sp.z.loading=true; render();
+      const to = new Date(), from = new Date(to.getTime()-2*sp.range*864e5);
+      sp.z.data = await zcall('metrics', {from:ymd(from), to:ymd(to)}, sp); sp.z.range = sp.range; sp.z.err = null;
+      if(sp.z.data.accounts) sp.z.accounts = sp.z.data.accounts;
+      if(sp.z.data.connected===false) Object.assign(sp.z, {connected:false, data:null});
     }
-  }catch(e){ B.z.err = e.message; B.z.checked = true; B.z.range = B.range }
-  B.z.loading=false; if(state.tab==='Agencia' && B.sub==='contenido') render();
+  }catch(e){ sp.z.err = e.message; sp.z.checked = true; sp.z.range = sp.range }
+  sp.z.loading=false; if(B===sp) render();
 }
 
 function zernioCardHTML(){
@@ -1324,7 +1409,7 @@ function bizContenido(){
   const zd = B.z.connected && B.z.data && B.z.range===r ? B.z.data : null;
   const inR = (c,a,b) => c.status==='publicado' && c.publish_at && new Date(c.publish_at)>=a && new Date(c.publish_at)<b;
   // Con Zernio, las métricas vienen de tus redes; sin Zernio, de lo que cargas en cada publicación
-  const src = zd ? zd.posts.map(p=>({title:p.content||'(sin texto)', platform:p.platform, when:p.publishedAt, views:p.views, reach:p.reach, interactions:p.interactions, url:p.url}))
+  const src = zd ? zd.posts.map(p=>({video:p.video, title:p.content||'(sin texto)', platform:p.platform, when:p.publishedAt, views:p.views, reach:p.reach, interactions:p.interactions, url:p.url}))
                  : B.cont.filter(c=>c.status==='publicado' && c.publish_at).map(c=>({title:c.title, platform:c.platform, funnel:c.funnel, when:c.publish_at, views:c.views, reach:c.reach, interactions:c.interactions}));
   const inW = (p,a,b) => p.when && new Date(p.when)>=a && new Date(p.when)<b;
   const pub = src.filter(p=>inW(p,from,now)), pubP = src.filter(p=>inW(p,prev,from));
@@ -1346,6 +1431,11 @@ function bizContenido(){
       ${kpi('Engagement', views?pct(inter, views):'—', 'interacciones / vistas')}
       ${kpi('Publicaciones', pub.length, `${pubP.length} en los ${r} días anteriores`)}
     </div>
+    ${zd ? (()=>{ const v = pub.filter(p=>p.video), vv = sum(v,p=>p.views), best = [...v].sort((a,b)=>b.views-a.views)[0];
+      return `<section class="card panel"><div class="panel-h"><h3 class="serif">Resumen de videos</h3><span class="time">reels y videos publicados · ${r} días</span></div>
+        ${v.length? `<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 6px">${kpi('Videos', v.length)}${kpi('Vistas', num(vv))}${kpi('Promedio por video', num(vv/v.length))}${kpi('Engagement', vv?pct(sum(v,p=>p.interactions), vv):'—')}</div>
+          ${best?`<p class="time" style="font-size:14px">🏆 El mejor: ${best.url?`<a href="${esc(best.url)}" target="_blank" rel="noopener" style="color:var(--brand)">${esc(best.title.slice(0,90))}</a>`:esc(best.title.slice(0,90))} · ${num(best.views)} vistas</p>`:''}`
+        : '<p class="time">No hay videos publicados en este período.</p>'}</section>` })() : ''}
     <section class="card panel"><div class="panel-h"><h3 class="serif">Alcance y vistas</h3><span class="time">por día de publicación</span></div>
       ${barChart(days.map(d=>`${d.getDate()}/${d.getMonth()+1}`), [{name:'Vistas', color:'var(--brand)', values:days.map(d=>sum(pub.filter(p=>ymd(new Date(p.when))===ymd(d)),p=>p.views))},{name:'Alcance', color:'#a48ee3', values:days.map(d=>sum(pub.filter(p=>ymd(new Date(p.when))===ymd(d)),p=>p.reach))}])}</section>
     <div class="two">
@@ -1391,7 +1481,7 @@ function bizRoadmap(){
       ${i===ci&&!all?`<span class="badge">ESTÁS AQUÍ</span> <small>Pide ${esc(m.need)}</small><h4 class="serif" style="font-size:22px;font-weight:500;margin-top:6px">${esc(m.t)}</h4>
         <span class="meta" style="display:block;margin-top:10px">Qué hacer ahora</span><p style="margin-top:4px">${esc(m.todo)}</p>
         <div class="bar"><i style="width:${Math.min(100,m.cur/m.goal*100)}%"></i></div><div class="meta">${progTxt(m)} · ${Math.min(100,Math.round(m.cur/m.goal*100))}%</div>
-        <a class="btn" style="margin-top:12px" href="#/agencia/${m.go}">Ir a ${SUBS.find(s=>s[0]===m.go)[1]} →</a>`
+        <a class="btn" style="margin-top:12px" href="${bzBase()}${m.go}">Ir a ${SUBS.find(s=>s[0]===m.go)[1]} →</a>`
       : `<h4>${esc(m.t)}</h4><small>${m.done?'Logrado':`Pide ${esc(m.need)}`}</small>`}</div></div>`).join('')}</div>
 
     <div class="eyebrow" style="margin-top:30px">Tu roadmap de 90 días</div>
@@ -1456,7 +1546,7 @@ function bizRow(t, fd, x){
     case 'expenses': return {description:s(fd.description), category:fd.category, amount:n(fd.amount), spent_on:fd.spent_on, monthly:!!fd.monthly};
     case 'projects': return {client:s(fd.client), title:s(fd.title), due_on:fd.due_on||null, status:fd.status};
     case 'contents': return {title:s(fd.title), platform:fd.platform, funnel:fd.funnel, status:fd.status, publish_at:fd.publish_at?new Date(fd.publish_at).toISOString():null, views:n(fd.views), reach:n(fd.reach), interactions:n(fd.interactions), notes:s(fd.notes)};
-    case 'agency_settings': return {user_id:me.id, goal_90:s(fd.goal_90), currency:fd.currency, updated_at:new Date().toISOString()};
+    case 'agency_settings': return B.team ? {goal_90:s(fd.goal_90), currency:fd.currency, updated_at:new Date().toISOString()} : {user_id:me.id, goal_90:s(fd.goal_90), currency:fd.currency, updated_at:new Date().toISOString()};
   }
 }
 async function bizSave(promise, msg='Guardado ✅'){
@@ -1469,7 +1559,7 @@ async function bizSubmit(form){
   const btn = form.querySelector('button:not([type=button])'); if(btn){ btn.disabled = true }
   const fd = Object.fromEntries(new FormData(form));
   if(form.dataset.bzQuick==='task'){
-    const ok = await bizSave(sb.from('project_tasks').insert({project_id:+form.dataset.pid, title:fd.title.trim(), due_on:fd.due_on||null}), null);
+    const ok = await bizSave(sb.from('project_tasks').insert({team_shared:!!B.team, project_id:+form.dataset.pid, title:fd.title.trim(), due_on:fd.due_on||null}), null);
     if(!ok && btn) btn.disabled=false; return;
   }
   if(form.dataset.bzQuick==='zernio'){
@@ -1480,13 +1570,13 @@ async function bizSubmit(form){
     render(); return;
   }
   if(form.dataset.bzQuick==='content'){
-    const ok = await bizSave(sb.from('contents').insert({title:fd.title.trim(), platform:fd.platform, funnel:fd.funnel}), 'Idea guardada 💡');
+    const ok = await bizSave(sb.from('contents').insert({team_shared:!!B.team, title:fd.title.trim(), platform:fd.platform, funnel:fd.funnel}), 'Idea guardada 💡');
     if(!ok && btn) btn.disabled=false; return;
   }
   const t = form.dataset.bzForm, x = form.dataset.id ? B[TABLE_KEY[t]].find(r=>r.id===+form.dataset.id) : null;
   const row = bizRow(t, fd, x);
   if(t==='calls' && isNaN(new Date(row.scheduled_at))){ if(btn) btn.disabled=false; return toast('Revisa la fecha y la hora') }
-  const q = t==='agency_settings' ? sb.from(t).upsert(row) : x ? sb.from(t).update(row).eq('id', x.id) : sb.from(t).insert(row);
+  const q = t==='agency_settings' ? (B.team ? sb.from('team_settings').update(row).eq('id', 1) : sb.from(t).upsert(row)) : x ? sb.from(t).update(row).eq('id', x.id) : sb.from(t).insert({...row, team_shared:!!B.team});
   if(!await bizSave(q) && btn) btn.disabled=false;
 }
 
@@ -1506,6 +1596,7 @@ document.addEventListener('click', async e=>{
     case 'range': B.range = +t.dataset.v; return render();
     case 'callFilter': B.callFilter = t.dataset.v; return render();
     case 'zRefresh': B.z.range = null; B.z.err = null; return render();
+    case 'adsRefresh': B.ads.range = null; B.ads.err = null; return render();
     case 'zDisconnect': if(!confirm('¿Desconectar Zernio? Se borra la API key guardada.')) return;
       try{ await zcall('disconnect'); Object.assign(B.z, {connected:false, data:null, accounts:[], range:null}); toast('Zernio desconectado') }catch(e){ toast('Error: '+e.message) }
       return render();
@@ -1586,14 +1677,16 @@ async function route(){
   const [p0, p1, p2] = location.hash.replace(/^#\/?/,'').split('/');
   const prevSlug = cr.slug;
   if(p0==='curso'){ state.tab='Classroom'; cr.slug=p1||null; cr.lessonId=+p2||null }
-  else if(p0==='agencia'){ state.tab='Agencia'; B.sub = SUBS.some(x=>x[0]===p1) ? p1 : 'resumen'; cr.slug=null }
+  else if(p0==='agencia'){ B = BP; state.tab='Agencia'; B.sub = SUBS.some(x=>x[0]===p1) ? p1 : 'resumen'; cr.slug=null }
+  else if(p0==='crm' && me.is_team){ B = BA; state.tab='CRM'; B.sub = SUBS_TEAM.some(x=>x[0]===p1) ? p1 : 'resumen'; cr.slug=null }
   else { state.tab = TAB_BY_PATH[p0] || 'Comunidad'; cr.slug=null; cr.lessonId=null }
   if(cr.slug!==prevSlug){ cr.editing=false; cr.form=null; cr.openMod={} }
   cal.modal = null;
   if(state.tab==='Classroom' && !cr.courses){ render(); await loadClassroom() }
   if(state.tab==='Calendario' && !cal.events){ render(); await loadCal() }
   if(state.tab==='Recursos' && !resx.items){ render(); await loadRes() }
-  if(state.tab==='Agencia' && !B.loaded){ render(); await loadBiz() }
+  if((state.tab==='Agencia' || state.tab==='CRM') && !B.loaded){ render(); await loadBiz() }
+  if(state.tab==='CRM' && B.sub==='resumen'){ zEnsure().then(()=>{ if(B.z.connected) adsEnsure() }) }
   if(state.tab==='Miembros' && me.is_team){ render(); await loadMembers() }
   render();
   if((p0==='curso' && p2) || p0==='agencia') window.scrollTo({top:0, behavior:'smooth'});
