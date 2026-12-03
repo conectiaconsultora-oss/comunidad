@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
   const admin = createClient(url, envKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
   const { data: { user } } = await admin.auth.getUser(jwt);
   if (!user) return json(req, { error: "Inicia sesión primero" }, 401);
-  const { action, apiKey, from, to, scope } = await req.json().catch(() => ({}));
+  const { action, apiKey, from, to, scope, full } = await req.json().catch(() => ({}));
   // scope "agency": la conexión compartida de Conect.AI (solo equipo). Si no, la del propio miembro.
   const agency = scope === "agency";
   if (agency) {
@@ -214,6 +214,19 @@ Deno.serve(async (req) => {
       const maxIso = (a: string | null, b: string | null) => !a ? b : !b ? a : (a > b ? a : b);
       const stats = { conversaciones: 0, comentarios: 0, calendly: 0, nuevos: 0, actualizados: 0, avisos: [] as string[] };
 
+      const t0 = Date.now(), budgetMs = 105000;
+      const { data: prevRows } = await admin.from("leads").select("ext_id, last_contact_at, channel, calendly_sent_at").eq("user_id", user.id).eq("team_shared", false).not("ext_id", "is", null);
+      const prev = new Map((prevRows ?? []).map((r: any) => [r.ext_id, r]));
+      let paused = false;
+      // Zernio limita las lecturas: si pide esperar, esperamos una vez (dentro del tiempo disponible)
+      const zgetSafe = async (path: string, params: Record<string, string>) => {
+        try { return await zget(zkey, path, params); }
+        catch (e) {
+          const m = /retry after (\d+)/i.exec((e as Error).message);
+          if (m && Date.now() - t0 + (+m[1] + 2) * 1000 < budgetMs) { await new Promise((r) => setTimeout(r, (+m[1] + 1) * 1000)); return await zget(zkey, path, params); }
+          throw e;
+        }
+      };
       const accs = ((await zget(zkey, "/accounts"))?.accounts ?? []).filter((a: any) => a.platform === "instagram");
       const ownNames = new Set(accs.map((a: any) => norm(a.username)));
 
@@ -246,42 +259,50 @@ Deno.serve(async (req) => {
         let cursor = "", pages = 0;
         try {
           do {
-            const page = await zget(zkey, "/inbox/conversations", { accountId, limit: "50", ...(cursor ? { cursor } : {}) });
+            const page = await zgetSafe("/inbox/conversations", { accountId, limit: "50", ...(cursor ? { cursor } : {}) });
             const convs = page?.data ?? page?.conversations ?? [];
             for (const c of convs) {
-              const last = ts(c.lastMessageAt ?? c.updatedAt ?? c.lastMessage?.createdAt);
+              const last = ts(c.lastMessageAt ?? c.updatedTime ?? c.updatedAt ?? c.lastMessage?.createdAt);
               if (last && new Date(last) < since) continue;
               const p = c.participant ?? c.contact ?? (c.participants ?? []).find((x: any) => !ownNames.has(norm(x.username))) ?? {};
               const un = norm(p.username ?? c.participantUsername);
               const name = p.name ?? c.participantName ?? un;
               const prof = p.instagramProfile ?? c.instagramProfile ?? {};
-              let channel = "dm", first: string | null = ts(c.createdAt), calSent: string | null = null;
-              try {
-                const mm = await zget(zkey, `/inbox/conversations/${encodeURIComponent(c.id ?? c._id)}/messages`, { accountId, limit: "50" });
-                const msgs = mm?.data ?? mm?.messages ?? [];
-                for (const m of msgs) {
-                  const at = ts(m.createdAt ?? m.sentAt ?? m.timestamp);
-                  first = minIso(first, at);
-                  const raw = JSON.stringify(m);
-                  const incoming = (m.direction ?? (m.isOutgoing ? "outgoing" : "incoming")) !== "outgoing";
-                  if (incoming && /"referral"|"adId"|"ad_id"|"ads_context/i.test(raw)) channel = "anuncio";
-                  else if (incoming && channel !== "anuncio" && /story/i.test(raw)) channel = "historia";
-                  if (!incoming && /calendly\.com\//i.test(String(m.text ?? m.message ?? raw))) calSent = minIso(calSent, at);
-                }
-              } catch (_) { /* sin mensajes: seguimos con lo que hay */ }
-              if (channel === "dm" && un && commenters.has(un)) channel = "comentario";
               const ext = "ig:" + (c.id ?? c._id);
+              const old = prev.get(ext);
+              // Anuncio: Zernio marca la conversación con adAttribution cuando empezó desde un anuncio
+              let channel = c.adAttribution ? "anuncio" : "dm", first: string | null = ts(c.createdAt), calSent: string | null = old?.calendly_sent_at ?? null;
+              let fromMsgs = false;
+              const changed = full || !old || !old.last_contact_at || (last && last > old.last_contact_at);
+              if (changed && !paused && Date.now() - t0 < budgetMs) {
+                try {
+                  const mm = await zgetSafe(`/inbox/conversations/${encodeURIComponent(c.id ?? c._id)}/messages`, { accountId, limit: "50" });
+                  const msgs = mm?.data ?? mm?.messages ?? [];
+                  fromMsgs = true;
+                  for (const m of msgs) {
+                    const at = ts(m.createdAt ?? m.sentAt ?? m.timestamp);
+                    first = minIso(first, at);
+                    const incoming = (m.direction ?? (m.isOutgoing ? "outgoing" : "incoming")) !== "outgoing";
+                    const atts = JSON.stringify((m.attachments ?? []).map((a: any) => [a.type, a.originalType]));
+                    if (incoming && (m.referral || m.adId || m.metadata?.referral || m.metadata?.adId)) channel = "anuncio";
+                    else if (incoming && channel !== "anuncio" && (m.isStoryMention === true || m.storyReply || m.replyToStory || m.metadata?.storyId || m.metadata?.story || /story/i.test(atts))) channel = "historia";
+                    if (!incoming && /calendly\.com\//i.test(String(m.text ?? m.message ?? ""))) calSent = minIso(calSent, at);
+                  }
+                } catch (e) { paused = true; stats.avisos.push("Mensajes: " + (e as Error).message); }
+              }
+              if (!fromMsgs && old?.channel && channel === "dm") channel = old.channel;   // sin leer mensajes, conservamos lo que ya sabíamos
+              if (channel === "dm" && un && commenters.has(un)) channel = "comentario";
               leadsMap.set(ext, {
                 ext_id: ext, ig_username: un || null, name: String(name || un || "Lead de Instagram").slice(0, 120), channel,
                 follower: typeof prof.isFollower === "boolean" ? prof.isFollower : null,
-                first_contact_at: first, last_contact_at: last, calendly_sent_at: calSent, source: "Instagram",
+                first_contact_at: first, last_contact_at: last, calendly_sent_at: calSent, source: "Instagram", recomputed: fromMsgs,
               });
               if (un) byUser.set(un, ext);
               stats.conversaciones++;
             }
             cursor = page?.pagination?.nextCursor ?? page?.nextCursor ?? "";
             pages++;
-          } while (cursor && pages < 4);
+          } while (cursor && pages < 6 && Date.now() - t0 < budgetMs);
         } catch (e) { stats.avisos.push("Mensajes: " + (e as Error).message); }
       }
       // Quien solo comentó (nunca escribió por DM) también es prospecto
@@ -334,7 +355,7 @@ Deno.serve(async (req) => {
       }
 
       // 4) Guardar sin pisar lo que el equipo cambió a mano
-      const rows = [...leadsMap.values()];
+      const rows = [...leadsMap.values()].map(({ recomputed, ...r }: any) => ({ ...r, _re: recomputed }));
       const { data: existing } = await admin.from("leads").select("id, ext_id, stage, channel, won_at, calendly_sent_at, call_status, first_contact_at")
         .eq("user_id", user.id).eq("team_shared", false).not("ext_id", "is", null);
       const ex = new Map((existing ?? []).map((r: any) => [r.ext_id, r]));
@@ -342,13 +363,15 @@ Deno.serve(async (req) => {
         const old = ex.get(r.ext_id);
         const callStage = r.call_status === "agendada" || r.call_status === "asistio" ? "venta" : r.call_status === "no_show" ? "no_show" : null;
         if (!old) {
-          const { error } = await admin.from("leads").insert({ ...r, user_id: user.id, team_shared: false, auto: true, stage: callStage ?? "discovery",
+          const { _re, ...ins } = r;
+          const { error } = await admin.from("leads").insert({ ...ins, user_id: user.id, team_shared: false, auto: true, stage: callStage ?? "discovery",
             contact: r.contact ?? (r.ig_username ? "@" + r.ig_username : ""), created_at: r.first_contact_at ?? new Date().toISOString() });
           if (!error) stats.nuevos++; else stats.avisos.push("Guardar: " + error.message);
         } else {
           const upd: any = { last_contact_at: r.last_contact_at, follower: r.follower ?? undefined,
             calendly_sent_at: old.calendly_sent_at ?? r.calendly_sent_at, first_contact_at: minIso(old.first_contact_at, r.first_contact_at) };
-          if (!old.channel || old.channel === "dm" || old.channel === "comentario") upd.channel = r.channel === "dm" ? (old.channel ?? "dm") : r.channel;
+          if (full && r._re) upd.channel = r.channel;
+          else if (!old.channel || old.channel === "dm" || old.channel === "comentario") upd.channel = r.channel === "dm" ? (old.channel ?? "dm") : r.channel;
           if (r.call_status) { upd.call_status = r.call_status; upd.call_at = r.call_at;
             if (callStage && !old.won_at && ["discovery", "venta", "no_show"].includes(old.stage)) upd.stage = callStage; }
           Object.keys(upd).forEach((k) => upd[k] === undefined && delete upd[k]);
@@ -356,7 +379,7 @@ Deno.serve(async (req) => {
           if (!error) stats.actualizados++;
         }
       }
-      return json(req, { ok: true, ...stats });
+      return json(req, { ok: true, parcial: paused || Date.now() - t0 >= budgetMs, ...stats });
     }
 
     if (action === "ads") {
