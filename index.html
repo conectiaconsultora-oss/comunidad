@@ -1277,8 +1277,10 @@ async function agEnsure(force){
   AG.loading = false; AG.loaded = true; AG.err = error?.message || null; AG.rows = data || [];
   if(state.tab==='Agencia' && B.sub==='crm') render();
 }
-const AG_PATHS = { crear:['meta','perfil','nivel','cuando','decision','inversion'], escalar:['meta','clientes','facturacion','cuando','decision','inversion'] };
-const AG_Q = { meta:'Objetivo', perfil:'A qué se dedica', nivel:'Nivel de IA', clientes:'Clientes', facturacion:'Facturación', cuando:'Urgencia', decision:'En la llamada', inversion:'Inversión' };
+const AG_PATHS = { crear:['meta','perfil','nivel','cuando','decision'], escalar:['meta','clientes','facturacion','cuando','decision'] };
+// Leads antiguos respondieron además «inversión» (pregunta retirada el 2026-12-07): se muestra si existe
+const agPath = r => (AG_PATHS[r.ruta] || AG_PATHS.crear).concat((r.respuestas||{}).inversion!=null ? ['inversion'] : []);
+const AG_Q = { meta:'Objetivo', perfil:'A qué se dedica', nivel:'Nivel de IA', clientes:'Clientes', facturacion:'Meta de ingresos', cuando:'Urgencia', decision:'En la llamada', inversion:'Inversión' };
 const AG_SRC = { bio:'📲 Bio de Instagram', webinar:'🎥 Webinar / DM' };
 function agStatus(r){
   if(r.agendo_at) return ['📅 Agendó','ok','agendo'];
@@ -1287,7 +1289,7 @@ function agStatus(r){
   return ['⏳ Incompleto','warn','inc'];
 }
 function agProgress(r){
-  const ans = r.respuestas || {}, path = AG_PATHS[r.ruta] || AG_PATHS.crear, done = path.filter(k=>ans[k]!=null).length;
+  const ans = r.respuestas || {}, path = agPath(r), done = path.filter(k=>ans[k]!=null).length;
   const where = r.agendo_at ? 'Agendó su llamada' : r.califica===true ? 'Llegó al calendario, no agendó'
     : r.califica===false ? 'Se descartó en ' + (AG_Q[path[Math.max(0,done-1)]]||'—')
     : done===0 ? 'Solo dejó sus datos' : 'Se quedó en ' + (AG_Q[path[done]]||'el final');
@@ -1333,7 +1335,7 @@ function agendaHTML(){
   const FIL = [['todos','Todos',R.length],['inc','Incompletos',inc.length],['califica','Calificados',ok.length-booked.length],['agendo','Agendaron',booked.length],['no','No calificaron',out.length]];
   const rows = R.filter(r=>f==='todos' || agStatus(r)[2]===f);
   const src = r => { const u = r.utm||{}; return `${esc(AG_SRC[r.variante]||r.variante||'—')}${u.utm_source||u.utm_campaign?`<small>${esc([u.utm_source,u.utm_campaign].filter(Boolean).join(' · '))}</small>`:''}` };
-  const answers = r => { const a = r.respuestas||{}, path = AG_PATHS[r.ruta]||AG_PATHS.crear;
+  const answers = r => { const a = r.respuestas||{}, path = agPath(r);
     const chips = path.filter(k=>a[k]!=null).map(k=>`<span class="agchip" title="${esc(AG_Q[k])}"><i>${esc(AG_Q[k])}</i>${esc(AG_LBL[a[k]]||a[k])}</span>`);
     return chips.length ? chips.join('') : '<span class="time">—</span>' };
   const row = r => { const [st,cls] = agStatus(r), p = agProgress(r), pc = Math.round(p.done*100/p.total);
