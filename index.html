@@ -297,6 +297,17 @@ a.cta{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .list-row .amt{font-weight:600;white-space:nowrap}
 .badge2{font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 8px;background:var(--chip);color:var(--muted)}
 .badge2.ok{background:#2f9e5b22;color:#2f9e5b}.badge2.warn{background:#ffb02022;color:#b07a00}.badge2.bad{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
+.agtable{overflow-x:auto;border:1px solid var(--border);border-radius:12px}
+.agtable table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:900px}
+.agtable th{text-align:left;color:var(--muted);font-size:12px;font-weight:600;padding:10px 12px;background:var(--chip);white-space:nowrap}
+.agtable td{padding:12px;border-top:1px solid var(--border);vertical-align:top}
+.agtable td small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.agtable td a{color:var(--brand)}
+.agchips{display:flex;flex-wrap:wrap;gap:4px;max-width:420px}
+.agchip{font-size:12px;background:var(--chip);border-radius:6px;padding:3px 8px;line-height:1.3}
+.agchip i{display:block;font-style:normal;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.agbar{height:6px;border-radius:99px;background:var(--chip);overflow:hidden;margin:4px 0 2px}
+.agbar i{display:block;height:100%;background:var(--brand);border-radius:99px}.agbar i.warn{background:#ffb020}.agbar i.bad{background:var(--accent)}.agbar i.ok{background:#2f9e5b}
 .chipsel{display:inline-flex;background:var(--chip);border-radius:999px;padding:3px;gap:2px}
 .chipsel button{padding:5px 12px;border-radius:999px;font-size:13px;color:var(--muted)}
 .chipsel button.on{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px #0000001a}
@@ -1264,30 +1275,61 @@ async function agEnsure(force){
   AG.loading = false; AG.loaded = true; AG.err = error?.message || null; AG.rows = data || [];
   if(state.tab==='Agencia' && B.sub==='crm') render();
 }
+const AG_PATHS = { crear:['meta','perfil','nivel','cuando','decision','inversion'], escalar:['meta','clientes','facturacion','cuando','decision','inversion'] };
+const AG_Q = { meta:'Objetivo', perfil:'A qué se dedica', nivel:'Nivel de IA', clientes:'Clientes', facturacion:'Facturación', cuando:'Urgencia', decision:'En la llamada', inversion:'Inversión' };
+const AG_SRC = { bio:'📲 Bio de Instagram', webinar:'🎥 Webinar / DM' };
+function agStatus(r){
+  if(r.agendo_at) return ['📅 Agendó','ok','agendo'];
+  if(r.califica===true) return ['✅ Calificado','ok','califica'];
+  if(r.califica===false) return ['⛔ No calificó','bad','no'];
+  return ['⏳ Incompleto','warn','inc'];
+}
+function agProgress(r){
+  const ans = r.respuestas || {}, path = AG_PATHS[r.ruta] || AG_PATHS.crear, done = path.filter(k=>ans[k]!=null).length;
+  const where = r.agendo_at ? 'Agendó su llamada' : r.califica===true ? 'Llegó al calendario, no agendó'
+    : r.califica===false ? 'Se descartó en ' + (AG_Q[path[Math.max(0,done-1)]]||'—')
+    : done===0 ? 'Solo dejó sus datos' : 'Se quedó en ' + (AG_Q[path[done]]||'el final');
+  return { done, total:path.length, where };
+}
 function agendaHTML(){
   agEnsure();
   const from = new Date(Date.now() - B.range*864e5), R = AG.rows.filter(r=>new Date(r.created_at)>=from);
-  const ok = R.filter(r=>r.califica), booked = R.filter(r=>r.agendo_at), out = R.filter(r=>!r.califica);
+  const ok = R.filter(r=>r.califica===true), booked = R.filter(r=>r.agendo_at), out = R.filter(r=>r.califica===false), inc = R.filter(r=>r.califica==null);
   const rate = (a,b) => b ? Math.round(a*100/b)+' %' : '—';
-  const a = r => r.respuestas || {};
-  const tags = r => (r.ruta==='escalar' ? ['clientes','facturacion'] : ['perfil','nivel']).concat(['cuando','decision','inversion']).map(k=>AG_LBL[a(r)[k]]||a(r)[k]).filter(Boolean);
   const wa = n => 'https://wa.me/' + String(n||'').replace(/\D/g,'');
+  const f = AG.f || 'todos';
+  const FIL = [['todos','Todos',R.length],['inc','Incompletos',inc.length],['califica','Calificados',ok.length-booked.length],['agendo','Agendaron',booked.length],['no','No calificaron',out.length]];
+  const rows = R.filter(r=>f==='todos' || agStatus(r)[2]===f);
+  const src = r => { const u = r.utm||{}; return `${esc(AG_SRC[r.variante]||r.variante||'—')}${u.utm_source||u.utm_campaign?`<small>${esc([u.utm_source,u.utm_campaign].filter(Boolean).join(' · '))}</small>`:''}` };
+  const answers = r => { const a = r.respuestas||{}, path = AG_PATHS[r.ruta]||AG_PATHS.crear;
+    const chips = path.filter(k=>a[k]!=null).map(k=>`<span class="agchip" title="${esc(AG_Q[k])}"><i>${esc(AG_Q[k])}</i>${esc(AG_LBL[a[k]]||a[k])}</span>`);
+    return chips.length ? chips.join('') : '<span class="time">—</span>' };
+  const row = r => { const [st,cls] = agStatus(r), p = agProgress(r), pc = Math.round(p.done*100/p.total);
+    return `<tr>
+      <td><b>${esc(r.nombre||'—')}</b><small>${r.ig_username?`<a href="https://instagram.com/${esc(r.ig_username)}" target="_blank" rel="noopener">@${esc(r.ig_username)}</a>`:''}${r.email?` · ${esc(r.email)}`:''}</small>
+        <small>${new Date(r.updated_at||r.created_at).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></td>
+      <td>${src(r)}</td>
+      <td><div class="agchips">${answers(r)}</div></td>
+      <td style="min-width:150px"><div class="agbar"><i style="width:${pc}%" class="${cls}"></i></div><small><b>${p.done} de ${p.total}</b> · ${esc(p.where)}</small></td>
+      <td><span class="badge2 ${cls}">${st}</span>${r.califica===false&&r.motivo?`<small>${esc(r.motivo.split('→').pop().trim())}</small>`:''}</td>
+      <td>${r.whatsapp?`<a class="mini-btn" href="${wa(r.whatsapp)}" target="_blank" rel="noopener" style="text-decoration:none">WhatsApp</a>`:''}</td></tr>` };
   return `<section class="card panel"><div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">Embudo de agenda</h3><span class="time">postulaciones · ${B.range} días</span>
       <button class="mini-btn" style="margin-left:auto" data-bz="agReload">↻ Actualizar</button></div>
     <div class="list-row"><div class="main">Link para la bio<small>${esc(AG_URL)}</small></div><button class="mini-btn" data-bz="agCopy" data-v="${esc(AG_URL)}">Copiar</button></div>
     <div class="list-row"><div class="main">Link para webinar o DMs<small>${esc(AG_URL)}?v=webinar</small></div><button class="mini-btn" data-bz="agCopy" data-v="${esc(AG_URL)}?v=webinar">Copiar</button></div>
     ${AG.err ? `<p class="down" style="margin-top:10px">${esc(AG.err)}</p>` : !AG.loaded ? '<p class="time" style="margin-top:10px">Cargando…</p>' : `
     <div class="kpis" style="margin-top:14px">
-      ${kpi('Respondieron', R.length, `${R.filter(r=>r.ruta==='crear').length} iniciando · ${R.filter(r=>r.ruta==='escalar').length} con agencia`)}
-      ${kpi('Calificaron', ok.length, `${rate(ok.length, R.length)} de los que respondieron`)}
+      ${kpi('Dejaron sus datos', R.length, `${R.filter(r=>r.ruta==='crear').length} iniciando · ${R.filter(r=>r.ruta==='escalar').length} con agencia`)}
+      ${kpi('No terminaron', inc.length, `${rate(inc.length, R.length)} · escríbeles por WhatsApp`)}
+      ${kpi('Calificaron', ok.length, `${rate(ok.length, R.length)} de los que dejaron datos`)}
       ${kpi('Agendaron', booked.length, `${rate(booked.length, ok.length)} de los calificados`)}
     </div>
-    ${out.length ? `<p class="time" style="margin:-4px 0 10px">No calificaron ${out.length}: ${esc([...new Set(out.map(r=>r.motivo?.split('→').pop().trim()))].slice(0,3).join(' · '))}</p>` : ''}
-    ${ok.length ? ok.slice(0,15).map(r=>`<div class="list-row"><div class="main">${esc(r.nombre||'—')} ${r.agendo_at?'<span class="badge2 ok">📅 Agendó</span>':'<span class="badge2 warn">No agendó aún</span>'}
-        <small>${[AG_LBL[r.ruta], ...tags(r)].map(esc).join(' · ')}</small>
-        <small>${r.ig_username?`<a href="https://instagram.com/${esc(r.ig_username)}" target="_blank" rel="noopener" style="color:var(--brand)">@${esc(r.ig_username)}</a> · `:''}${esc(r.email||'')} · ${new Date(r.created_at).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div>
-        ${r.whatsapp?`<a class="mini-btn" href="${wa(r.whatsapp)}" target="_blank" rel="noopener" style="text-decoration:none">WhatsApp</a>`:''}</div>`).join('')
-      : '<p class="time">Todavía nadie calificó en este período. Comparte el link de la bio.</p>'}`}
+    <span class="chipsel" style="flex-wrap:wrap;margin-bottom:10px">${FIL.map(([k,l,n])=>`<button class="${f===k?'on':''}" data-bz="agFilter" data-v="${k}">${l} <b>${n}</b></button>`).join('')}</span>
+    ${rows.length ? `<div class="agtable"><table>
+      <tr><th>Lead</th><th>De dónde vino</th><th>Respuestas</th><th>Hasta dónde llegó</th><th>Estado</th><th></th></tr>
+      ${rows.slice(0, AG.all ? 300 : 25).map(row).join('')}</table></div>
+      ${rows.length > 25 && !AG.all ? `<button class="mini-btn" style="margin-top:10px" data-bz="agAll">Ver los ${rows.length}</button>` : ''}`
+      : `<p class="time">${R.length ? 'Nadie en este filtro.' : 'Todavía nadie dejó sus datos en este período. Comparte el link de la bio.'}</p>`}`}
   </section>`;
 }
 
@@ -1966,6 +2008,8 @@ document.addEventListener('click', async e=>{
     case 'fdDel': if(confirm('¿Quitar el último bloque? Lo escrito ahí se conserva por si lo vuelves a agregar.')) return fdCount(t.dataset.k, -1, +t.dataset.min||1); return;
     case 'fdReload': return fundEnsure(true);
     case 'agReload': return agEnsure(true);
+    case 'agFilter': AG.f = t.dataset.v; AG.all = false; return render();
+    case 'agAll': AG.all = true; return render();
     case 'agCopy': try{ await navigator.clipboard.writeText(t.dataset.v); toast('Link copiado') }catch(_){ prompt('Copia el link:', t.dataset.v) } return;
     case 'fdEdit': return fdEdit();
     case 'fdSaveAll': return fdSaveAll();
