@@ -1250,6 +1250,47 @@ function leadFunnelHTML(){
     : C.connected ? `<div class="card note" style="justify-content:space-between;flex-wrap:wrap"><span>✅ <b style="color:var(--fg)">Calendly conectado</b>${C.name?' · '+esc(C.name):''}</span><button class="mini-btn" data-bz="calDisconnect">Desconectar</button></div>` : ''}`;
 }
 
+// ───────── Embudo de agenda: postulaciones (página pública /agenda) ─────────
+const AG = { loaded:false, loading:false, rows:[], err:null };
+const AG_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'agenda/';
+const AG_LBL = { crear:'Iniciando', escalar:'Ya tiene agencia', '1-2':'1–2 clientes', '3-5':'3–5 clientes', '6-10':'6–10 clientes', '10+':'+10 clientes',
+  '<500':'< USD 500/mes', '500-1000':'USD 500–1.000/mes', '1000-3000':'USD 1.000–3.000/mes', '3000-5000':'USD 3.000–5.000/mes', '5000+':'+ USD 5.000/mes',
+  editor:'Editor', cm:'CM / diseñador', marketing:'Marketing / agencia', basico:'IA básica', intermedio:'IA intermedia', vendio:'Ya vendió con IA',
+  semana:'Urgente: esta semana', semanas:'En 2–4 semanas', meses:'En 1–3 meses', explorando:'Explorando',
+  yo:'Decide solo', socio:'Con socio/a', '<300':'Invierte < USD 300', '300-800':'Invierte USD 300–800', '800-1500':'Invierte USD 800–1.500', '1500+':'Invierte + USD 1.500' };
+async function agEnsure(force){
+  if(AG.loading || (AG.loaded && !force)) return; AG.loading = true;
+  const { data, error } = await sb.from('agenda_respuestas').select('*').order('created_at', { ascending:false }).limit(300);
+  AG.loading = false; AG.loaded = true; AG.err = error?.message || null; AG.rows = data || [];
+  if(state.tab==='Agencia' && B.sub==='crm') render();
+}
+function agendaHTML(){
+  agEnsure();
+  const from = new Date(Date.now() - B.range*864e5), R = AG.rows.filter(r=>new Date(r.created_at)>=from);
+  const ok = R.filter(r=>r.califica), booked = R.filter(r=>r.agendo_at), out = R.filter(r=>!r.califica);
+  const rate = (a,b) => b ? Math.round(a*100/b)+' %' : '—';
+  const a = r => r.respuestas || {};
+  const tags = r => (r.ruta==='escalar' ? ['clientes','facturacion'] : ['perfil','nivel']).concat(['cuando','decision','inversion']).map(k=>AG_LBL[a(r)[k]]||a(r)[k]).filter(Boolean);
+  const wa = n => 'https://wa.me/' + String(n||'').replace(/\D/g,'');
+  return `<section class="card panel"><div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">Embudo de agenda</h3><span class="time">postulaciones · ${B.range} días</span>
+      <button class="mini-btn" style="margin-left:auto" data-bz="agReload">↻ Actualizar</button></div>
+    <div class="list-row"><div class="main">Link para la bio<small>${esc(AG_URL)}</small></div><button class="mini-btn" data-bz="agCopy" data-v="${esc(AG_URL)}">Copiar</button></div>
+    <div class="list-row"><div class="main">Link para webinar o DMs<small>${esc(AG_URL)}?v=webinar</small></div><button class="mini-btn" data-bz="agCopy" data-v="${esc(AG_URL)}?v=webinar">Copiar</button></div>
+    ${AG.err ? `<p class="down" style="margin-top:10px">${esc(AG.err)}</p>` : !AG.loaded ? '<p class="time" style="margin-top:10px">Cargando…</p>' : `
+    <div class="kpis" style="margin-top:14px">
+      ${kpi('Respondieron', R.length, `${R.filter(r=>r.ruta==='crear').length} iniciando · ${R.filter(r=>r.ruta==='escalar').length} con agencia`)}
+      ${kpi('Calificaron', ok.length, `${rate(ok.length, R.length)} de los que respondieron`)}
+      ${kpi('Agendaron', booked.length, `${rate(booked.length, ok.length)} de los calificados`)}
+    </div>
+    ${out.length ? `<p class="time" style="margin:-4px 0 10px">No calificaron ${out.length}: ${esc([...new Set(out.map(r=>r.motivo?.split('→').pop().trim()))].slice(0,3).join(' · '))}</p>` : ''}
+    ${ok.length ? ok.slice(0,15).map(r=>`<div class="list-row"><div class="main">${esc(r.nombre||'—')} ${r.agendo_at?'<span class="badge2 ok">📅 Agendó</span>':'<span class="badge2 warn">No agendó aún</span>'}
+        <small>${[AG_LBL[r.ruta], ...tags(r)].map(esc).join(' · ')}</small>
+        <small>${r.ig_username?`<a href="https://instagram.com/${esc(r.ig_username)}" target="_blank" rel="noopener" style="color:var(--brand)">@${esc(r.ig_username)}</a> · `:''}${esc(r.email||'')} · ${new Date(r.created_at).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div>
+        ${r.whatsapp?`<a class="mini-btn" href="${wa(r.whatsapp)}" target="_blank" rel="noopener" style="text-decoration:none">WhatsApp</a>`:''}</div>`).join('')
+      : '<p class="time">Todavía nadie calificó en este período. Comparte el link de la bio.</p>'}`}
+  </section>`;
+}
+
 function bizCRM(){
   const now = today0(), mk = monthKey(now), months = monthsBack(6), prevK = months[4].key;
   const live = B.leads.filter(l=>['discovery','venta'].includes(l.stage)), active = B.leads.filter(l=>!['perdido','no_show'].includes(l.stage));
@@ -1258,6 +1299,7 @@ function bizCRM(){
   return `
     <div class="panel-h"><h3 class="serif" style="font-size:24px">Tu CRM</h3><button class="btn" data-bz="new" data-t="leads">＋ Nuevo lead</button></div>
     ${leadFunnelHTML()}
+    ${me.is_team ? agendaHTML() : ''}
     <div class="kpis">
       ${kpi('Pipeline abierto', money(sum(live,l=>l.value)), 'en discovery y venta')}
       ${kpi('Leads activos', active.length, `${B.leads.filter(l=>monthKey(new Date(l.created_at))===mk).length} nuevos este mes`)}
@@ -1923,6 +1965,8 @@ document.addEventListener('click', async e=>{
     case 'fdAdd': return fdCount(t.dataset.k, 1, +t.dataset.min||1);
     case 'fdDel': if(confirm('¿Quitar el último bloque? Lo escrito ahí se conserva por si lo vuelves a agregar.')) return fdCount(t.dataset.k, -1, +t.dataset.min||1); return;
     case 'fdReload': return fundEnsure(true);
+    case 'agReload': return agEnsure(true);
+    case 'agCopy': try{ await navigator.clipboard.writeText(t.dataset.v); toast('Link copiado') }catch(_){ prompt('Copia el link:', t.dataset.v) } return;
     case 'fdEdit': return fdEdit();
     case 'fdSaveAll': return fdSaveAll();
     case 'fdCancel': return fdCancel();
