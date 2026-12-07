@@ -307,6 +307,17 @@ a.cta{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .task input{width:18px;height:18px;accent-color:var(--brand)}
 .task.done span{text-decoration:line-through;color:var(--muted)}
 .inline-form{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ftab{border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.fr{display:grid;grid-template-columns:minmax(150px,34%) 1fr;border-top:1px solid var(--border)}
+.fr:first-child,.fr3:first-child{border-top:0}
+.fl{padding:12px 16px;font-size:14px;color:var(--muted);font-weight:500;background:var(--chip);border-right:1px solid var(--border)}
+.fc textarea.fd{display:block;border:0;border-radius:0;background:transparent;padding:12px 16px;resize:none;min-height:46px;overflow:hidden;line-height:1.5;font-size:15px}
+.fc textarea.fd:hover{background:var(--chip)}
+.fc textarea.fd:focus{background:var(--brand-soft)}
+.fr3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border)}
+.fr3>.fc+.fc{border-left:1px solid var(--border)}
+.fr3.fhead>div{padding:10px 16px;font-size:12.5px;color:var(--muted);font-weight:600;background:var(--chip)}
+@media (max-width:700px){ .fr{grid-template-columns:1fr} .fl{border-right:0;padding-bottom:4px} }
 .inline-form input.c,.inline-form select.c{flex:1;min-width:140px;padding:9px 12px;border-radius:12px}
 .inline-form .btn{padding:9px 16px;font-size:14px}
 .note{display:flex;gap:12px;align-items:center;padding:14px 18px;margin-bottom:18px;font-size:14px;color:var(--muted)}
@@ -535,7 +546,11 @@ function render(){
     : `<div class="eyebrow">${state.tab}</div><div class="card soon" style="margin-top:12px"><h2 class="serif">${state.tab}</h2><p style="color:var(--muted)">Esta sección está en construcción.</p></div>`;
   // Conserva el reproductor si la lección no cambió (para que el video no se reinicie)
   const oldPlayer = document.getElementById('player');
+  const fa = document.activeElement?.matches?.('textarea.fd') ? {k:document.activeElement.dataset.k, a:document.activeElement.selectionStart, b:document.activeElement.selectionEnd} : null;
   $('#app').innerHTML = headerHTML() + `<main>${view}</main>` + modalHTML();
+  document.querySelectorAll('textarea.fd').forEach(fdSize);
+  if(fa){ const el = document.querySelector(`textarea.fd[data-k="${fa.k}"]`); if(el){ el.focus({preventScroll:true}); el.setSelectionRange(fa.a, fa.b) } }
+  fdStatus();
   const newPlayer = document.getElementById('player');
   if(oldPlayer && newPlayer && oldPlayer.dataset.key===newPlayer.dataset.key) newPlayer.replaceWith(oldPlayer);
 }
@@ -1027,7 +1042,7 @@ let B = BP;
 const SUBS_TEAM = [['resumen','Resumen'],['anuncios','Anuncios'],['contenido','Contenido'],['crm','CRM'],['calls','Calls'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap']];
 const bzBase = () => B.team ? '#/crm/' : '#/agencia/';
 const subsNow = () => B.team ? SUBS_TEAM : SUBS;
-const SUBS = [['resumen','Resumen'],['contenido','Contenido'],['anuncios','Anuncios'],['crm','CRM'],['calls','Calls'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap']];
+const SUBS = [['resumen','Resumen'],['contenido','Contenido'],['anuncios','Anuncios'],['crm','CRM'],['calls','Calls'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap'],['fundacion','Fundación']];
 const STAGES = [['discovery','Discovery'],['venta','Venta'],['onboarding','Onboarding'],['proyecto','Proyecto'],['no_show','No se presentó'],['perdido','Perdido']];
 const STAGE = Object.fromEntries(STAGES);
 const KINDS = {discovery:'Discovery', venta:'Venta', onboarding:'Onboarding'};
@@ -1109,7 +1124,7 @@ const progTxt = m => m.money ? `${money(m.cur)} de ${money(m.goal)}` : `${Math.m
 // ───────── Vistas de Mi agencia ─────────
 function agencyHTML(){
   if(!B.loaded) return `<div class="loading">Cargando tu tablero…</div>`;
-  const view = {resumen:bizResumen, anuncios:bizAnuncios, crm:bizCRM, calls:bizCalls, finanzas:bizFinanzas, proyectos:bizProyectos, contenido:bizContenido, roadmap:bizRoadmap}[B.sub] || bizResumen;
+  const view = {resumen:bizResumen, anuncios:bizAnuncios, crm:bizCRM, calls:bizCalls, finanzas:bizFinanzas, proyectos:bizProyectos, contenido:bizContenido, roadmap:bizRoadmap, fundacion:bizFundacion}[B.sub] || bizResumen;
   const sw = '';
   return `<div class="ag-head"><div class="eyebrow" style="margin:0">Agencia</div><h1 class="serif">${me.is_team?'Conect.AI Equipo':'Tu tablero'}</h1>${sw}</div>
     <nav class="subtabs">${subsNow().map(([k,l])=>`<a href="${bzBase()}${k}" class="${k===B.sub?'on':''}">${l}</a>`).join('')}</nav>
@@ -1634,6 +1649,106 @@ function bizRoadmap(){
         <span class="lbl">Tu tarea</span><p>${p.task}</p><span class="lbl">Al terminar</span><p>${p.end}</p></section>` }).join('')}`;
 }
 
+// ───────── Fundación de negocio / creación de oferta (documento del equipo, columna derecha editable) ─────────
+const FUND_DEF = {
+  av_categoria:'INTELIGENCIA ARTIFICIAL', av_nicho:'DINERO', av_genero:'TODO.', av_edad:'20 - 40', av_intereses:'LIBERTAD - DINERO - DIFERENCIACIÓN',
+  dolor_1:'TRABAJA DE MÁS, CARGA OPERATIVA TREMENDA Y NO COBRA LO SUFICIENTE',
+  dolor_2:'NO TIENE UN DIFERENCIAL: OFRECEN LO MISMO QUE TODOS PORQUE UNA BUENA OFERTA NO ES SUFICIENTE AHORA',
+  dolor_3:'VIVE DEPENDIENTE DE UN NEGOCIO O TRABAJO Y NO SE ACTUALIZA CON LO QUE TIENE DEMANDA AHORA: LA INTELIGENCIA ARTIFICIAL',
+  pf_mercado:'INTELIGENCIA ARTIFICIAL',
+  pf_cliente:'AGENCIAS DE MARKETING, EDITORES, COMMUNITY MANAGERS O TRABAJADORES OPERATIVOS EN EL EXTRANJERO',
+  pf_valor:'LA IMPLEMENTACIÓN DE LA IA EN UN NEGOCIO, HERRAMIENTAS QUE LE AHORREN TIEMPO (EDITAR, DISEÑOS, MENSAJES), CUÁLES SON LAS TENDENCIAS DE IA Y CÓMO HACER DE ESTO UN NEGOCIO RENTABLE.',
+  pf_facturacion:'800 DÓLARES',
+  pf_valores:'MENTALIDAD DE CRECIMIENTO, VISIÓN A LARGO PLAZO.',
+  pf_diferencia:'QUE NOSOTROS VAMOS A IMPLEMENTAR LA IA, QUE VAMOS A ENSEÑARLES CÓMO VENDERLA, Y QUE NO SOLO LES DAMOS UNA BASE PARA APRENDER IA, SINO PARA CREAR UNA OFERTA DE ALTA DEMANDA CON HERRAMIENTAS YA LISTAS PARA EJECUTAR.',
+  pf_objecion:'ES MUY CARO; ESTO ES NUEVO Y TAL VEZ NO ME FUNCIONE; CONFORT: SE SIENTE CÓMODO VENDIENDO LO QUE HACE AHORA; SIENTE QUE NO LE VAN A PAGAR TANTO POR CREAR EN CLAUDE; ES MUY DIFÍCIL Y NECESITO SABER…',
+  promesa_1:'Te enseño a convertir la inteligencia artificial en un negocio rentable, aunque hoy empieces desde cero.',
+  promesa_2:'Te enseño a crear tu agencia de IA desde cero o escalar la que ya tienes vendiendo soluciones de alta demanda.',
+  promesa_3:'Crea una agencia IA desde tu laptop y empieza a vender soluciones sin saber programar.',
+  promesa_4:'Aprende a crear una agencia IA que venda más y trabaje menos.',
+  promesa_5:'Aprende a ganar dinero resolviendo problemas con IA.\nCrea tu agencia AI o escala la que ya tienes.',
+  ofertas_n:'2',
+  o1_nombre:'CONECT.IA', o1_duracion:'3 MESES', o1_promesa:'CREA TU AGENCIA IA DESDE 0',
+  o1_pilares:'ENTREGABLES (8 ENTREGABLES)\nLLAMADAS GRUPALES\nUNA AUDITORÍA 1 A 1\nSKOOL\nCOMUNIDAD DE DISCORD',
+  o1_metodologia:'CONECT.AI', o1_slogan:'CREA UN NEGOCIO RENTABLE CON HERRAMIENTAS DE IA', o1_garantia:'NO HAY POR MISIO',
+  o1_entregables:'ENTREGABLES (8 ENTREGABLES)\nLLAMADAS GRUPALES', o1_estrategia:'DIAGNOSTICAMOS\nDescubrimos tus oportunidades y punto de partida.',
+  o2_nombre:'FOUNDER SCALE', o2_duracion:'4 MESES', o2_promesa:'AYUDARTE A POSICIONARTE COMO ESPECIALISTA IMPLEMENTANDO LA IA EN TU RUBRO',
+  o2_pilares:'LLAMADAS GRUPALES\nLLAMADAS 1 A 1 / 2 X MES (NEGOCIABLE 3)\nSKOOL',
+  o2_metodologia:'CONECT.AI', o2_slogan:'DIFERÉNCIATE AYUDANDO A NEGOCIOS CON HERRAMIENTAS IA QUE SOLUCIONEN PROBLEMAS.', o2_garantia:'RECUPERA TU INVERSIÓN',
+  o2_entregables:'', o2_estrategia:'DIAGNOSTICAMOS\nDescubrimos tus oportunidades y punto de partida.',
+};
+const FUND_AVATAR = [['av_categoria','Categoría'],['av_nicho','Nicho'],['av_genero','Género'],['av_edad','Edad'],['av_intereses','Intereses claves']];
+const FUND_PERFIL = [['pf_mercado','1. ¿En qué mercado quiero especializarme?'],['pf_cliente','2. ¿Qué tipo de negocios o personas dentro de ese mercado serían mi cliente ideal?'],
+  ['pf_valor','3. ¿Qué tipo de valor, servicio, experiencia o transformación buscan a través de mi contenido?'],['pf_facturacion','4. ¿Qué nivel de facturación mínimo debería tener ese cliente para que trabajar con él sea rentable?'],
+  ['pf_valores','5. ¿Con qué tipo de personalidad o valores quiero que se alineen mis clientes?'],['pf_diferencia','6. ¿Qué me diferencia de otros que trabajan con el mismo tipo de cliente?'],
+  ['pf_objecion','7. ¿Cuál es la principal objeción que tiene tu cliente para no contratar tus servicios?']];
+const FUND_OFERTA = [['nombre','(Nombre del paquete) / [Nombre del negocio]'],['duracion','Duración'],['promesa','Oferta / Promesa'],['pilares','Pilares de la oferta (¿cuáles son los entregables más importantes que hacen que tu cliente tenga resultados?)'],
+  ['metodologia','Metodología'],['slogan','Slogan'],['garantia','Garantía'],['entregables','Entregables (todos los tangibles: videos, fotos, sesiones, etc.)'],['estrategia','Estrategia']];
+const F = { loaded:false, loading:false, vals:{}, at:null, dirty:{}, timers:{}, saving:0, err:null };
+const fv = k => (k in F.vals) ? F.vals[k] : (FUND_DEF[k] ?? '');
+async function fundEnsure(force){
+  if(F.loading || (F.loaded && !force)) return; F.loading = true;
+  const { data, error } = await sb.from('team_fundacion').select('vals, updated_at').eq('id', 1).maybeSingle();
+  F.loading = false; F.loaded = true;
+  if(error) F.err = error.message; else { F.err = null; F.vals = { ...(data?.vals || {}), ...F.dirty }; F.at = data?.updated_at }
+  if(state.tab==='Agencia' && B.sub==='fundacion') render();
+}
+function fdSize(el){ el.style.height = "auto"; el.style.height = el.scrollHeight + "px" }
+function fdStatus(){
+  const s = document.getElementById('fdStatus'); if(!s) return;
+  s.textContent = F.saving || Object.keys(F.dirty).length ? 'Guardando…' : F.at ? 'Guardado · ' + new Date(F.at).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+}
+async function fdSave(k){
+  clearTimeout(F.timers[k]); if(!(k in F.dirty)) return;
+  const v = F.dirty[k]; delete F.dirty[k]; F.saving++; fdStatus();
+  const { data, error } = await sb.rpc('fundacion_set', { k, v });
+  F.saving--;
+  if(error){ if(!(k in F.dirty)) F.dirty[k] = v; toast('No se pudo guardar: ' + error.message) } else F.at = data;
+  fdStatus();
+}
+function fdSet(k, v){ F.vals[k] = v; F.dirty[k] = v; clearTimeout(F.timers[k]); F.timers[k] = setTimeout(()=>fdSave(k), 900); fdStatus() }
+document.addEventListener('input', e=>{ const t = e.target; if(!t.matches?.('textarea.fd')) return; fdSize(t); fdSet(t.dataset.k, t.value) });
+document.addEventListener('focusout', e=>{ const t = e.target; if(t.matches?.('textarea.fd')) fdSave(t.dataset.k) });
+window.addEventListener('beforeunload', e=>{ if(Object.keys(F.dirty).length){ Object.keys(F.dirty).forEach(fdSave); e.preventDefault(); e.returnValue = '' } });
+async function fdCount(k, delta, min){
+  const n = Math.max(min, (parseInt(fv(k)) || min) + delta); fdSet(k, String(n)); await fdSave(k); render();
+}
+const fdField = (k, ph) => `<textarea class="fd" data-k="${k}" rows="1" placeholder="${ph || 'Escribe aquí…'}">${esc(fv(k))}</textarea>`;
+const fdTable = rows => `<div class="ftab">${rows.map(([k,l])=>`<div class="fr"><div class="fl">${esc(l)}</div><div class="fc">${fdField(k)}</div></div>`).join('')}</div>`;
+function fdOferta(i){
+  const p = 'o'+i+'_', nPlans = parseInt(fv(p+'planes_n')) || 3;
+  return `<section class="card panel"><div class="panel-h"><h3 class="serif">Oferta ${i}${fv(p+'nombre')?` · <span style="color:var(--brand)">${esc(fv(p+'nombre'))}</span>`:''}</h3></div>
+    ${fdTable(FUND_OFERTA.map(([k,l])=>[p+k, l]))}
+    <h4 style="margin:18px 0 8px;font-size:15px">Planes de pago</h4>
+    <div class="ftab"><div class="fr3 fhead"><div>Tiempo y cantidad de pagos</div><div>Monto de cuota</div><div>Ticket</div></div>
+      ${Array.from({length:nPlans},(_,j)=>`<div class="fr3">${['tiempo','cuota','ticket'].map(c=>`<div class="fc">${fdField(`${p}plan${j+1}_${c}`, '—')}</div>`).join('')}</div>`).join('')}</div>
+    <div class="row" style="justify-content:flex-start;margin-top:10px"><button class="mini-btn" data-bz="fdAdd" data-k="${p}planes_n" data-min="1">＋ Agregar plan</button>${nPlans>1?`<button class="mini-btn" data-bz="fdDel" data-k="${p}planes_n" data-min="1">Quitar último plan</button>`:''}</div></section>`;
+}
+function bizFundacion(){
+  fundEnsure();
+  if(!F.loaded) return `<div class="loading">Cargando la fundación…</div>`;
+  if(F.err) return `<div class="card note">⚠️ <span class="down">${esc(F.err)}</span> <button class="mini-btn" data-bz="fdReload">Reintentar</button></div>`;
+  const nOf = parseInt(fv('ofertas_n')) || 2;
+  return `
+    <div class="panel-h" style="flex-wrap:wrap"><h3 class="serif" style="font-size:24px">Fundación de negocio</h3><span class="time" id="fdStatus"></span>
+      <button class="mini-btn" style="margin-left:auto" data-bz="fdReload" title="Traer lo último que editó el equipo">↻ Ver cambios del equipo</button></div>
+    <p class="time" style="font-size:14px;margin:-4px 0 16px">Creación de oferta aterrizada. Escribe en la columna derecha: se guarda solo y lo ve todo el equipo.</p>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">1. Datos base del avatar</h3></div>
+      <p class="time" style="margin:-4px 0 12px">Piensa en una persona o negocio real. Mientras más específicas sean tus respuestas, más fácil será crear contenido, propuestas y mensajes que conecten con el cliente correcto.</p>
+      ${fdTable(FUND_AVATAR)}
+      <h4 style="margin:18px 0 8px;font-size:15px">Principales dolores <span class="time">(máximo 3, los más relevantes)</span></h4>
+      ${fdTable([['dolor_1','Dolor 1'],['dolor_2','Dolor 2'],['dolor_3','Dolor 3']])}</section>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">2. Perfil del cliente ideal</h3></div>
+      <p class="time" style="margin:-4px 0 12px">Define con claridad a quién quieres atraer y a quién no. Esto enfoca todo el negocio.</p>
+      ${fdTable(FUND_PERFIL)}</section>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">3. Tus 5 promesas</h3></div>
+      <p class="time" style="margin:-4px 0 12px">Una versión por cada fórmula. No busques sonar perfecto: busca claridad, especificidad y conexión con el cliente correcto.</p>
+      ${fdTable([1,2,3,4,5].map(n=>['promesa_'+n, 'Promesa '+n]))}</section>
+    <div class="eyebrow" style="margin:26px 0 10px">4. Ofertas</div>
+    ${Array.from({length:nOf},(_,j)=>fdOferta(j+1)).join('')}
+    <div class="row" style="justify-content:flex-start"><button class="btn" data-bz="fdAdd" data-k="ofertas_n" data-min="1">＋ Agregar oferta</button>${nOf>1?`<button class="mini-btn" data-bz="fdDel" data-k="ofertas_n" data-min="1">Quitar la última oferta</button>`:''}</div>`;
+}
+
 // ───────── Formularios de Mi agencia ─────────
 const fOpt = (name, cur, pairs) => `<select class="c" name="${name}">${pairs.map(([v,l])=>`<option value="${esc(v)}" ${String(cur)===String(v)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const fIn = (label, name, val='', attrs='') => `<label>${label}</label><input class="c" name="${name}" value="${esc(val??'')}" ${attrs}>`;
@@ -1734,6 +1849,9 @@ document.addEventListener('click', async e=>{
   e.preventDefault(); e.stopPropagation();
   const id = +t.dataset.id, tb = t.dataset.t;
   switch(t.dataset.bz){
+    case 'fdAdd': return fdCount(t.dataset.k, 1, +t.dataset.min||1);
+    case 'fdDel': if(confirm('¿Quitar el último bloque? Lo escrito ahí queda guardado por si lo vuelves a agregar.')) return fdCount(t.dataset.k, -1, +t.dataset.min||1); return;
+    case 'fdReload': await Promise.all(Object.keys(F.dirty).map(fdSave)); F.loaded=false; return fundEnsure(true);
     case 'new': cal.modal = {kind:'html', html:bizForm(tb, null)}; return render();
     case 'edit': cal.modal = {kind:'html', html:bizForm(tb, B[TABLE_KEY[tb]].find(r=>r.id===id))}; return render();
     case 'goal': cal.modal = {kind:'html', html:bizForm('agency_settings')}; return render();
