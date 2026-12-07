@@ -121,21 +121,22 @@ const VARIANT = (qs.get('v') || 'bio').toLowerCase().replace(/[^a-z0-9_-]/g,'').
 const UTM = Object.fromEntries(['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].map(k=>[k, (qs.get(k)||'').slice(0,100)]).filter(([,v])=>v));
 const newId = () => (crypto.randomUUID && crypto.randomUUID()) || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)});
 let ID = newId();
-const S = { step:0, ans:{}, contact:{}, saved:false, view:'quiz', out:null };
+const S = { step:0, ans:{}, contact:{}, view:'contact', out:null };
 const path = () => PATHS[S.ans.meta || 'crear'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const label = (key, v) => Q[key]?.opts.find(o=>o.v===v)?.t || v;
 
 // ───────── Datos: guardar la respuesta (solo el equipo puede leerla) ─────────
-async function save(row){
-  if(S.saved) return true;
-  try{
-    const r = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/agenda_respuestas', { method:'POST',
-      headers:{ apikey:CONFIG.SUPABASE_KEY, Authorization:'Bearer '+CONFIG.SUPABASE_KEY, 'Content-Type':'application/json', Prefer:'return=minimal' },
-      body: JSON.stringify({ id:ID, variante:VARIANT, ruta:S.ans.meta||null, respuestas:S.ans, utm:UTM, ...row }) });
-    S.saved = r.ok; return r.ok;
-  }catch(_){ return false }
+// Cada paso se guarda en orden (cola), así una respuesta lenta nunca pisa a una más nueva
+let saving = Promise.resolve(true);
+function save(extra = {}){
+  const c = S.contact;
+  const body = JSON.stringify({ p_id:ID, p_variante:VARIANT, p_ruta:S.ans.meta||null, p_respuestas:S.ans, p_califica:extra.califica ?? null, p_motivo:extra.motivo ?? null,
+        p_nombre:c.nombre||null, p_email:c.email||null, p_whatsapp:c.whatsapp||null, p_ig:c.ig||null, p_utm:UTM });
+  return saving = saving.then(() => fetch(CONFIG.SUPABASE_URL + '/rest/v1/rpc/agenda_guardar', { method:'POST', keepalive:true,
+      headers:{ apikey:CONFIG.SUPABASE_KEY, Authorization:'Bearer '+CONFIG.SUPABASE_KEY, 'Content-Type':'application/json' }, body })
+    .then(r => r.ok, () => false));
 }
 function markBooked(){
   fetch(CONFIG.SUPABASE_URL + '/rest/v1/rpc/agenda_marcar_agendada', { method:'POST',
@@ -162,7 +163,7 @@ function cardHead(){
   return VARIANT === 'bio' ? '' : `<div class="card-h">${LOGO}<div><small>Agenda tu llamada</small><b>Llamada de diagnóstico · Conect.AI</b></div></div>`;
 }
 function stepsBar(){
-  const n = path().length + 1, cur = S.view === 'contact' ? n : S.step + 1;
+  const n = path().length + 1, cur = S.view === 'contact' ? 1 : S.step + 2;
   return `<div class="steps">${Array.from({length:n},(_,i)=>`<i class="${i<cur?'on':''}"></i>`).join('')}</div>`;
 }
 function render(){
@@ -174,11 +175,11 @@ function render(){
     card.innerHTML = `${cardHead()}${stepsBar()}<div class="count">Pregunta ${S.step+1} de ${path().length}</div>
       <div class="q">${esc(q.q)}</div>
       ${q.opts.map((o,i)=>`<button class="opt" data-v="${esc(o.v)}"><span class="k">${String.fromCharCode(65+i)}</span><span class="t">${esc(o.t)}${o.s?`<small>${esc(o.s)}</small>`:''}</span><span class="ar">→</span></button>`).join('')}
-      ${S.step>0?`<button class="back" data-back>← Pregunta anterior</button>`:''}`;
+      <button class="back" data-back>← ${S.step>0?'Pregunta anterior':'Cambiar mis datos'}</button>`;
   } else if(S.view === 'contact'){
     const c = S.contact;
-    card.innerHTML = `${cardHead()}${stepsBar()}<div class="count">Último paso</div>
-      <div class="q">¡Encajas con lo que hacemos! ¿Dónde te contactamos?</div>
+    card.innerHTML = `${cardHead()}${stepsBar()}<div class="count">Paso 1 · Tus datos</div>
+      <div class="q">Empecemos: ¿dónde te contactamos?</div>
       <form id="cf" novalidate>
         <label for="n">Nombre y apellido</label><input id="n" name="n" autocomplete="name" required maxlength="120" value="${esc(c.nombre)}">
         <label for="e">Correo</label><input id="e" name="e" type="email" autocomplete="email" required maxlength="200" value="${esc(c.email)}">
@@ -186,10 +187,10 @@ function render(){
         <div class="hint">Con código de país.</div>
         <label for="i">Tu usuario de Instagram</label><input id="i" name="i" required maxlength="60" placeholder="@tuusuario" value="${esc(c.ig)}">
         <div class="err" id="err" hidden></div>
-        <button class="btn" id="go">Ver horarios disponibles →</button>
+        <button class="btn" id="go">Continuar →</button>
       </form>
-      <button class="back" data-back>← Pregunta anterior</button>`;
-    setTimeout(()=>$('#n')?.focus(), 30);
+      <div class="hint" style="margin-top:12px">🔒 Solo el equipo de Conect.AI ve tus datos.</div>`;
+    if(VARIANT !== 'bio') setTimeout(()=>$('#n')?.focus(), 30);
   } else if(S.view === 'cal'){
     card.innerHTML = `${cardHead()}<div class="count">Elige tu horario</div><div class="q">Agenda tu llamada</div><div class="cal" id="cal"></div>`;
     loadCalendly();
@@ -211,13 +212,13 @@ function pick(v){
   if(key === 'meta' && S.ans.meta !== v){ S.ans = {} }
   S.ans[key] = v;
   if(opt.out){ S.out = opt.out; S.view = 'out'; save({ califica:false, motivo:`${Q[key].q} → ${opt.t}`.slice(0,200) }); return render() }
-  if(S.step < path().length - 1) S.step++; else S.view = 'contact';
-  render();
+  if(S.step < path().length - 1){ S.step++; save(); return render() }
+  // Última respuesta: calificó → a elegir horario
+  save({ califica:true }); S.view = 'cal'; render(); scrollTo({top:0, behavior:'smooth'});
 }
 function back(){
-  if(S.view === 'quiz' && S.step > 0) S.step--;
-  else if(S.view === 'contact' || S.view === 'out') S.view = 'quiz';
-  if(S.saved){ S.saved = false; ID = newId() }
+  if(S.view === 'quiz'){ if(S.step > 0) S.step--; else S.view = 'contact' }
+  else if(S.view === 'out') S.view = 'quiz';
   render();
 }
 const igNorm = s => String(s||'').trim().replace(/^@/,'').replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/[/?#].*$/,'').toLowerCase();
@@ -229,9 +230,10 @@ async function submitContact(e){
     : c.whatsapp.replace(/\D/g,'').length < 8 ? 'Revisa tu WhatsApp (con código de país).' : !/^[a-z0-9._]{1,30}$/.test(c.ig) ? 'Revisa tu usuario de Instagram.' : '';
   if(bad){ const er=$('#err'); er.textContent=bad; er.hidden=false; return }
   $('#go').disabled = true;
-  await save({ califica:true, nombre:c.nombre, email:c.email, whatsapp:c.whatsapp, ig_username:c.ig });
-  pixel('Lead');
-  S.view = 'cal'; render();
+  const first = !S.leadSent;
+  await save();                     // queda guardado aunque no termine las preguntas
+  if(first){ S.leadSent = true; pixel('Lead') }
+  S.view = 'quiz'; render();
 }
 function summary(){
   return path().slice(0).map(k=>`${Q[k].q} ${label(k, S.ans[k])}`).concat([`WhatsApp: ${S.contact.whatsapp}`]).join(' | ').slice(0, 9000);
