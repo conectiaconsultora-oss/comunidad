@@ -308,6 +308,8 @@ a.cta{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .agchip i{display:block;font-style:normal;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
 .agbar{height:6px;border-radius:99px;background:var(--chip);overflow:hidden;margin:4px 0 2px}
 .agbar i{display:block;height:100%;background:var(--brand);border-radius:99px}.agbar i.warn{background:#ffb020}.agbar i.bad{background:var(--accent)}.agbar i.ok{background:#2f9e5b}
+.setterbox.off{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.btn.danger{background:var(--accent)}
 .chipsel{display:inline-flex;background:var(--chip);border-radius:999px;padding:3px;gap:2px}
 .chipsel button{padding:5px 12px;border-radius:999px;font-size:13px;color:var(--muted)}
 .chipsel button.on{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px #0000001a}
@@ -1291,6 +1293,36 @@ function agProgress(r){
     : done===0 ? 'Solo dejó sus datos' : 'Se quedó en ' + (AG_Q[path[done]]||'el final');
   return { done, total:path.length, where };
 }
+const SET = { loaded:false, loading:false, activo:null, at:null, n:0, busy:false, err:null };
+async function setEnsure(force){
+  if(SET.loading || (SET.loaded && !force)) return; SET.loading = true;
+  const [c, l] = await Promise.all([ sb.from('setter_config').select('activo, updated_at').maybeSingle(),
+    sb.from('setter_leads').select('conversation_id', { count:'exact', head:true }).in('status', ['activo','agendado']) ]);
+  SET.loading = false; SET.loaded = true; SET.err = c.error?.message || null;
+  SET.activo = c.data ? c.data.activo : null; SET.at = c.data?.updated_at || null; SET.n = l.count || 0;
+  if(state.tab==='Agencia' && B.sub==='crm') render();
+}
+async function setToggle(){
+  const on = !SET.activo;
+  if(!confirm(on ? '¿Encender el agente de IA de Instagram?\n\nVuelve a responder DMs y a hacer seguimientos. Las conversaciones que entraron mientras estaba apagado se retoman, salvo las que alguien del equipo respondió a mano.'
+                 : '¿Apagar el agente de IA de Instagram?\n\nDeja de responder DMs y se detienen los seguimientos y recordatorios automáticos. Los mensajes nuevos quedan para que el equipo los responda a mano.')) return;
+  SET.busy = true; render();
+  const { data, error } = await sb.rpc('setter_set_activo', { p_activo:on });
+  SET.busy = false;
+  if(error){ toast('No se pudo cambiar: ' + error.message); return render() }
+  toast(on ? '🟢 Agente encendido' + (data?.reactivadas ? ` · ${data.reactivadas} conversaciones retomadas` : '') : '⏸️ Agente apagado');
+  return setEnsure(true);
+}
+function setterHTML(){
+  setEnsure();
+  if(SET.err) return `<section class="card panel"><div class="panel-h"><h3 class="serif">🤖 Agente IA de Instagram</h3></div><p class="down">${esc(SET.err)}</p></section>`;
+  if(!SET.loaded || SET.activo===null) return `<section class="card panel"><div class="panel-h"><h3 class="serif">🤖 Agente IA de Instagram</h3><span class="time">Cargando…</span></div></section>`;
+  const on = SET.activo, when = SET.at ? new Date(SET.at).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+  return `<section class="card panel setterbox ${on?'on':'off'}"><div class="panel-h" style="flex-wrap:wrap;gap:10px;margin:0">
+      <h3 class="serif">🤖 Agente IA de Instagram</h3><span class="badge2 ${on?'ok':'bad'}">${on?'🟢 Encendido':'⏸️ Apagado'}</span>
+      <span class="time">${on ? `responde los DMs de @saleth.conect.ia · ${SET.n} conversaciones en curso` : `desde el ${esc(when)} · los DMs nuevos los responde el equipo`}</span>
+      <button class="btn ${on?'danger':''}" style="margin-left:auto" data-bz="setToggle" ${SET.busy?'disabled':''}>${SET.busy ? 'Guardando…' : on ? '⏸️ Apagar agente' : '▶️ Encender agente'}</button></div></section>`;
+}
 function agendaHTML(){
   agEnsure();
   const from = new Date(Date.now() - B.range*864e5), R = AG.rows.filter(r=>new Date(r.created_at)>=from);
@@ -1341,6 +1373,7 @@ function bizCRM(){
   return `
     <div class="panel-h"><h3 class="serif" style="font-size:24px">Tu CRM</h3><button class="btn" data-bz="new" data-t="leads">＋ Nuevo lead</button></div>
     ${leadFunnelHTML()}
+    ${me.is_team ? setterHTML() : ''}
     ${me.is_team ? agendaHTML() : ''}
     <div class="kpis">
       ${kpi('Pipeline abierto', money(sum(live,l=>l.value)), 'en discovery y venta')}
@@ -2008,6 +2041,7 @@ document.addEventListener('click', async e=>{
     case 'fdDel': if(confirm('¿Quitar el último bloque? Lo escrito ahí se conserva por si lo vuelves a agregar.')) return fdCount(t.dataset.k, -1, +t.dataset.min||1); return;
     case 'fdReload': return fundEnsure(true);
     case 'agReload': return agEnsure(true);
+    case 'setToggle': return setToggle();
     case 'agFilter': AG.f = t.dataset.v; AG.all = false; return render();
     case 'agAll': AG.all = true; return render();
     case 'agCopy': try{ await navigator.clipboard.writeText(t.dataset.v); toast('Link copiado') }catch(_){ prompt('Copia el link:', t.dataset.v) } return;
