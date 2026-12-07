@@ -307,6 +307,12 @@ a.cta{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .task input{width:18px;height:18px;accent-color:var(--brand)}
 .task.done span{text-decoration:line-through;color:var(--muted)}
 .inline-form{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.rrec{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--border)}
+.rrec:first-of-type{border-top:0}
+.rthumb{flex:none;width:58px;height:78px;border-radius:10px;background:var(--chip) center/cover no-repeat;display:grid;place-items:center;color:var(--muted);text-decoration:none}
+.rbody{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:14px}
+.rbody b{font-weight:600;overflow-wrap:anywhere}
+.rbody small{font-size:12.5px}
 .ftab{border:1px solid var(--border);border-radius:16px;overflow:hidden}
 .fr{display:grid;grid-template-columns:minmax(150px,34%) 1fr;border-top:1px solid var(--border)}
 .fr:first-child,.fr3:first-child{border-top:0}
@@ -1558,13 +1564,62 @@ function zernioCardHTML(){
     <span style="display:flex;gap:8px"><button class="mini-btn" data-bz="zRefresh">↻ Actualizar</button><button class="mini-btn" data-bz="zDisconnect">Desconectar</button></span></div>`;
 }
 
+// ───────── Recomendación de reels para anuncios: Follow me ads vs. anuncios a mensajes ─────────
+const igCode = u => (String(u||'').match(/instagram\.com\/(?:reels?|p|tv)\/([^/?#]+)/i)||[])[1] || null;
+const MSG_CTA = /coment|escr[ií]b|\bdm\b|mensaje|privado|interno|palabra|te (lo )?(env|mand)|agend|llamada|link/i;
+function reelRecs(pub){
+  const v = pub.filter(p=>p.video && (p.reach||p.views) > 0);
+  if(v.length < 3) return { v, follow:[], msg:[] };
+  const med = a => { const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2 };
+  const base = p => p.reach || p.views;
+  const k = { views:p=>p.views, share:p=>p.shares/base(p), save:p=>p.saves/base(p), com:p=>p.comments/base(p), like:p=>p.likes/base(p) };
+  const M = Object.fromEntries(Object.entries(k).map(([n,f])=>[n, med(v.map(f))]));
+  const rel = (p,n) => { const x = k[n](p), m = M[n]; return Math.min(5, m>0 ? x/m : (x>0 ? 2 : 1)) };
+  const adCodes = new Set(((B.ads?.data?.ads)||[]).map(a=>igCode(a.link)).filter(Boolean));
+  const x = v.map(p=>{
+    const r = { views:rel(p,'views'), share:rel(p,'share'), save:rel(p,'save'), com:rel(p,'com'), like:rel(p,'like') }, cta = MSG_CTA.test(p.title||'');
+    const fS = .35*r.views + .35*r.share + .3*r.save, mS = .6*r.com + .2*r.like + .2*r.save + (cta ? .4 : 0);
+    const f = n => (Math.round(n*10)/10).toString().replace('.', ',');
+    const why = (pairs) => pairs.filter(([n])=>r[n]>=1.2).sort((a,b)=>r[b[0]]-r[a[0]]).slice(0,2).map(([n,t])=>`${t} ${f(r[n])}× tu promedio`);
+    return { ...p, fS, mS, cta, inAds: adCodes.has(igCode(p.url)),
+      fWhy: why([['views','Vistas'],['share','Se comparte'],['save','Se guarda']]),
+      mWhy: [...why([['com','Comentarios'],['like','Me gusta'],['save','Guardados']]), ...(cta?['Ya invita a comentar o escribir']:[])] };
+  });
+  const follow = x.filter(p=>p.fS>=1.1 && p.fS>=p.mS).sort((a,b)=>b.fS-a.fS).slice(0,4);
+  const msg = x.filter(p=>p.mS>=1.1 && p.mS>p.fS).sort((a,b)=>b.mS-a.mS).slice(0,4);
+  return { v, follow, msg };
+}
+function reelRecCard(p, kind){
+  const why = (kind==='f' ? p.fWhy : p.mWhy);
+  return `<div class="rrec">${p.thumb?`<a class="rthumb" href="${esc(p.url||'#')}" target="_blank" rel="noopener" style="background-image:url('${esc(p.thumb)}')"></a>`:`<a class="rthumb none" href="${esc(p.url||'#')}" target="_blank" rel="noopener">▶</a>`}
+    <div class="rbody"><b>${esc((p.title||'(sin texto)').slice(0,90))}</b>
+      <small class="time">${num(p.views)} vistas · ${num(p.comments)} coment. · ${num(p.shares)} compart. · ${num(p.saves)} guard.${p.inAds?' · <span class="badge2">Ya está en anuncios</span>':''}</small>
+      <small>${why.length ? '✅ '+why.map(esc).join(' · ') : '✅ Por encima de tu promedio'}</small></div></div>`;
+}
+function reelRecsHTML(pub){
+  const { v, follow, msg } = reelRecs(pub);
+  const head = `<div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">¿Qué reels pautar?</h3><span class="time">según cómo rindieron orgánicamente · ${B.range} días</span></div>`;
+  if(v.length < 3) return `<section class="card panel">${head}<p class="time">Necesito al menos 3 reels con métricas en este período para comparar. Prueba con 90 días.</p></section>`;
+  const col = (t, sub, list, kind, how) => `<div><h4 style="font-size:16px;margin-bottom:2px">${t}</h4><p class="time" style="margin-bottom:10px">${sub}</p>
+    ${list.length ? list.map(p=>reelRecCard(p, kind)).join('') : '<p class="time">Ningún reel destaca claramente para esto en este período.</p>'}
+    <p class="time" style="margin-top:8px;font-size:12.5px">${how}</p></div>`;
+  return `<section class="card panel">${head}
+    <div class="two" style="margin-top:4px">
+      ${col('🚀 Para Follow me ads', 'Reels que atraen a gente nueva: muchas vistas, se comparten y se guardan.', follow, 'f',
+        'Úsalos en una campaña de <b>Interacción → visitas al perfil / seguidores</b>, con audiencia amplia que todavía no te sigue.')}
+      ${col('💬 Para anuncios a mensajes', 'Reels que abren conversación: muchos comentarios o un llamado a escribir.', msg, 'm',
+        'Úsalos en una campaña de <b>Interacción → Mensajes (Instagram Direct)</b>, con una pregunta frecuente que lleve a la llamada.')}
+    </div>
+    <p class="time" style="margin-top:12px">Compara cada reel con el promedio de tus ${v.length} reels del período. Es un punto de partida: prueba con poco presupuesto y escala el que dé seguidores o conversaciones más baratas en <b>Anuncios</b>.</p></section>`;
+}
+
 function bizContenido(){
   zEnsure();
   const r = B.range, now = new Date(), from = new Date(now.getTime()-r*864e5), prev = new Date(from.getTime()-r*864e5);
   const zd = B.z.connected && B.z.data && B.z.range===r ? B.z.data : null;
   const inR = (c,a,b) => c.status==='publicado' && c.publish_at && new Date(c.publish_at)>=a && new Date(c.publish_at)<b;
   // Con Zernio, las métricas vienen de tus redes; sin Zernio, de lo que cargas en cada publicación
-  const src = zd ? zd.posts.map(p=>({video:p.video, title:p.content||'(sin texto)', platform:p.platform, when:p.publishedAt, views:p.views, reach:p.reach, interactions:p.interactions, url:p.url}))
+  const src = zd ? zd.posts.map(p=>({video:p.video, title:p.content||'(sin texto)', platform:p.platform, when:p.publishedAt, views:p.views, reach:p.reach, interactions:p.interactions, url:p.url, likes:p.likes||0, comments:p.comments||0, shares:p.shares||0, saves:p.saves||0, thumb:p.thumb||null}))
                  : B.cont.filter(c=>c.status==='publicado' && c.publish_at).map(c=>({title:c.title, platform:c.platform, funnel:c.funnel, when:c.publish_at, views:c.views, reach:c.reach, interactions:c.interactions}));
   const inW = (p,a,b) => p.when && new Date(p.when)>=a && new Date(p.when)<b;
   const pub = src.filter(p=>inW(p,from,now)), pubP = src.filter(p=>inW(p,prev,from));
@@ -1591,6 +1646,7 @@ function bizContenido(){
         ${v.length? `<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 6px">${kpi('Videos', v.length)}${kpi('Vistas', num(vv))}${kpi('Promedio por video', num(vv/v.length))}${kpi('Engagement', vv?pct(sum(v,p=>p.interactions), vv):'—')}</div>
           ${best?`<p class="time" style="font-size:14px">🏆 El mejor: ${best.url?`<a href="${esc(best.url)}" target="_blank" rel="noopener" style="color:var(--brand)">${esc(best.title.slice(0,90))}</a>`:esc(best.title.slice(0,90))} · ${num(best.views)} vistas</p>`:''}`
         : '<p class="time">No hay videos publicados en este período.</p>'}</section>` })() : ''}
+    ${zd ? reelRecsHTML(pub) : ''}
     <section class="card panel"><div class="panel-h"><h3 class="serif">Alcance y vistas</h3><span class="time">por día de publicación</span></div>
       ${barChart(days.map(d=>`${d.getDate()}/${d.getMonth()+1}`), [{name:'Vistas', color:'var(--brand)', values:days.map(d=>sum(pub.filter(p=>ymd(new Date(p.when))===ymd(d)),p=>p.views))},{name:'Alcance', color:'#a48ee3', values:days.map(d=>sum(pub.filter(p=>ymd(new Date(p.when))===ymd(d)),p=>p.reach))}])}</section>
     <div class="two">
