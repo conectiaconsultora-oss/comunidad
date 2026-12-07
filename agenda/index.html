@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda tu llamada · Conect.AI</title>
+<meta name="description" content="Crea tu agencia de IA desde cero o escala la que ya tienes. Responde unas preguntas y agenda tu llamada con Conect.AI.">
+<link rel="icon" type="image/png" href="../marca/icono-180.png">
+<link rel="apple-touch-icon" href="../marca/icono-180.png">
+<meta name="theme-color" content="#050f38">
+<meta property="og:title" content="Agenda tu llamada · Conect.AI">
+<meta property="og:description" content="Crea tu agencia de IA desde cero o escala la que ya tienes vendiendo soluciones de alta demanda.">
+<meta property="og:image" content="https://conectiaconsultora-oss.github.io/comunidad/marca/logo-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Montserrat:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050f38;--surface:#0b1c4b;--fg:#eef3ff;--muted:#9fb0d6;--faint:#6f82ad;--border:#ffffff1a;--logo-text:#ffffff;
+  --brand:#2f86ff;--brand-strong:#5aa2ff;--brand-soft:#13306e;--chip:#ffffff0d;--shadow:0 1px 2px #0006,0 24px 60px -30px #000c,0 0 0 1px #2f86ff14}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(1200px 700px at 50% -10%,#0b2a7a 0%,#081c58 45%,var(--bg) 100%) fixed;color:var(--fg);font:16px/1.55 Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.wrap{max-width:640px;margin:0 auto;padding:28px 18px 60px;display:flex;flex-direction:column;align-items:center}
+.logo-svg{height:46px;width:auto;display:block}
+.eyebrow{font:500 11px JetBrains Mono,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:7px 16px;margin:22px 0 18px;text-align:center}
+h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(30px,6.4vw,46px);line-height:1.12;letter-spacing:-.02em;text-align:center}
+h1 em{font-style:normal;background:linear-gradient(90deg,#1f6bff,#27b4ff 60%,#7fe6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);text-align:center;margin:14px auto 26px;max-width:460px;font-size:15px}
+.card{width:100%;background:linear-gradient(180deg,#0e2259,var(--surface));border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow);padding:22px 22px 24px}
+.card-h{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.card-h .logo-svg{height:30px}
+.card-h small{display:block;font-size:12px;color:var(--muted)}
+.card-h b{font-size:15px}
+.steps{display:flex;gap:6px;margin-bottom:14px}
+.steps i{flex:1;height:4px;border-radius:9px;background:var(--chip);transition:background .25s}
+.steps i.on{background:linear-gradient(90deg,#1f6bff,#27b4ff)}
+.count{font-size:12.5px;color:var(--muted);font-weight:500}
+.q{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:4px 0 16px;line-height:1.3}
+.opt{width:100%;display:flex;align-items:center;gap:14px;text-align:left;border:1px solid var(--border);border-radius:14px;padding:13px 14px;margin-bottom:10px;background:var(--chip);transition:border-color .15s,background .15s,transform .1s}
+.opt:hover,.opt:focus-visible{border-color:var(--brand);background:var(--brand-soft);outline:none}
+.opt:active{transform:scale(.99)}
+.opt .k{flex:none;width:26px;height:26px;border-radius:7px;border:1px solid var(--border);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--muted)}
+.opt .t{flex:1;font-weight:600;font-size:15px}
+.opt .t small{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:1px}
+.opt .ar{color:var(--faint)}
+.back{margin-top:6px;font-size:13.5px;color:var(--muted)}
+.back:hover{color:var(--fg)}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+input{width:100%;font:inherit;color:var(--fg);background:var(--chip);border:1px solid var(--border);border-radius:12px;padding:12px 14px;outline:none}
+input:focus{border-color:var(--brand);background:#0f2560}
+input::placeholder{color:var(--faint)}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.btn{width:100%;margin-top:18px;background:linear-gradient(90deg,#1f6bff,#2a9bff);color:#fff;border-radius:999px;padding:14px 20px;font-weight:700;font-size:15.5px;box-shadow:0 10px 24px -12px var(--brand)}
+.btn:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.5;cursor:wait}
+.err{color:#ff8a70;font-size:13px;margin-top:10px}
+.cal{min-width:280px;height:700px;margin:0 -10px}
+.center{text-align:center}
+.center .big{font-size:44px;margin-bottom:6px}
+.center p{color:var(--muted);margin:8px 0}
+.link{display:inline-block;margin-top:14px;color:var(--brand);font-weight:600;text-decoration:none}
+.foot{margin-top:18px;font-size:12px;color:var(--faint);text-align:center}
+.wide{max-width:980px}
+@media (max-width:520px){ .card{padding:18px 16px 20px;border-radius:20px} .q{font-size:20px} }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div id="hero"></div>
+  <div class="card" id="card"></div>
+  <div class="foot">Conect.AI · Tus datos solo los usa nuestro equipo para preparar la llamada.</div>
+</div>
+<script>
+// ───────── Ajustes del embudo ─────────
+const CONFIG = {
+  CALENDLY_URL: 'https://calendly.com/conect-ia-consultora/30min',
+  INSTAGRAM: 'https://www.instagram.com/saleth.conect.ia/',
+  META_PIXEL_ID: '',            // pega aquí el ID del píxel de Meta para medir Lead y Schedule
+  SUPABASE_URL: 'https://urhfmohzigccaaenlcxw.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_heQno9NDnmJeFocnN1_2IQ_v6KK2tUD',
+};
+const LOGO = `<svg class="logo-svg" viewBox="60 250 900 350" role="img" aria-label="Conect.AI"><defs><linearGradient id="lgAi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f6bff"/><stop offset="1" stop-color="#27b4ff"/></linearGradient><linearGradient id="lgArc" gradientUnits="userSpaceOnUse" x1="250" y1="0" x2="785" y2="0"><stop offset="0" stop-color="#1f5cff" stop-opacity="0"/><stop offset=".28" stop-color="#2468ff"/><stop offset=".7" stop-color="#2f9bff"/><stop offset="1" stop-color="#7fe6ff"/></linearGradient></defs><path d="M250 414 Q515 156 785 432" fill="none" stroke="url(#lgArc)" stroke-width="12" stroke-linecap="round"/><text x="507" y="571" text-anchor="middle" font-family="Montserrat,Arial,sans-serif" font-weight="700" font-size="181" letter-spacing="-3"><tspan fill="var(--logo-text)">Conect</tspan><tspan fill="url(#lgAi)">.AI</tspan></text></svg>`;
+
+// ───────── Preguntas (una por pantalla, con ramas según la primera respuesta) ─────────
+const Q = {
+  meta: { q:'¿Qué quieres lograr?', opts:[
+    { v:'crear', t:'Estoy iniciando: quiero crear mi agencia de IA', s:'Desde cero, o ya la tengo pero sin clientes' },
+    { v:'escalar', t:'Ya tengo mi agencia y quiero escalarla', s:'Ya tengo clientes' } ] },
+  perfil: { q:'¿A qué te dedicas hoy?', opts:[
+    { v:'editor', t:'Editor de video' }, { v:'cm', t:'Community manager o diseñador' },
+    { v:'marketing', t:'Trabajo en marketing o en una agencia' }, { v:'otro', t:'Otro trabajo o negocio' } ] },
+  nivel: { q:'¿Cuánto sabes hoy de IA?', opts:[
+    { v:'basico', t:'La uso un poco', s:'ChatGPT, Claude… pero no armo nada' },
+    { v:'intermedio', t:'Hago automatizaciones o contenido con IA', s:'Todavía no lo vendo' },
+    { v:'vendio', t:'Ya vendí algo con IA', s:'Pero sin un sistema ni una oferta clara' } ] },
+  clientes: { q:'¿Cuántos clientes activos tienes hoy?', opts:[
+    { v:'1-2', t:'1 o 2' }, { v:'3-5', t:'3 a 5' }, { v:'6-10', t:'6 a 10' }, { v:'10+', t:'Más de 10' } ] },
+  facturacion: { q:'¿Cuánto factura tu agencia al mes?', opts:[
+    { v:'<500', t:'Menos de USD 500' }, { v:'500-1000', t:'USD 500 a 1.000' }, { v:'1000-3000', t:'USD 1.000 a 3.000' },
+    { v:'3000-5000', t:'USD 3.000 a 5.000' }, { v:'5000+', t:'Más de USD 5.000' } ] },
+  freno: { q:'¿Qué te está frenando hoy para crecer?', opts:[
+    { v:'carga', t:'Trabajo de más y no cobro lo suficiente' },
+    { v:'diferencial', t:'Ofrezco lo mismo que todos, sin diferencial' },
+    { v:'clientes', t:'Me cuesta conseguir clientes nuevos' },
+    { v:'ia', t:'No sé cómo sumar IA a lo que vendo' } ] },
+  cuando: { q:'¿Qué tan urgente es para ti empezar?', opts:[
+    { v:'semana', t:'Mucho: quiero empezar esta misma semana' }, { v:'semanas', t:'En las próximas 2 a 4 semanas' },
+    { v:'meses', t:'En 1 a 3 meses' }, { v:'explorando', t:'Por ahora solo estoy explorando', out:'Todavía estás explorando' } ] },
+  decision: { q:'¿Con quién vas a estar en la llamada?', opts:[
+    { v:'yo', t:'Solo yo: tomo las decisiones', s:'Y voy a llegar puntual' },
+    { v:'socio', t:'Con mi socio o socia', s:'Decidimos juntos y vamos a estar los dos' },
+    { v:'otro', t:'Con la persona que decide', s:'Decide otra persona y la voy a sumar' } ] },
+  inversion: { q:'Si vemos que encajamos, ¿cuánto podrías invertir en tu agencia?', opts:[
+    { v:'<300', t:'Menos de USD 300', out:'El programa hoy está por encima de ese presupuesto' },
+    { v:'300-800', t:'USD 300 a 800' }, { v:'800-1500', t:'USD 800 a 1.500' }, { v:'1500+', t:'Más de USD 1.500' } ] },
+};
+const PATHS = { crear:['meta','perfil','nivel','cuando','decision','inversion'], escalar:['meta','clientes','facturacion','cuando','decision','inversion'] };
+
+// ───────── Estado ─────────
+const qs = new URLSearchParams(location.search);
+const VARIANT = (qs.get('v') || 'bio').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,30) || 'bio';
+const UTM = Object.fromEntries(['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].map(k=>[k, (qs.get(k)||'').slice(0,100)]).filter(([,v])=>v));
+const newId = () => (crypto.randomUUID && crypto.randomUUID()) || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)});
+let ID = newId();
+const S = { step:0, ans:{}, contact:{}, saved:false, view:'quiz', out:null };
+const path = () => PATHS[S.ans.meta || 'crear'];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const label = (key, v) => Q[key]?.opts.find(o=>o.v===v)?.t || v;
+
+// ───────── Datos: guardar la respuesta (solo el equipo puede leerla) ─────────
+async function save(row){
+  if(S.saved) return true;
+  try{
+    const r = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/agenda_respuestas', { method:'POST',
+      headers:{ apikey:CONFIG.SUPABASE_KEY, Authorization:'Bearer '+CONFIG.SUPABASE_KEY, 'Content-Type':'application/json', Prefer:'return=minimal' },
+      body: JSON.stringify({ id:ID, variante:VARIANT, ruta:S.ans.meta||null, respuestas:S.ans, utm:UTM, ...row }) });
+    S.saved = r.ok; return r.ok;
+  }catch(_){ return false }
+}
+function markBooked(){
+  fetch(CONFIG.SUPABASE_URL + '/rest/v1/rpc/agenda_marcar_agendada', { method:'POST',
+    headers:{ apikey:CONFIG.SUPABASE_KEY, Authorization:'Bearer '+CONFIG.SUPABASE_KEY, 'Content-Type':'application/json' },
+    body: JSON.stringify({ p_id: ID }) }).catch(()=>{});
+}
+
+// ───────── Píxel de Meta (opcional) ─────────
+function pixel(ev){ if(window.fbq) fbq('track', ev) }
+if(CONFIG.META_PIXEL_ID){
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', CONFIG.META_PIXEL_ID); fbq('track','PageView');
+}
+
+// ───────── Vistas ─────────
+function hero(){
+  if(VARIANT === 'bio') return `${LOGO}
+    <div class="eyebrow">Para quienes quieren crear su agencia de IA o escalar la que ya tienen</div>
+    <h1>Crea tu agencia de IA desde cero o escala la que ya tienes <em>vendiendo soluciones de alta demanda</em></h1>
+    <p class="sub">Responde unas preguntas rápidas y agenda una llamada para ver si encajas en el programa.</p>`;
+  return '';
+}
+function cardHead(){
+  return VARIANT === 'bio' ? '' : `<div class="card-h">${LOGO}<div><small>Agenda tu llamada</small><b>Llamada de diagnóstico · Conect.AI</b></div></div>`;
+}
+function stepsBar(){
+  const n = path().length + 1, cur = S.view === 'contact' ? n : S.step + 1;
+  return `<div class="steps">${Array.from({length:n},(_,i)=>`<i class="${i<cur?'on':''}"></i>`).join('')}</div>`;
+}
+function render(){
+  $('#hero').innerHTML = hero();
+  $('#wrap').classList.toggle('wide', S.view === 'cal');
+  const card = $('#card');
+  if(S.view === 'quiz'){
+    const key = path()[S.step], q = Q[key];
+    card.innerHTML = `${cardHead()}${stepsBar()}<div class="count">Pregunta ${S.step+1} de ${path().length}</div>
+      <div class="q">${esc(q.q)}</div>
+      ${q.opts.map((o,i)=>`<button class="opt" data-v="${esc(o.v)}"><span class="k">${String.fromCharCode(65+i)}</span><span class="t">${esc(o.t)}${o.s?`<small>${esc(o.s)}</small>`:''}</span><span class="ar">→</span></button>`).join('')}
+      ${S.step>0?`<button class="back" data-back>← Pregunta anterior</button>`:''}`;
+  } else if(S.view === 'contact'){
+    const c = S.contact;
+    card.innerHTML = `${cardHead()}${stepsBar()}<div class="count">Último paso</div>
+      <div class="q">¡Encajas con lo que hacemos! ¿Dónde te contactamos?</div>
+      <form id="cf" novalidate>
+        <label for="n">Nombre y apellido</label><input id="n" name="n" autocomplete="name" required maxlength="120" value="${esc(c.nombre)}">
+        <label for="e">Correo</label><input id="e" name="e" type="email" autocomplete="email" required maxlength="200" value="${esc(c.email)}">
+        <label for="w">WhatsApp</label><input id="w" name="w" type="tel" autocomplete="tel" required maxlength="40" placeholder="+51 999 999 999" value="${esc(c.whatsapp)}">
+        <div class="hint">Con código de país.</div>
+        <label for="i">Tu usuario de Instagram</label><input id="i" name="i" required maxlength="60" placeholder="@tuusuario" value="${esc(c.ig)}">
+        <div class="err" id="err" hidden></div>
+        <button class="btn" id="go">Ver horarios disponibles →</button>
+      </form>
+      <button class="back" data-back>← Pregunta anterior</button>`;
+    setTimeout(()=>$('#n')?.focus(), 30);
+  } else if(S.view === 'cal'){
+    card.innerHTML = `${cardHead()}<div class="count">Elige tu horario</div><div class="q">Agenda tu llamada</div><div class="cal" id="cal"></div>`;
+    loadCalendly();
+  } else if(S.view === 'out'){
+    card.innerHTML = `<div class="center"><div class="big">🙌</div><div class="q">Gracias por tu sinceridad</div>
+      <p>${esc(S.out)}, así que por ahora una llamada no es el mejor siguiente paso.</p>
+      <p>Mientras tanto, en Instagram compartimos gratis cómo crear y vender soluciones con IA.</p>
+      <a class="link" href="${CONFIG.INSTAGRAM}" target="_blank" rel="noopener">Seguir a Conect.AI en Instagram →</a>
+      <div><button class="back" style="margin-top:16px" data-back>← Cambiar mi respuesta</button></div></div>`;
+  } else if(S.view === 'done'){
+    card.innerHTML = `<div class="center"><div class="big">✅</div><div class="q">¡Listo, tu llamada quedó agendada!</div>
+      <p>Te llegó la confirmación por correo con el enlace de la reunión.</p>
+      <p>Llega puntual y, si decides con alguien más, súmalo a la llamada.</p>
+      <a class="link" href="${CONFIG.INSTAGRAM}" target="_blank" rel="noopener">Mientras tanto, míranos en Instagram →</a></div>`;
+  }
+}
+function pick(v){
+  const key = path()[S.step], opt = Q[key].opts.find(o=>o.v===v); if(!opt) return;
+  if(key === 'meta' && S.ans.meta !== v){ S.ans = {} }
+  S.ans[key] = v;
+  if(opt.out){ S.out = opt.out; S.view = 'out'; save({ califica:false, motivo:`${Q[key].q} → ${opt.t}`.slice(0,200) }); return render() }
+  if(S.step < path().length - 1) S.step++; else S.view = 'contact';
+  render();
+}
+function back(){
+  if(S.view === 'quiz' && S.step > 0) S.step--;
+  else if(S.view === 'contact' || S.view === 'out') S.view = 'quiz';
+  if(S.saved){ S.saved = false; ID = newId() }
+  render();
+}
+const igNorm = s => String(s||'').trim().replace(/^@/,'').replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/[/?#].*$/,'').toLowerCase();
+async function submitContact(e){
+  e.preventDefault();
+  const c = { nombre:$('#n').value.trim(), email:$('#e').value.trim(), whatsapp:$('#w').value.trim(), ig:igNorm($('#i').value) };
+  S.contact = c;
+  const bad = !c.nombre ? 'Escribe tu nombre.' : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email) ? 'Revisa tu correo.'
+    : c.whatsapp.replace(/\D/g,'').length < 8 ? 'Revisa tu WhatsApp (con código de país).' : !/^[a-z0-9._]{1,30}$/.test(c.ig) ? 'Revisa tu usuario de Instagram.' : '';
+  if(bad){ const er=$('#err'); er.textContent=bad; er.hidden=false; return }
+  $('#go').disabled = true;
+  await save({ califica:true, nombre:c.nombre, email:c.email, whatsapp:c.whatsapp, ig_username:c.ig });
+  pixel('Lead');
+  S.view = 'cal'; render();
+}
+function summary(){
+  return path().slice(0).map(k=>`${Q[k].q} ${label(k, S.ans[k])}`).concat([`WhatsApp: ${S.contact.whatsapp}`]).join(' | ').slice(0, 9000);
+}
+function loadCalendly(){
+  const init = () => Calendly.initInlineWidget({ url: CONFIG.CALENDLY_URL + '?hide_gdpr_banner=1&background_color=0b1c4b&text_color=eef3ff&primary_color=2f86ff', parentElement: $('#cal'),
+    prefill:{ name:S.contact.nombre, email:S.contact.email, customAnswers:{ a1: summary(), a2: '@'+S.contact.ig } },
+    utm:{ utmSource:UTM.utm_source||VARIANT, utmMedium:UTM.utm_medium, utmCampaign:UTM.utm_campaign, utmContent:UTM.utm_content, utmTerm:UTM.utm_term } });
+  if(window.Calendly) return init();
+  const s = document.createElement('script'); s.src = 'https://assets.calendly.com/assets/external/widget.js'; s.onload = init; document.head.appendChild(s);
+}
+window.addEventListener('message', e=>{
+  if(e.origin !== 'https://calendly.com' || e.data?.event !== 'calendly.event_scheduled') return;
+  markBooked(); pixel('Schedule'); S.view = 'done'; render(); scrollTo({top:0, behavior:'smooth'});
+});
+document.addEventListener('click', e=>{
+  const o = e.target.closest('.opt'); if(o) return pick(o.dataset.v);
+  if(e.target.closest('[data-back]')) back();
+});
+document.addEventListener('submit', e=>{ if(e.target.id==='cf') submitContact(e) });
+document.addEventListener('keydown', e=>{
+  if(S.view !== 'quiz' || e.metaKey || e.ctrlKey || e.altKey || /input|textarea/i.test(document.activeElement?.tagName)) return;
+  const i = e.key.toUpperCase().charCodeAt(0) - 65, opts = Q[path()[S.step]].opts;
+  if(e.key.length===1 && i>=0 && i<opts.length) pick(opts[i].v);
+});
+render();
+</script>
+</body>
+</html>
