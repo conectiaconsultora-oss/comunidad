@@ -94,7 +94,7 @@ const Q = {
     { v:'vendio', t:'Ya vendí algo con IA', s:'Pero sin un sistema ni una oferta clara' } ] },
   clientes: { q:'¿Cuántos clientes activos tienes hoy?', opts:[
     { v:'1-2', t:'1 o 2' }, { v:'3-5', t:'3 a 5' }, { v:'6-10', t:'6 a 10' }, { v:'10+', t:'Más de 10' } ] },
-  facturacion: { q:'¿Cuánto factura tu agencia al mes?', opts:[
+  facturacion: { q:'¿Cuánto te gustaría ganar al mes?', opts:[
     { v:'<500', t:'Menos de USD 500' }, { v:'500-1000', t:'USD 500 a 1.000' }, { v:'1000-3000', t:'USD 1.000 a 3.000' },
     { v:'3000-5000', t:'USD 3.000 a 5.000' }, { v:'5000+', t:'Más de USD 5.000' } ] },
   freno: { q:'¿Qué te está frenando hoy para crecer?', opts:[
@@ -113,7 +113,7 @@ const Q = {
     { v:'<300', t:'Menos de USD 300', out:'El programa hoy está por encima de ese presupuesto' },
     { v:'300-800', t:'USD 300 a 800' }, { v:'800-1500', t:'USD 800 a 1.500' }, { v:'1500+', t:'Más de USD 1.500' } ] },
 };
-const PATHS = { crear:['meta','perfil','nivel','cuando','decision','inversion'], escalar:['meta','clientes','facturacion','cuando','decision','inversion'] };
+const PATHS = { crear:['meta','perfil','nivel','cuando','decision'], escalar:['meta','clientes','facturacion','cuando','decision'] };
 
 // ───────── Estado ─────────
 const qs = new URLSearchParams(location.search);
