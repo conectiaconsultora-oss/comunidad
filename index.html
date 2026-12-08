@@ -324,6 +324,16 @@ a.cta{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .callegend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted)}
 .callegend span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--c);margin-right:5px}
 @media (max-width:700px){.calday{min-height:64px;padding:3px}.calev{font-size:10px;padding:2px 3px}.calev b{display:none}}
+.sichat{display:flex;flex-direction:column;gap:6px;max-height:380px;overflow:auto;padding:10px;background:var(--chip);border-radius:12px}
+.simsg{max-width:78%;display:flex;flex-direction:column;gap:2px}
+.simsg span{padding:7px 11px;border-radius:14px;font-size:13.5px;line-height:1.35;white-space:pre-wrap;background:var(--surface)}
+.simsg small{font-size:10.5px;color:var(--muted)}
+.simsg.bot,.simsg.human{align-self:flex-end;text-align:right}
+.simsg.bot span{background:color-mix(in srgb,#7b5cff 22%,var(--surface))}
+.simsg.human span{background:color-mix(in srgb,#e07a52 22%,var(--surface))}
+.siquotes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.siquote{background:var(--chip);border-radius:12px;padding:10px 12px;font-size:13.5px}
+.siquote p{margin:0 0 4px}.siquote small{color:var(--muted)}
 .chipsel{display:inline-flex;background:var(--chip);border-radius:999px;padding:3px;gap:2px}
 .chipsel button{padding:5px 12px;border-radius:999px;font-size:13px;color:var(--muted)}
 .chipsel button.on{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px #0000001a}
@@ -1339,6 +1349,92 @@ function setterHTML(){
       <span class="time">${on ? `responde los DMs de @saleth.conect.ia · ${SET.n} conversaciones en curso` : `desde el ${esc(when)} · los DMs nuevos los responde el equipo`}</span>
       <button class="btn ${on?'danger':''}" style="margin-left:auto" data-bz="setToggle" ${SET.busy?'disabled':''}>${SET.busy ? 'Guardando…' : on ? '⏸️ Apagar agente' : '▶️ Encender agente'}</button></div></section>`;
 }
+// ───────── Insights del chat del agente de Instagram ─────────
+const SI = { loaded:false, loading:false, leads:[], msgs:[], err:null, open:null };
+const SI_PERFIL = { segundo_ingreso:'Busca un segundo ingreso', profesional_ia:'Profesional que quiere sumar IA', agencia:'Ya tiene agencia', dueno_negocio:'Dueño de negocio' };
+const SI_EST = { activo:['💬 Conversando',''], agendado:['📅 Agendó','ok'], nutrir:['🌱 Nutrir','warn'], descartado:['🚫 Descartado','bad'], pausado:['✋ Con el equipo','warn'] };
+async function siEnsure(force){
+  if(SI.loading || (SI.loaded && !force)) return; SI.loading = true;
+  const since = new Date(Date.now() - 90*864e5).toISOString();
+  const [l, m] = await Promise.all([
+    sb.from('setter_leads').select('conversation_id, username, name, status, status_reason, perfil, ficha, link_sent_at, booked_at, last_incoming_at, last_bot_at, created_at').gte('created_at', since).order('created_at', { ascending:false }).limit(1000),
+    sb.from('setter_messages').select('conversation_id, role, text, created_at').gte('created_at', since).order('created_at', { ascending:false }).limit(5000) ]);
+  SI.loading = false; SI.loaded = true; SI.err = l.error?.message || m.error?.message || null; SI.leads = l.data || []; SI.msgs = m.data || [];
+  if(state.tab==='Agencia' && B.sub==='crm') render();
+}
+function siTop(values, n=6){ const c = {}; values.filter(Boolean).forEach(v=>{ const k = String(v).trim().toLowerCase().replace(/\s+/g,' ').slice(0,60); if(k) c[k] = (c[k]||0)+1 });
+  return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k,v])=>[cap(k), v]) }
+function siReason(r){ return String(r||'').replace(/^Derivado:\s*/,'').replace(/^Error del agente:.*/,'Error del agente').slice(0,70) }
+function setterInsightsHTML(){
+  siEnsure();
+  const head = `<div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">Insights del chat</h3><span class="time">DMs que atendió el agente · ${B.range} días</span>
+    <button class="mini-btn" style="margin-left:auto" data-bz="siReload">↻ Actualizar</button></div>`;
+  if(SI.err) return `<section class="card panel">${head}<p class="down">${esc(SI.err)}</p></section>`;
+  if(!SI.loaded) return `<section class="card panel">${head}<p class="time">Cargando…</p></section>`;
+  const from = new Date(Date.now() - B.range*864e5);
+  const L = SI.leads.filter(l=>new Date(l.created_at)>=from), ids = new Set(L.map(l=>l.conversation_id));
+  const M = SI.msgs.filter(m=>new Date(m.created_at)>=from), MI = M.filter(m=>ids.has(m.conversation_id));
+  if(!L.length) return `<section class="card panel">${head}<p class="time">Todavía no hay conversaciones del agente en este periodo.</p></section>`;
+  const byConv = {}; MI.forEach(m=>{ (byConv[m.conversation_id] ||= []).push(m) });
+  const answered = L.filter(l=>l.last_bot_at), withInfo = L.filter(l=>Object.keys(l.ficha||{}).some(k=>!['preferencia_horario'].includes(k))),
+        link = L.filter(l=>l.link_sent_at), booked = L.filter(l=>l.booked_at||l.status==='agendado'),
+        derived = L.filter(l=>l.status==='pausado'), nutrir = L.filter(l=>l.status==='nutrir'), desc = L.filter(l=>l.status==='descartado');
+  const userMsgs = M.filter(m=>m.role==='user'), botMsgs = M.filter(m=>m.role==='bot'), humanMsgs = M.filter(m=>m.role==='human');
+  const lens = Object.values(byConv).map(a=>a.filter(m=>m.role==='user').length).filter(Boolean);
+  const avgLen = lens.length ? Math.round(lens.reduce((a,b)=>a+b,0)/lens.length*10)/10 : 0;
+  const comp = L.map(l=>+l.ficha?.compromiso).filter(v=>v>0), compAvg = comp.length ? Math.round(comp.reduce((a,b)=>a+b,0)/comp.length*10)/10 : null;
+  // horas en que escriben (hora local)
+  const hours = Array(24).fill(0); userMsgs.forEach(m=>hours[new Date(m.created_at).getHours()]++);
+  const blocks = [['Madrugada (0–6 h)',0,6],['Mañana (6–12 h)',6,12],['Tarde (12–18 h)',12,18],['Noche (18–24 h)',18,24]].map(([l,a,b])=>[l, hours.slice(a,b).reduce((x,y)=>x+y,0)]);
+  const peak = hours.indexOf(Math.max(...hours));
+  // mensajes por día (últimos 14 días o el rango si es menor)
+  const nd = Math.min(14, B.range), days = [...Array(nd)].map((_,i)=>{ const d = today0(); d.setDate(d.getDate()-(nd-1-i)); return d });
+  const dayKey = d => d.toDateString();
+  const perDay = role => days.map(d=>M.filter(m=>m.role===role && dayKey(new Date(m.created_at))===dayKey(d)).length);
+  const reasons = siTop([...derived, ...nutrir, ...desc].map(l=>siReason(l.status_reason)), 6);
+  const recent = L.filter(l=>l.ficha && (l.ficha.dolor || l.ficha.meta)).slice(0, 6);
+  const rows = L.slice(0, SI.all ? 200 : 12);
+  const conv = l => { const a = (byConv[l.conversation_id]||[]).slice().reverse(), last = a[a.length-1], [st, cls] = SI_EST[l.status] || [l.status,''], open = SI.open===l.conversation_id;
+    return `<tr><td><b>${esc(l.name||l.username||'—')}</b><small>${l.username?`<a href="https://instagram.com/${esc(l.username)}" target="_blank" rel="noopener">@${esc(l.username)}</a>`:''}</small></td>
+      <td>${esc(SI_PERFIL[l.perfil]||'—')}${l.ficha?.compromiso?`<small>Compromiso ${esc(l.ficha.compromiso)}/10</small>`:''}</td>
+      <td><span class="badge2 ${cls}">${st}</span>${l.status_reason && l.status!=='activo'?`<small>${esc(siReason(l.status_reason))}</small>`:''}</td>
+      <td style="max-width:300px"><small>${last?`<b>${last.role==='user'?'Lead':last.role==='bot'?'Agente':'Equipo'}:</b> ${esc(String(last.text).slice(0,110))}`:'—'}</small><small>${a.length} mensajes · ${last?ago(last.created_at):''}</small></td>
+      <td><button class="mini-btn" data-bz="siOpen" data-v="${esc(l.conversation_id)}">${open?'Cerrar':'Ver chat'}</button></td></tr>
+      ${open?`<tr><td colspan="5"><div class="sichat">${a.map(m=>`<div class="simsg ${m.role}"><span>${esc(m.text)}</span><small>${m.role==='user'?'Lead':m.role==='bot'?'Agente':'Equipo'} · ${new Date(m.created_at).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div>`).join('') || '<p class="time">Sin mensajes en este periodo.</p>'}</div></td></tr>`:''}` };
+  return `<section class="card panel">${head}
+    <div class="kpis" style="margin-top:6px">
+      ${kpi('Conversaciones', L.length, `${answered.length} respondidas por el agente`)}
+      ${kpi('Link de Calendly enviado', link.length, `${pct(link.length, L.length)} de las conversaciones`)}
+      ${kpi('Agendaron', booked.length, `${pct(booked.length, link.length)} de los que recibieron el link`)}
+      ${kpi('Pasaron al equipo', derived.length, `${nutrir.length} a nutrir · ${desc.length} descartados`)}
+      ${kpi('Mensajes por conversación', avgLen || '—', `${userMsgs.length} del lead · ${botMsgs.length} del agente · ${humanMsgs.length} del equipo`)}
+      ${kpi('Compromiso promedio', compAvg!=null ? compAvg+' / 10' : '—', comp.length ? `según ${comp.length} conversaciones` : 'el agente lo pregunta al calificar')}
+    </div>
+    <div class="two">
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Embudo del chat</h3></div>
+        ${hbars([['Escribieron', L.length],['El agente respondió', answered.length],['Contaron su situación', withInfo.length],['Recibieron el link', link.length],['Agendaron', booked.length]], v=>`${v} · ${pct(v, L.length)}`)}</section>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Quiénes escriben</h3></div>
+        ${hbars([...Object.keys(SI_PERFIL).map(k=>[SI_PERFIL[k], L.filter(l=>l.perfil===k).length]), ['Sin identificar', L.filter(l=>!l.perfil).length]].filter(r=>r[1]))}</section>
+    </div>
+    <div class="two">
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Cuándo escriben</h3><span class="time">pico: ${peak} h</span></div>
+        ${hbars(blocks, v=>`${v} msj`)}</section>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Por qué se frenan</h3></div>
+        ${reasons.length ? hbars(reasons) : '<p class="time">Nadie pasó al equipo ni quedó en nutrir o descartado.</p>'}</section>
+    </div>
+    <div class="two">
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Cómo llegaron</h3></div>
+        ${(()=>{ const t = siTop(L.map(l=>l.ficha?.como_llego), 6); return t.length ? hbars(t) : '<p class="time">El agente lo anota cuando lo descubre.</p>' })()}</section>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Mensajes por día</h3></div>
+        ${barChart(days.map(d=>`${d.getDate()}/${d.getMonth()+1}`), [{name:'Leads', color:'#2f86ff', values:perDay('user')}, {name:'Agente', color:'#7b5cff', values:perDay('bot')}, {name:'Equipo', color:'#e07a52', values:perDay('human')}], {h:150})}</section>
+    </div>
+    ${recent.length ? `<div class="meta" style="margin-top:14px">Lo que cuentan (dolor y meta)</div>
+      <div class="siquotes">${recent.map(l=>`<div class="siquote">${l.ficha.dolor?`<p>😣 “${esc(String(l.ficha.dolor).slice(0,160))}”</p>`:''}${l.ficha.meta?`<p>🎯 ${esc(String(l.ficha.meta).slice(0,120))}</p>`:''}<small>${esc(l.name||l.username||'')}${l.perfil?' · '+esc(SI_PERFIL[l.perfil]):''}</small></div>`).join('')}</div>` : ''}
+    <div class="meta" style="margin-top:14px">Conversaciones</div>
+    <div class="agtable"><table><tr><th>Lead</th><th>Perfil</th><th>Estado</th><th>Último mensaje</th><th></th></tr>${rows.map(conv).join('')}</table></div>
+    ${L.length > rows.length ? `<button class="mini-btn" style="margin-top:10px" data-bz="siAll">Ver las ${L.length}</button>` : ''}
+  </section>`;
+}
 function agendaHTML(){
   agEnsure();
   const from = new Date(Date.now() - B.range*864e5), R = AG.rows.filter(r=>new Date(r.created_at)>=from);
@@ -1389,7 +1485,7 @@ function bizCRM(){
   return `
     <div class="panel-h"><h3 class="serif" style="font-size:24px">Tu CRM</h3><button class="btn" data-bz="new" data-t="leads">＋ Nuevo lead</button></div>
     ${leadFunnelHTML()}
-    ${me.is_team ? setterHTML() : ''}
+    ${me.is_team ? setterHTML() + setterInsightsHTML() : ''}
     ${me.is_team ? agendaHTML() : ''}
     <div class="kpis">
       ${kpi('Pipeline abierto', money(sum(live,l=>l.value)), 'en discovery y venta')}
@@ -2097,6 +2193,9 @@ document.addEventListener('click', async e=>{
     case 'fdReload': return fundEnsure(true);
     case 'agReload': return agEnsure(true);
     case 'setToggle': return setToggle();
+    case 'siReload': return siEnsure(true);
+    case 'siAll': SI.all = true; return render();
+    case 'siOpen': SI.open = SI.open===t.dataset.v ? null : t.dataset.v; return render();
     case 'agFilter': AG.f = t.dataset.v; AG.all = false; return render();
     case 'agAll': AG.all = true; return render();
     case 'agCopy': try{ await navigator.clipboard.writeText(t.dataset.v); toast('Link copiado') }catch(_){ prompt('Copia el link:', t.dataset.v) } return;
