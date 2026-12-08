@@ -334,6 +334,21 @@ a.cta{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .siquotes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .siquote{background:var(--chip);border-radius:12px;padding:10px 12px;font-size:13.5px}
 .siquote p{margin:0 0 4px}.siquote small{color:var(--muted)}
+.aibox{border-color:color-mix(in srgb,#7b5cff 45%,var(--border));background:linear-gradient(180deg,color-mix(in srgb,#7b5cff 9%,var(--surface)),var(--surface) 220px)}
+.aihead{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.aihead h3{font-size:20px;font-weight:500}
+.aihead small{display:block;margin-top:2px;max-width:720px}
+.aisum{margin:14px 0 4px;font-size:15.5px;line-height:1.6}
+.aiblock{margin-top:16px}
+.aiblock h4{font-size:14px;font-weight:600;margin-bottom:6px}
+.aiitem{padding:9px 0;border-top:1px solid var(--border);font-size:14px}
+.aiitem:first-of-type{border-top:0}
+.aiitem small{display:block;color:var(--muted);margin-top:3px;font-size:13px}
+.aiitem q,.aiquotes q{display:block;font-style:italic;color:var(--muted);font-size:13px;margin-top:3px}
+.aiquotes{display:flex;flex-wrap:wrap;gap:6px}
+.aiquotes q{display:inline-block;background:var(--chip);border-radius:10px;padding:5px 10px;margin:0;color:var(--fg)}
+.airec{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14.5px}
+.airec .badge2{margin-right:4px}
 .chipsel{display:inline-flex;background:var(--chip);border-radius:999px;padding:3px;gap:2px}
 .chipsel button{padding:5px 12px;border-radius:999px;font-size:13px;color:var(--muted)}
 .chipsel button.on{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px #0000001a}
@@ -1414,11 +1429,58 @@ async function siEnsure(force){
     sb.from('setter_leads').select('conversation_id, username, name, status, status_reason, perfil, ficha, link_sent_at, booked_at, last_incoming_at, last_bot_at, created_at').gte('created_at', since).order('created_at', { ascending:false }).limit(1000),
     sb.from('setter_messages').select('conversation_id, role, text, created_at').gte('created_at', since).order('created_at', { ascending:false }).limit(5000) ]);
   SI.loading = false; SI.loaded = true; SI.err = l.error?.message || m.error?.message || null; SI.leads = l.data || []; SI.msgs = m.data || [];
+  await aiLoad();
   if(state.tab==='Agencia' && B.sub==='crm') render();
 }
 function siTop(values, n=6){ const c = {}; values.filter(Boolean).forEach(v=>{ const k = String(v).trim().toLowerCase().replace(/\s+/g,' ').slice(0,60); if(k) c[k] = (c[k]||0)+1 });
   return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k,v])=>[cap(k), v]) }
 function siReason(r){ return String(r||'').replace(/^Derivado:\s*/,'').replace(/^Error del agente:.*/,'Error del agente').slice(0,70) }
+async function aiLoad(){
+  const { data } = await sb.from('setter_analisis').select('*').order('created_at', { ascending:false }).limit(1).maybeSingle();
+  SI.ai = data || null;
+  if(SI.ai?.status==='generando'){ clearTimeout(SI.aiT); SI.aiT = setTimeout(async()=>{ await aiLoad(); if(state.tab==='Agencia' && B.sub==='crm') render() }, 5000) }
+}
+async function aiRun(){
+  if(SI.aiBusy) return; SI.aiBusy = true; render();
+  try{
+    const { data, error } = await sb.functions.invoke('setter-insights', { body:{ dias:B.range } });
+    if(error){ let m = error.message; try{ m = (await error.context.json()).error || m }catch(_){} throw new Error(m) }
+    toast('Analizando los chats con IA… tarda 1 o 2 minutos');
+    await aiLoad();
+  }catch(e){ toast('No se pudo analizar: ' + e.message) }
+  SI.aiBusy = false; render();
+}
+const AI_IMP = { alto:['Alto','bad'], medio:['Medio','warn'], bajo:['Bajo',''], alta:['Alta','bad'], media:['Media','warn'], baja:['Baja',''] };
+function aiHTML(){
+  const a = SI.ai, r = a?.resultado, busy = SI.aiBusy || a?.status==='generando';
+  const when = a ? new Date(a.finished_at||a.created_at).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+  const btn = `<button class="btn" data-bz="aiRun" ${busy?'disabled':''}>${busy ? '⏳ Analizando…' : a?.status==='listo' ? '✨ Analizar de nuevo' : '✨ Analizar chats con IA'}</button>`;
+  const top = `<div class="aihead"><div><h3 class="serif">🧠 Análisis con IA</h3><small class="time">${
+      busy ? 'Claude está leyendo las conversaciones. Tarda 1 o 2 minutos; puedes seguir usando el CRM.'
+      : a?.status==='listo' ? `${when} · ${a.conversaciones} conversaciones de los últimos ${a.dias} días`
+      : a?.status==='error' ? `<span class="down">El último intento falló: ${esc(a.error||'')}</span>`
+      : `Lee los chats del agente y te dice qué objeciones aparecen, dónde se caen los leads, qué hace mal el agente y qué cambiar.`}</small></div>${btn}</div>`;
+  if(!r) return `<section class="card panel aibox">${top}</section>`;
+  const li = (arr, f) => (arr||[]).length ? arr.map(f).join('') : '<p class="time">Nada destacable.</p>';
+  return `<section class="card panel aibox">${top}
+    <p class="aisum">${esc(r.resumen||'')}</p>
+    ${(r.recomendaciones||[]).length ? `<div class="aiblock"><h4>✅ Qué cambiar primero</h4><ol class="airec">${r.recomendaciones.map(x=>`<li><span class="badge2 ${AI_IMP[x.impacto]?.[1]||''}">${AI_IMP[x.impacto]?.[0]||esc(x.impacto)}</span> ${esc(x.accion)}</li>`).join('')}</ol></div>` : ''}
+    <div class="two">
+      <div class="aiblock"><h4>🛑 Objeciones</h4>${li(r.objeciones, x=>`<div class="aiitem"><b>${esc(x.objecion)}</b> <span class="badge2 ${AI_IMP[x.frecuencia]?.[1]||''}">${AI_IMP[x.frecuencia]?.[0]||''}</span>
+        ${x.ejemplo?`<q>${esc(x.ejemplo)}</q>`:''}<small>💬 Responder: ${esc(x.como_responder)}</small></div>`)}</div>
+      <div class="aiblock"><h4>📉 Dónde se caen</h4>${li(r.donde_se_caen, x=>`<div class="aiitem"><b>${esc(x.momento)}</b> <span class="badge2">${x.cuantas} conv.</span><small>${esc(x.por_que)}</small></div>`)}</div>
+    </div>
+    <div class="two">
+      <div class="aiblock"><h4>🤖 Errores del agente</h4>${li(r.errores_del_agente, x=>`<div class="aiitem"><b>${esc(x.problema)}</b>${x.ejemplo?`<q>${esc(x.ejemplo)}</q>`:''}<small>🔧 ${esc(x.mejora)}</small></div>`)}</div>
+      <div class="aiblock"><h4>👍 Lo que funciona</h4>${li(r.lo_que_funciona, x=>`<div class="aiitem"><span>${esc(x)}</span></div>`)}
+        <h4 style="margin-top:14px">🔥 Señales de compra</h4>${li(r.senales_de_compra, x=>`<div class="aiitem"><span>${esc(x)}</span></div>`)}</div>
+    </div>
+    <div class="two">
+      <div class="aiblock"><h4>❓ Preguntas frecuentes</h4>${li(r.preguntas_frecuentes, x=>`<div class="aiitem"><span>${esc(x.pregunta)}</span> <span class="badge2">${x.veces}×</span></div>`)}</div>
+      <div class="aiblock"><h4>🗣️ Cómo lo dicen los leads <small class="time">(para copy y anuncios)</small></h4><div class="aiquotes">${(r.palabras_del_lead||[]).map(x=>`<q>${esc(x)}</q>`).join('') || '<p class="time">—</p>'}</div></div>
+    </div>
+  </section>`;
+}
 function setterInsightsHTML(){
   siEnsure();
   const head = `<div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">Insights del chat</h3><span class="time">DMs que atendió el agente · ${B.range} días</span>
@@ -1455,7 +1517,7 @@ function setterInsightsHTML(){
       <td style="max-width:300px"><small>${last?`<b>${last.role==='user'?'Lead':last.role==='bot'?'Agente':'Equipo'}:</b> ${esc(String(last.text).slice(0,110))}`:'—'}</small><small>${a.length} mensajes · ${last?ago(last.created_at):''}</small></td>
       <td><button class="mini-btn" data-bz="siOpen" data-v="${esc(l.conversation_id)}">${open?'Cerrar':'Ver chat'}</button></td></tr>
       ${open?`<tr><td colspan="5"><div class="sichat">${a.map(m=>`<div class="simsg ${m.role}"><span>${esc(m.text)}</span><small>${m.role==='user'?'Lead':m.role==='bot'?'Agente':'Equipo'} · ${new Date(m.created_at).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div>`).join('') || '<p class="time">Sin mensajes en este periodo.</p>'}</div></td></tr>`:''}` };
-  return `<section class="card panel">${head}
+  return `${aiHTML()}<section class="card panel">${head}
     <div class="kpis" style="margin-top:6px">
       ${kpi('Conversaciones', L.length, `${answered.length} respondidas por el agente`)}
       ${kpi('Link de Calendly enviado', link.length, `${pct(link.length, L.length)} de las conversaciones`)}
@@ -2248,6 +2310,7 @@ document.addEventListener('click', async e=>{
     case 'agReload': return agEnsure(true);
     case 'setToggle': return setToggle();
     case 'siReload': return siEnsure(true);
+    case 'aiRun': return aiRun();
     case 'siAll': SI.all = true; return render();
     case 'siOpen': SI.open = SI.open===t.dataset.v ? null : t.dataset.v; return render();
     case 'agFilter': AG.f = t.dataset.v; AG.all = false; return render();
