@@ -310,6 +310,20 @@ a.cta{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .agbar i{display:block;height:100%;background:var(--brand);border-radius:99px}.agbar i.warn{background:#ffb020}.agbar i.bad{background:var(--accent)}.agbar i.ok{background:#2f9e5b}
 .setterbox.off{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 .btn.danger{background:var(--accent)}
+.calhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.calwd{font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:8px;background:var(--chip);text-align:center}
+.calday{min-height:96px;border-top:1px solid var(--border);border-left:1px solid var(--border);padding:6px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.calday:nth-child(7n+1){border-left:0}
+.calday.out{background:var(--chip);opacity:.55}
+.calnum{font-size:12px;color:var(--muted);font-weight:600}
+.calday.today .calnum{background:var(--brand);color:var(--brand-fg);border-radius:999px;padding:1px 7px;align-self:flex-start}
+.calev{display:block;width:100%;text-align:left;font-size:11.5px;line-height:1.25;padding:3px 6px;border-radius:6px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--fg);border-left:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.calev b{font-weight:700;color:var(--c)}
+.calev.done{opacity:.55}
+.callegend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted)}
+.callegend span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--c);margin-right:5px}
+@media (max-width:700px){.calday{min-height:64px;padding:3px}.calev{font-size:10px;padding:2px 3px}.calev b{display:none}}
 .chipsel{display:inline-flex;background:var(--chip);border-radius:999px;padding:3px;gap:2px}
 .chipsel button{padding:5px 12px;border-radius:999px;font-size:13px;color:var(--muted)}
 .chipsel button.on{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px #0000001a}
@@ -1210,7 +1224,7 @@ async function calEnsure(){
   const C = BP.cal; if(C.checked || C.loading) return; C.loading = true;
   try{ const r = await zcall('calendly_status', {}, BP); Object.assign(C, {checked:true, connected:r.connected, name:r.name, last:r.last_sync_at}) }
   catch(e){ C.checked = true; C.err = e.message }
-  C.loading = false; if(B===BP && B.sub==='crm') render();
+  C.loading = false; if(B===BP && (B.sub==='crm' || B.sub==='calls')) render();
 }
 async function syncLeads(){
   const C = BP.cal; if(C.syncing) return; C.syncing = true; render();
@@ -1405,13 +1419,47 @@ function bizCRM(){
       <p class="time" style="margin-top:8px">Desliza de lado para ver todas las etapas. Toca un lead para editarlo.</p></section>`;
 }
 
+// Calendario de la Agenda: calls cargadas a mano + llamadas que llegan de Calendly (leads con call_at)
+const CALK = { calendly:'#7b5cff' };
+function agendaEvents(){
+  const ev = B.calls.map(c=>({ at:new Date(c.scheduled_at), title:c.title, who:c.lead_id?(B.leads.find(l=>l.id===c.lead_id)?.name||''):'', color:KCOL[c.kind]||'#888', tag:KINDS[c.kind]||'Call', t:'calls', id:c.id, done:c.outcome!=='pendiente' }));
+  B.leads.filter(l=>l.call_at && l.call_status && l.call_status!=='cancelada' && !B.calls.some(c=>c.lead_id===l.id && Math.abs(new Date(c.scheduled_at)-new Date(l.call_at))<36e5))
+    .forEach(l=>ev.push({ at:new Date(l.call_at), title:'Llamada de Calendly', who:l.name + (l.ig_username?' · @'+l.ig_username:''), color:CALK.calendly, tag:CALL[l.call_status]?.[0]||'📅 Calendly', t:'leads', id:l.id, done:l.call_status!=='agendada' }));
+  return ev.sort((a,b)=>a.at-b.at);
+}
+let calAutoSynced = false;
+function agendaCalHTML(f){
+  calEnsure();
+  const C = BP.cal;
+  if(B===BP && C.connected && !calAutoSynced && !C.syncing && (!C.last || Date.now()-new Date(C.last) > 15*60e3)){ calAutoSynced = true; setTimeout(syncLeads, 0) }
+  const all = agendaEvents().filter(e=> f==='todas' || (f==='calendly' ? e.t==='leads' : e.t==='calls' && B.calls.find(c=>c.id===e.id)?.kind===f));
+  const base = today0(), m0 = new Date(base.getFullYear(), base.getMonth() + (B.calMonth||0), 1);
+  const start = new Date(m0); start.setDate(1 - ((m0.getDay()+6)%7));
+  const key = d => d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(), byDay = {};
+  all.forEach(e=>{ (byDay[key(e.at)] ||= []).push(e) });
+  const cells = [];
+  for(let i=0;i<42;i++){ const d = new Date(start); d.setDate(start.getDate()+i);
+    if(i>=35 && d.getMonth()!==m0.getMonth()) break;
+    const evs = byDay[key(d)]||[], out = d.getMonth()!==m0.getMonth(), isT = key(d)===key(base);
+    cells.push(`<div class="calday${out?' out':''}${isT?' today':''}"><span class="calnum">${d.getDate()}</span>
+      ${evs.slice(0,3).map(e=>`<button class="calev${e.done?' done':''}" style="--c:${e.color}" data-bz="edit" data-t="${e.t}" data-id="${e.id}" title="${esc(e.tag+' · '+e.title+(e.who?' · '+e.who:''))}"><b>${hhmm(e.at)}</b> ${esc(e.who||e.title)}</button>`).join('')}
+      ${evs.length>3?`<small class="time">+${evs.length-3} más</small>`:''}</div>`) }
+  const syncTxt = !C.checked ? '' : C.connected ? (C.syncing ? 'Sincronizando con Calendly…' : `Sincronizado con Calendly${C.last?' · '+new Date(C.last).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}`) : 'Calendly sin conectar: conéctalo en CRM para ver aquí a quienes agendan';
+  return `<div class="calhead"><button class="mini-btn" data-bz="calMonth" data-v="-1">‹</button>
+      <b class="serif" style="font-size:18px;min-width:150px;text-align:center">${cap(m0.toLocaleDateString('es',{month:'long', year:'numeric'}))}</b>
+      <button class="mini-btn" data-bz="calMonth" data-v="1">›</button>${B.calMonth?'<button class="mini-btn" data-bz="calMonth" data-v="0">Hoy</button>':''}
+      <span class="time" style="margin-left:auto">${esc(syncTxt)}</span>
+      ${C.connected?`<button class="mini-btn" data-bz="syncLeads" ${C.syncing?'disabled':''}>↻ Sincronizar</button>`:''}</div>
+    <div class="calgrid">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(d=>`<div class="calwd">${d}</div>`).join('')}${cells.join('')}</div>
+    <div class="callegend"><span style="--c:${CALK.calendly}">Calendly</span>${Object.keys(KINDS).map(k=>`<span style="--c:${KCOL[k]}">${KINDS[k]}</span>`).join('')}</div>`;
+}
 function bizCalls(){
   const now = new Date(), mk = monthKey(today0()), prevK = monthsBack(2)[0].key, in7 = new Date(now.getTime()+7*864e5);
   const pend = B.calls.filter(c=>c.outcome==='pendiente'), future = pend.filter(c=>new Date(c.scheduled_at)>=now), past = pend.filter(c=>new Date(c.scheduled_at)<now);
   const doneM = k => B.calls.filter(c=>doneCall(c) && monthKey(new Date(c.scheduled_at))===k).length;
   const att = B.calls.filter(c=>doneCall(c)||c.outcome==='no_show'), ns = att.filter(c=>c.outcome==='no_show').length;
   const vDone = B.calls.filter(c=>c.kind==='venta' && doneCall(c)), vClosed = vDone.filter(c=>c.outcome==='cerrada').length;
-  const wk = weeksBack(12), f = B.callFilter, flt = a => f==='todas'? a : a.filter(c=>c.kind===f);
+  const wk = weeksBack(12), f = B.callFilter, flt = a => f==='todas'? a : f==='calendly' ? [] : a.filter(c=>c.kind===f);
   const row = c => `<div class="list-row"><div class="main">${esc(c.title)}<small>${longDate(new Date(c.scheduled_at))} · ${hhmm(new Date(c.scheduled_at))}${c.lead_id?` · ${esc(B.leads.find(l=>l.id===c.lead_id)?.name||'')}`:''}</small></div>
     <span class="badge2">${KINDS[c.kind]}</span>
     ${new Date(c.scheduled_at)<now ? `<button class="mini-btn" data-bz="outcome" data-id="${c.id}" data-v="hecha">✓ Hecha</button>${c.kind==='venta'?`<button class="mini-btn" data-bz="outcome" data-id="${c.id}" data-v="cerrada">🤝 Cerrada</button>`:''}<button class="mini-btn" data-bz="outcome" data-id="${c.id}" data-v="no_show">✗ No vino</button>`:''}
@@ -1419,7 +1467,7 @@ function bizCalls(){
   return `
     <div class="panel-h"><h3 class="serif" style="font-size:24px">Tus números</h3><button class="btn" data-bz="new" data-t="calls">📅 Agendar call</button></div>
     <div class="kpis">
-      ${kpi('Próximas agendadas', future.length, `${future.filter(c=>new Date(c.scheduled_at)<in7).length} en los próximos 7 días`)}
+      ${(()=>{ const nx = agendaEvents().filter(e=>e.at>=now && !e.done); return kpi('Próximas agendadas', nx.length, `${nx.filter(e=>e.at<in7).length} en los próximos 7 días · ${nx.filter(e=>e.t==='leads').length} de Calendly`) })()}
       ${kpi('Hechas este mes', doneM(mk), `${doneM(prevK)} el mes pasado`)}
       ${kpi('Asistencia', pct(att.length-ns, att.length), 'se presentan a la call')}
       ${kpi('No-show', pct(ns, att.length), `${ns} no vinieron`)}
@@ -1435,10 +1483,15 @@ function bizCalls(){
         ${hbars(Object.keys(KINDS).map(k=>{const a=att.filter(c=>c.kind===k); return [KINDS[k], a.length?Math.round(a.filter(doneCall).length*100/a.length):0, a.length?`${a.length} calls`:'sin datos']}), v=>v+' %')}</section>
     </div>
     <section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">Agenda</h3>
-      <span class="chipsel">${[['todas','Todas'],...Object.entries(KINDS)].map(([k,l])=>`<button class="${f===k?'on':''}" data-bz="callFilter" data-v="${k}">${l}</button>`).join('')}</span></div>
-      ${flt(past).length?`<div class="meta">Por marcar</div>${flt(past).map(row).join('')}`:''}
-      <div class="meta" style="margin-top:10px">Próximas</div>
-      ${flt(future).length? flt(future).map(row).join('') : `<p class="time" style="padding:8px 0">No tienes calls agendadas de aquí en adelante. <button class="ed" data-bz="new" data-t="calls">Agendar una</button></p>`}</section>`;
+      <span class="chipsel">${[['todas','Todas'],['calendly','Calendly'],...Object.entries(KINDS)].map(([k,l])=>`<button class="${f===k?'on':''}" data-bz="callFilter" data-v="${k}">${l}</button>`).join('')}</span></div>
+      ${agendaCalHTML(f)}
+      ${flt(past).length?`<div class="meta" style="margin-top:14px">Por marcar</div>${flt(past).map(row).join('')}`:''}
+      <div class="meta" style="margin-top:14px">Próximas</div>
+      ${(()=>{ const nx = agendaEvents().filter(e=>e.at>=now && !e.done && (f==='todas' || (f==='calendly'?e.t==='leads':e.t==='calls' && B.calls.find(c=>c.id===e.id)?.kind===f)));
+        return nx.length ? nx.slice(0,15).map(e=>`<div class="list-row"><div class="main">${esc(e.who||e.title)}<small>${longDate(e.at)} · ${hhmm(e.at)} · ${esc(e.title)}</small></div>
+          <span class="badge2" style="background:color-mix(in srgb,${e.color} 15%,transparent);color:${e.color}">${esc(e.t==='leads'?'Calendly':e.tag)}</span>
+          <button class="ed" data-bz="edit" data-t="${e.t}" data-id="${e.id}">${e.t==='leads'?'Ver lead':'Editar'}</button></div>`).join('')
+        : `<p class="time" style="padding:8px 0">No hay calls agendadas de aquí en adelante. <button class="ed" data-bz="new" data-t="calls">Agendar una</button></p>` })()}</section>`;
 }
 
 function bizFinanzas(){
@@ -2059,6 +2112,7 @@ document.addEventListener('click', async e=>{
     case 'outcome': return bizSave(sb.from('calls').update({outcome:t.dataset.v}).eq('id', id), 'Call actualizada');
     case 'range': B.range = +t.dataset.v; return render();
     case 'callFilter': B.callFilter = t.dataset.v; return render();
+    case 'calMonth': B.calMonth = +t.dataset.v ? (B.calMonth||0) + +t.dataset.v : 0; return render();
     case 'zRefresh': B.z.range = null; B.z.err = null; return render();
     case 'playAd': cal.modal = {kind:'html', html:adPlayerHTML(+t.dataset.i, t.dataset.w)}; return render();
     case 'syncLeads': return syncLeads();
