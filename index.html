@@ -381,6 +381,59 @@ a.cta{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .phase li a{color:var(--brand);text-decoration:none}
 .phase .lbl{font:500 11px JetBrains Mono,monospace;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;margin-top:14px;display:block}
 @media (max-width:700px){ .kpis{grid-template-columns:1fr 1fr} .two{grid-template-columns:1fr} .kpi .v{font-size:21px} }
+
+/* ───────── Pantallas: laptop a todo el ancho, celular compacto ───────── */
+.wrap{max-width:1480px;padding:16px clamp(12px,2.4vw,32px)}
+main.narrow{max-width:860px;margin:0 auto}
+.top{flex-wrap:wrap}
+.top .tabs{order:10;flex-basis:100%;margin-top:10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar,.subtabs::-webkit-scrollbar,.chipsel::-webkit-scrollbar{display:none}
+.subtabs{scrollbar-width:none}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.panel-h{flex-wrap:wrap}
+@media (min-width:1100px){
+  .top{flex-wrap:nowrap}
+  .logo{margin-right:0}
+  .top .tabs{order:1;flex-basis:auto;margin:0 auto 0 18px;flex-shrink:1;min-width:0}
+  .top>.icon,.top>[data-act="menu"]{order:2}
+  .menu{top:62px}
+}
+@media (max-width:700px){
+  .wrap{padding:8px 10px 24px}
+  header{position:relative;top:0;border-radius:18px;padding:8px 10px}
+  .logo-svg{height:32px}
+  .icon{width:30px;height:30px}
+  .top{gap:4px}
+  .top .tabs{margin-top:8px;max-width:calc(100vw - 42px)}
+  .tab{padding:6px 12px;font-size:13.5px}
+  .menu{top:50px;right:8px}
+  .eyebrow{margin-top:22px}
+  .card{border-radius:18px;margin-bottom:12px}
+  .panel{padding:14px 14px}
+  .panel-h h3{font-size:17px}
+  .kpis{grid-template-columns:1fr 1fr !important;gap:10px;margin-bottom:12px}
+  .kpi{padding:12px 13px}
+  .kpi .l{font-size:12.5px}
+  .kpi .v{font-size:20px;margin:4px 0 2px}
+  .kpi .s{font-size:11.5px}
+  .two{grid-template-columns:1fr;gap:0}
+  .subtabs{display:flex;margin-bottom:14px;max-width:100%}
+  .subtabs a{padding:6px 12px;font-size:13.5px}
+  .chipsel{max-width:100%;overflow-x:auto}
+  .chipsel button{white-space:nowrap}
+  .btn{padding:10px 16px;font-size:14px}
+  .board{grid-auto-columns:82vw;scroll-snap-type:x mandatory}
+  .board .col{scroll-snap-align:start}
+  .list-row{gap:8px}
+  .list-row .main{min-width:100%}
+  .agtable table{font-size:13px}
+  .modal-bg{place-items:end center;padding:0}
+  .modal{width:100%;border-radius:20px 20px 0 0;max-height:92vh;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+  .modal h2{font-size:23px}
+  input,select,textarea{font-size:16px !important}
+  .toast{bottom:calc(16px + env(safe-area-inset-bottom));max-width:92vw;text-align:center}
+  .calhead b.serif{min-width:0 !important;font-size:16px !important}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -502,9 +555,10 @@ function headerHTML(){
       <button class="icon" title="Notificaciones" data-act="soon" data-msg="No tienes notificaciones nuevas">🔔</button>
       <button class="icon" id="theme" title="Claro / oscuro" data-act="theme">${document.documentElement.dataset.theme==='dark'?'☀️':'🌙'}</button>
       <button data-act="menu" title="Tu cuenta">${av(me,36)}</button>
+      <nav class="tabs">${TABS.filter(t=>t!=='Agencia'||me.is_team).map(t=>`<button class="tab ${t===state.tab||(t==='Agencia'&&state.tab==='CRM')?'on':''}" data-tab="${t}">${t==='Agencia'?(me.is_team?'📊 Conect.AI Equipo':'📊 Mi agencia'):t}</button>`).join('')}</nav>
     </div>
     ${state.menu?`<div class="menu"><div>${esc(me.name)}${me.is_team?' · Equipo':''}</div><button data-act="rename">✏️ Cambiar mi nombre</button><button data-act="password">🔑 Cambiar mi contraseña</button>${me.is_team?`<button data-act="members">👥 Miembros y accesos</button>`:''}<button data-act="logout">↩️ Cerrar sesión</button></div>`:''}
-    <nav class="tabs">${TABS.filter(t=>t!=='Agencia'||me.is_team).map(t=>`<button class="tab ${t===state.tab||(t==='Agencia'&&state.tab==='CRM')?'on':''}" data-tab="${t}">${t==='Agencia'?(me.is_team?'📊 Conect.AI Equipo':'📊 Mi agencia'):t}</button>`).join('')}</nav>
+
   </header>`;
 }
 
@@ -592,7 +646,7 @@ function render(){
   // Conserva el reproductor si la lección no cambió (para que el video no se reinicie)
   const oldPlayer = document.getElementById('player');
   const fa = document.activeElement?.matches?.('textarea.fd') ? {k:document.activeElement.dataset.k, a:document.activeElement.selectionStart, b:document.activeElement.selectionEnd} : null;
-  $('#app').innerHTML = headerHTML() + `<main>${view}</main>` + modalHTML();
+  $('#app').innerHTML = headerHTML() + `<main class="${['Comunidad','Leaderboard'].includes(state.tab)?'narrow':''}">${view}</main>` + modalHTML();
   document.querySelectorAll('textarea.fd').forEach(fdSize);
   if(fa){ const el = document.querySelector(`textarea.fd[data-k="${fa.k}"]`); if(el){ el.focus({preventScroll:true}); el.setSelectionRange(fa.a, fa.b) } }
   fdStatus();
