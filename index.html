@@ -1838,7 +1838,73 @@ function adsVerdict(c, t){
   if(ctr < t.ctr*0.6) return {k:'stop', l:'Revisar', why:`CTR ${ctr.toFixed(2)} %, muy por debajo del promedio (${t.ctr.toFixed(2)} %). Prueba otro creativo o gancho.`};
   return {k:'ok', l:'Mantener', why:'Clics en línea con el promedio.'};
 }
-const VERDICT_CLS = {scale:'ok', stop:'bad', wait:'warn', ok:'', none:''};
+const VERDICT_CLS = {scale:'ok', test:'warn', stop:'bad', wait:'warn', ok:'', none:''};
+
+// ───────── Qué creativos escalar en pagado: junta los anuncios que usan la misma pieza y los compara entre sí ─────────
+function adCreatives(ads, cur){
+  const g = new Map();
+  ads.forEach((a,i)=>{
+    const key = igCode(a.link) || (/[?&]v=(\d+)/.exec(a.video||'')||[])[1] || `${a.id||i}`;
+    const c = g.get(key) || {name:a.name, thumb:null, i, idx:[], camps:new Set(), active:false, spend:0, impressions:0, clicks:0, conversions:0};
+    c.idx.push(i); c.camps.add(a.campaign); c.thumb = c.thumb || a.thumb; c.active = c.active || /active/i.test(a.status||'') && !/inactive/i.test(a.status||'');
+    for(const k of ['spend','impressions','clicks','conversions']) c[k] += a[k]||0;
+    g.set(key, c);
+  });
+  const list = [...g.values()], t = adsTotals(list);
+  for(const c of list){
+    c.ctr = c.impressions ? c.clicks/c.impressions*100 : 0; c.cpc = c.clicks ? c.spend/c.clicks : null; c.cpa = c.conversions ? c.spend/c.conversions : null;
+    c.v = creativeVerdict(c, t, cur);
+  }
+  return { list, t };
+}
+function creativeVerdict(c, t, cur){
+  const m = v => adsMoney2(v, cur), p = x => Math.round(x*100);
+  const hook = t.ctr > 0 && c.ctr >= t.ctr*1.2 ? `CTR ${c.ctr.toFixed(2)} % (promedio ${t.ctr.toFixed(2)} %)` : '';
+  if(c.spend <= 0) return {k:'none', l:'Sin gasto', why:'No invirtió en este período.'};
+  if(t.conversions > 0){
+    if(c.cpa !== null && c.cpa <= t.cpa*0.8){
+      const why = [`Conversión ${p(1-c.cpa/t.cpa)} % más barata que tu promedio (${m(c.cpa)} vs ${m(t.cpa)})`, hook].filter(Boolean).join(' · ');
+      return c.conversions >= 5 ? {k:'scale', l:'Escalar', why} : {k:'test', l:'Probar más', why:`${why}, pero con solo ${num(c.conversions)} conversi${c.conversions===1?'ón':'ones'}`};
+    }
+    if(c.cpa === null && c.spend >= t.cpa*2) return {k:'stop', l:'Pausar', why:`Gastó ${m(c.spend)} sin conversiones (tu promedio es ${m(t.cpa)} por conversión)`};
+    if(c.cpa !== null && c.cpa >= t.cpa*1.5 && c.spend >= t.cpa*2) return {k:'stop', l:'Revisar', why:`Cada conversión cuesta ${m(c.cpa)}, ${p(c.cpa/t.cpa-1)} % más que tu promedio`};
+    if(c.conversions < 5 && hook && c.clicks >= 10) return {k:'test', l:'Probar más', why:`Llama la atención: ${hook}. Faltan conversiones para confirmarlo`};
+    if(c.conversions < 5 && c.spend < t.cpa*2) return {k:'wait', l:'Pocos datos', why:'Gastó muy poco para decidir: déjalo correr unos días más'};
+    return {k:'ok', l:'Mantener', why:'Rinde en línea con tu promedio'};
+  }
+  // Sin conversiones medidas en el período: decide por clics
+  if(hook && c.cpc !== null && c.cpc <= t.cpc) return c.clicks >= 30 ? {k:'scale', l:'Escalar', why:`${hook} · clic a ${m(c.cpc)} (promedio ${m(t.cpc)})`} : {k:'test', l:'Probar más', why:`${hook}, pero con solo ${num(c.clicks)} clics`};
+  if(c.impressions < 1000) return {k:'wait', l:'Pocos datos', why:'Tuvo muy pocas impresiones para decidir'};
+  if(c.ctr < t.ctr*0.6) return {k:'stop', l:'Revisar', why:`CTR ${c.ctr.toFixed(2)} %, muy por debajo de tu promedio (${t.ctr.toFixed(2)} %)`};
+  return {k:'ok', l:'Mantener', why:'Clics en línea con tu promedio'};
+}
+function creativeRecCard(c, cur){
+  const icon = {scale:'✅', test:'🧪', stop:'⚠️'}[c.v.k] || '';
+  const camps = [...c.camps].filter(Boolean);
+  return `<div class="rrec"><a class="rthumb ${c.thumb?'':'none'}" href="#" data-bz="playAd" data-i="${c.i}" title="Reproducir aquí" aria-label="Reproducir ${esc(c.name)}" ${c.thumb?`style="background-image:url('${esc(c.thumb)}')"`:''}>${c.thumb?'':'▶'}</a>
+    <div class="rbody"><b>${esc(c.name.slice(0,90))}</b>
+      <small class="time">${c.idx.length>1?`${c.idx.length} anuncios · `:''}${esc(camps.slice(0,2).join(', '))}${camps.length>2?` y ${camps.length-2} más`:''}${c.active?'':' · <span class="badge2">No está activo</span>'}</small>
+      <small class="time">${adsMoney2(c.spend, cur)} invertidos · ${num(c.conversions)} conv.${c.cpa!==null?` a ${adsMoney2(c.cpa, cur)}`:''} · CTR ${c.ctr.toFixed(2)} %</small>
+      <small>${icon} ${esc(c.v.why)}</small></div></div>`;
+}
+function creativeRecsHTML({list, t}, cur){
+  const head = `<div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">¿Qué creativos escalar?</h3><span class="time">según cómo rinden en tus anuncios pagados · ${B.range} días</span></div>`;
+  if(list.length < 3) return `<section class="card panel" style="margin-top:18px">${head}<p class="time">Necesito al menos 3 creativos con gasto en este período para comparar. Prueba con 90 días.</p></section>`;
+  const cost = c => t.conversions ? (c.cpa ?? Infinity) : (c.cpc ?? Infinity);
+  const by = k => list.filter(c=>c.v.k===k).sort((a,b)=> cost(a)===cost(b) ? b.ctr-a.ctr : cost(a)-cost(b)).slice(0,4);
+  const stop = list.filter(c=>c.v.k==='stop' && c.active).sort((a,b)=>b.spend-a.spend).slice(0,4);
+  const col = (h, sub, a, none, how) => `<div><h4 style="font-size:16px;margin-bottom:2px">${h}</h4><p class="time" style="margin-bottom:10px">${sub}</p>
+    ${a.length ? a.map(c=>creativeRecCard(c, cur)).join('') : `<p class="time">${none}</p>`}<p class="time" style="margin-top:8px;font-size:12.5px">${how}</p></div>`;
+  return `<section class="card panel" style="margin-top:18px">${head}
+    <div class="two" style="margin-top:4px">
+      ${col('🚀 Para subir presupuesto', `Ya demostraron que traen ${t.conversions?'conversiones':'clics'} más baratos que el resto.`, by('scale'), 'Ningún creativo destaca con datos suficientes en este período.',
+        'Sube el presupuesto <b>de a 20 % cada 2–3 días</b> y mira si el costo se mantiene. Si no está activo, reactívalo con el presupuesto que tenía.')}
+      ${col('🧪 Para probar con más presupuesto', 'Van bien, pero todavía tienen pocos datos para confirmarlo.', by('test'), 'Ningún creativo nuevo promete por ahora.',
+        `Dales un presupuesto chico y propio${t.conversions?`, hasta juntar al menos <b>5 conversiones</b> (unos ${adsMoney2(t.cpa*5, cur)} a tu costo promedio)`:', hasta juntar al menos <b>30 clics</b>'}. Si el costo aguanta, pasan a escalar.`)}
+    </div>
+    ${stop.length?`<h4 style="font-size:16px;margin:18px 0 2px">⛔ Para pausar o cambiar</h4><p class="time" style="margin-bottom:6px">Siguen activos y gastan por encima de lo que rinden. Ese presupuesto puede ir a los de arriba.</p>${stop.map(c=>creativeRecCard(c, cur)).join('')}`:''}
+    <p class="time" style="margin-top:12px">Compara ${list.length} creativos entre sí; si varios anuncios usan el mismo reel, se suman. ${t.conversions?'La conversión es la que Meta registra según el objetivo de cada campaña: si mezclas objetivos distintos, compara con cuidado.':'No hay conversiones registradas en este período, por eso decide por CTR y costo por clic.'}</p></section>`;
+}
 
 function bizAnuncios(){
   zEnsure(); if(B.z.connected) adsEnsure();
@@ -1851,6 +1917,7 @@ function bizAnuncios(){
   const camps = d.campaigns;
   // Promedio de referencia para recomendar: el de las campañas del período
   const tc = adsTotals(camps.length ? camps : days); tc.cur = cur;
+  const cre = adCreatives(d.ads||[], cur), vOf = []; for(const c of cre.list) for(const i of c.idx) vOf[i] = c.v;
   return head + `
     <div class="kpis">
       ${kpi('Inversión', adsMoney(t.spend, cur), `${days.length} días con datos`)}
@@ -1868,15 +1935,15 @@ function bizAnuncios(){
       <section class="card panel"><div class="panel-h"><h3 class="serif">Inversión por campaña</h3></div>
         ${camps.length? hbars(camps.slice(0,6).map(c=>[c.name, c.spend, `${num(c.clicks)} clics`]), v=>adsMoney(v, cur)) : '<p class="time">Sin campañas con gasto en este período.</p>'}</section>
     </div>
+    ${(d.ads||[]).length ? creativeRecsHTML(cre, cur) : ''}
     ${(()=>{ const vs = camps.map(c=>({c, v:adsVerdict(c,tc)})), up = vs.filter(x=>x.v.k==='scale'), down = vs.filter(x=>x.v.k==='stop');
-      return `<section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">🚀 Qué escalar</h3><span class="time">comparado con el promedio de tus campañas${tc.conversions?' (costo por conversión)':' (CTR y costo por clic)'}</span></div>
+      return `<section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">🚀 Qué campañas escalar</h3><span class="time">comparado con el promedio de tus campañas${tc.conversions?' (costo por conversión)':' (CTR y costo por clic)'}</span></div>
         ${up.length? up.map(x=>`<div class="list-row"><div class="main"><b>${esc(x.c.name)}</b><small>${esc(x.v.why)}</small></div><span class="badge2 ok">Escalar</span></div>`).join('') : '<p class="time">Ninguna campaña destaca sobre el promedio todavía. Deja correr las pruebas o compara con 30 o 90 días.</p>'}
         ${down.length? `<div class="meta" style="margin-top:14px">Para revisar o pausar</div>${down.map(x=>`<div class="list-row"><div class="main"><b>${esc(x.c.name)}</b><small>${esc(x.v.why)}</small></div><span class="badge2 bad">${x.v.l}</span></div>`).join('')}`:''}
         <p class="time" style="margin-top:10px">Regla práctica: escala de a 20 % cada 2–3 días y vuelve a mirar el costo por resultado antes de subir más.</p></section>` })()}
     ${(()=>{ const ads = d.ads||[]; if(!ads.length) return '';
-      const ta = adsTotals(ads); ta.cur = cur;
       return `<section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">🎬 Creativos</h3><span class="time">${ads.length} anuncios con gasto · ordenados por inversión</span></div>
-        <div class="cr-ads">${ads.map((a,i)=>{ const v = adsVerdict(a, ta), ctr = a.impressions? a.clicks/a.impressions*100 : 0;
+        <div class="cr-ads">${ads.map((a,i)=>{ const v = vOf[i], ctr = a.impressions? a.clicks/a.impressions*100 : 0;
           const thumb = `<a class="thumb ${a.thumb?'':'none'}" href="#" data-bz="playAd" data-i="${i}" title="Reproducir aquí" ${a.thumb?`style="background-image:url('${esc(a.thumb)}')"`:''}>${a.thumb?'':'Sin vista previa'}`;
           return `<div class="adc">${thumb}<span class="rank">#${i+1}</span><span class="play">▶ ${a.isVideo?'Reproducir':'Ver'}</span></a>
             <div class="info"><b>${esc(a.name)}</b><span class="time">${esc(a.campaign)}</span>
@@ -1884,7 +1951,7 @@ function bizAnuncios(){
               <div class="m"><span>Inversión<br><b>${adsMoney(a.spend, cur)}</b></span><span>CTR<br><b>${ctr.toFixed(2)} %</b></span>
                 <span>CPC<br><b>${a.clicks?adsMoney2(a.spend/a.clicks, cur):'—'}</b></span><span>Conv.<br><b>${num(a.conversions)}${a.conversions?` · ${adsMoney2(a.spend/a.conversions, cur)}`:''}</b></span></div>
               <span class="badge2 ${VERDICT_CLS[v.k]}" title="${esc(v.why)}" style="align-self:flex-start">${v.l}</span></div></div>` }).join('')}</div>
-        <p class="time" style="margin-top:10px">Cada creativo se compara con el promedio de tus anuncios del período. Pasa el mouse sobre la etiqueta para ver el motivo; toca un creativo para verlo aquí mismo.</p></section>` })()}
+        <p class="time" style="margin-top:10px">La etiqueta es la misma de «¿Qué creativos escalar?»: suma todos los anuncios que usan esa pieza. Pasa el mouse sobre la etiqueta para ver el motivo; toca un creativo para verlo aquí mismo.</p></section>` })()}
     <section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">Campañas</h3><span class="time">${camps.length}</span></div>
       ${camps.length? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px;min-width:820px">
         <tr style="text-align:left;color:var(--muted);font-size:12.5px"><th style="padding:8px 6px">Campaña</th><th>Estado</th><th>Inversión</th><th>Impresiones</th><th>Clics</th><th>CTR</th><th>CPC</th><th>Conv.</th><th>Costo/conv.</th><th>Qué hacer</th></tr>
