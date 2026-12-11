@@ -537,8 +537,8 @@ async function sendLink(form){
 
 // ───────── Datos ─────────
 async function loadMe(user){
-  const { data } = await sb.from('profiles').select('id,name,color,is_team').eq('id', user.id).single();
-  me = data || {id:user.id, name:user.email.split('@')[0], color:'#3c6e8f', is_team:false};
+  const { data } = await sb.from('profiles').select('id,name,color,is_team,is_setter').eq('id', user.id).single();
+  me = data || {id:user.id, name:user.email.split('@')[0], color:'#3c6e8f', is_team:false, is_setter:false};
 }
 async function loadFeed(){
   const { data, error } = await sb.from('posts')
@@ -560,6 +560,81 @@ function startPresence(){
   channel.subscribe(s=>{ if(s==='SUBSCRIBED') channel.track({at:Date.now()}) });
 }
 
+// ───────── Agenda del setter: solo las reservas de Calendly, sin otros datos del negocio ─────────
+const SETTER_ONLY = () => !!(me && me.is_setter && !me.is_team);
+const SA = { m:0, data:null, key:null, loading:false, err:null, at:0 };
+const SA_ST = { agendada:['Agendada','#7a5cff'], reagendada:['Reagendada','#7a5cff'], realizada:['Realizada','#2c9a7a'], no_show:['No vino','#e07a52'], cancelada:['Cancelada','#8a93a6'] };
+function saRange(){
+  const base = today0(), m0 = new Date(base.getFullYear(), base.getMonth()+SA.m, 1);
+  const start = new Date(m0); start.setDate(1 - ((m0.getDay()+6)%7));
+  const end = new Date(start); end.setDate(start.getDate()+42);
+  return { m0, start, end };
+}
+async function saLoad(force){
+  const { start, end } = saRange(), key = ymd(start);
+  if(SA.loading || (!force && SA.key===key && Date.now()-SA.at < 5*60e3)) return;
+  SA.loading = true; if(SA.key!==key) SA.data = null; render();
+  try{
+    const { data, error } = await sb.functions.invoke('agenda-setter', { body:{ from:start.toISOString(), to:end.toISOString() } });
+    if(error){ let m = error.message; try{ m = (await error.context.json()).error || m }catch(e){} throw new Error(m) }
+    SA.data = data; SA.err = null; SA.key = key; SA.at = Date.now();
+  }catch(e){ SA.err = e.message }
+  SA.loading = false; if(state.tab==='Agenda') render();
+}
+function saEvent(id){
+  const e = (SA.data?.events||[]).find(x=>x.id===id); if(!e) return '';
+  const d = new Date(e.start), st = SA_ST[e.status]||[e.status,'#888'], wa = String(e.phone||'').replace(/[^\d]/g,'');
+  return `<h2 class="serif" style="font-size:24px">${esc(e.name||'(sin nombre)')}</h2>
+    <p class="time" style="margin:4px 0 14px">${cap(longDate(d))} · ${hhmm(d)}${e.end?'–'+hhmm(new Date(e.end)):''} · ${esc(e.event||'Llamada')}</p>
+    <span class="badge2" style="background:color-mix(in srgb,${st[1]} 18%,transparent);color:var(--fg)">${st[0]}</span>
+    <div style="display:grid;gap:10px;margin-top:16px;font-size:15px">
+      ${e.ig?`<div>📸 Instagram: <a href="https://instagram.com/${encodeURIComponent(e.ig)}" target="_blank" rel="noopener" style="color:var(--brand)">@${esc(e.ig)}</a></div>`:''}
+      ${e.phone?`<div>📱 Teléfono: <b>${esc(e.phone)}</b></div>`:''}
+      ${e.email?`<div>✉️ Correo: <a href="mailto:${esc(e.email)}" style="color:var(--brand)">${esc(e.email)}</a></div>`:''}
+    </div>
+    <div class="row" style="margin-top:16px">${wa.length>=8?`<a class="btn" href="https://wa.me/${wa}" target="_blank" rel="noopener">Escribir por WhatsApp</a>`:''}
+      ${e.ig?`<a class="btn line" href="https://ig.me/m/${encodeURIComponent(e.ig)}" target="_blank" rel="noopener">Abrir DM de Instagram</a>`:''}</div>`;
+}
+function setterAgendaHTML(){
+  saLoad();
+  const { m0, start } = saRange(), evs = (SA.data?.events||[]).map(e=>({...e, at:new Date(e.start)}));
+  const key = d => d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(), byDay = {}, base = today0();
+  evs.forEach(e=>{ (byDay[key(e.at)] ||= []).push(e) });
+  const cells = [];
+  for(let i=0;i<42;i++){ const d = new Date(start); d.setDate(start.getDate()+i);
+    if(i>=35 && d.getMonth()!==m0.getMonth()) break;
+    const a = byDay[key(d)]||[], out = d.getMonth()!==m0.getMonth();
+    cells.push(`<div class="calday${out?' out':''}${key(d)===key(base)?' today':''}"><span class="calnum">${d.getDate()}</span>
+      ${a.slice(0,3).map(e=>`<button class="calev${['agendada','reagendada'].includes(e.status)?'':' done'}" style="--c:${(SA_ST[e.status]||[0,'#888'])[1]}" data-sa="open" data-id="${esc(e.id)}" title="${esc(hhmm(e.at)+' · '+e.name)}"><b>${hhmm(e.at)}</b> ${esc(e.name)}</button>`).join('')}
+      ${a.length>3?`<button class="time" style="background:none;border:0;text-align:left;padding:0;cursor:pointer" data-sa="day" data-d="${ymd(d)}">+${a.length-3} más</button>`:''}</div>`) }
+  const now = new Date(), next = evs.filter(e=>e.at>=new Date(now.getTime()-36e5) && ['agendada','reagendada'].includes(e.status));
+  const today = next.filter(e=>key(e.at)===key(base));
+  const row = e => `<div class="list-row" data-sa="open" data-id="${esc(e.id)}" style="cursor:pointer"><div class="main"><b>${esc(e.name)}</b>${e.ig?` · @${esc(e.ig)}`:''}<small>${cap(longDate(e.at))} · ${hhmm(e.at)} · ${esc(e.event||'Llamada')}</small></div><span class="badge2">${(SA_ST[e.status]||[e.status])[0]}</span></div>`;
+  const status = SA.err ? `<span class="down">${esc(SA.err)}</span>` : SA.loading ? 'Actualizando desde Calendly…' : SA.data?.connected===false ? 'El equipo todavía no conectó Calendly' : SA.at ? `Actualizado ${hhmm(new Date(SA.at))}` : '';
+  return `<div class="cr-head"><div class="eyebrow">Agenda</div><span class="time">Llamadas agendadas en Calendly</span></div>
+    <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${kpi('Hoy', today.length, today.length?`la próxima a las ${hhmm(today[0].at)}`:'sin llamadas pendientes')}${kpi('Próximas', next.length, 'en este calendario')}${kpi('Este mes', evs.filter(e=>e.at.getMonth()===m0.getMonth() && e.status!=='cancelada').length, 'sin contar canceladas')}</div>
+    <section class="card panel">
+      <div class="calhead"><button class="mini-btn" data-sa="m" data-v="-1" aria-label="Mes anterior">‹</button>
+        <b class="serif" style="font-size:18px;min-width:150px;text-align:center">${cap(m0.toLocaleDateString('es',{month:'long', year:'numeric'}))}</b>
+        <button class="mini-btn" data-sa="m" data-v="1" aria-label="Mes siguiente">›</button>${SA.m?'<button class="mini-btn" data-sa="m" data-v="0">Hoy</button>':''}
+        <span class="time" style="margin-left:auto">${status}</span><button class="mini-btn" data-sa="reload" ${SA.loading?'disabled':''}>↻ Actualizar</button></div>
+      <div class="calgrid">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(d=>`<div class="calwd">${d}</div>`).join('')}${cells.join('')}</div>
+      <div class="callegend">${Object.values(SA_ST).filter((v,i,a)=>a.findIndex(x=>x[0]===v[0])===i && v[0]!=='Reagendada').map(([l,c])=>`<span style="--c:${c}">${l}</span>`).join('')}</div></section>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Próximas llamadas</h3><span class="time">${next.length}</span></div>
+      ${!SA.data && SA.loading ? '<p class="time">Cargando…</p>' : next.length ? next.map(row).join('') : '<p class="time">No hay llamadas pendientes en este mes.</p>'}</section>`;
+}
+document.addEventListener('click', e=>{
+  const t = e.target.closest('[data-sa]'); if(!t) return;
+  e.preventDefault();
+  const a = t.dataset.sa;
+  if(a==='m'){ SA.m = +t.dataset.v===0 ? 0 : SA.m + +t.dataset.v; return render() }
+  if(a==='reload') return saLoad(true);
+  if(a==='open'){ cal.modal = {kind:'html', html:saEvent(t.dataset.id)}; return render() }
+  if(a==='day'){ const d = t.dataset.d, list = (SA.data?.events||[]).filter(x=>ymd(new Date(x.start))===d);
+    cal.modal = {kind:'html', html:`<h2 class="serif" style="font-size:22px">${cap(longDate(new Date(d+'T12:00')))}</h2>${list.map(x=>`<div class="list-row" data-sa="open" data-id="${esc(x.id)}" style="cursor:pointer"><div class="main"><b>${esc(x.name)}</b><small>${hhmm(new Date(x.start))} · ${(SA_ST[x.status]||[x.status])[0]}</small></div></div>`).join('')}`}; return render() }
+});
+setInterval(()=>{ if(me && state.tab==='Agenda' && !document.hidden && !cal.modal) saLoad() }, 60e3);
+
 // ───────── Vistas ─────────
 function headerHTML(){
   return `
@@ -570,9 +645,9 @@ function headerHTML(){
       <button class="icon" title="Notificaciones" data-act="soon" data-msg="No tienes notificaciones nuevas">🔔</button>
       <button class="icon" id="theme" title="Claro / oscuro" data-act="theme">${document.documentElement.dataset.theme==='dark'?'☀️':'🌙'}</button>
       <button data-act="menu" title="Tu cuenta">${av(me,36)}</button>
-      <nav class="tabs">${TABS.filter(t=>t!=='Agencia'||me.is_team).map(t=>`<button class="tab ${t===state.tab||(t==='Agencia'&&state.tab==='CRM')?'on':''}" data-tab="${t}">${t==='Agencia'?(me.is_team?'📊 Conect.AI Equipo':'📊 Mi agencia'):t}</button>`).join('')}</nav>
+      <nav class="tabs">${(SETTER_ONLY()?['Agenda']:TABS.filter(t=>t!=='Agencia'||me.is_team)).map(t=>`<button class="tab ${t===state.tab||(t==='Agencia'&&state.tab==='CRM')?'on':''}" data-tab="${t}">${t==='Agencia'?(me.is_team?'📊 Conect.AI Equipo':'📊 Mi agencia'):t}</button>`).join('')}</nav>
     </div>
-    ${state.menu?`<div class="menu"><div>${esc(me.name)}${me.is_team?' · Equipo':''}</div><button data-act="rename">✏️ Cambiar mi nombre</button><button data-act="password">🔑 Cambiar mi contraseña</button>${me.is_team?`<button data-act="members">👥 Miembros y accesos</button>`:''}<button data-act="logout">↩️ Cerrar sesión</button></div>`:''}
+    ${state.menu?`<div class="menu"><div>${esc(me.name)}${me.is_team?' · Equipo':SETTER_ONLY()?' · Setter':''}</div><button data-act="rename">✏️ Cambiar mi nombre</button><button data-act="password">🔑 Cambiar mi contraseña</button>${me.is_team?`<button data-act="members">👥 Miembros y accesos</button>`:''}<button data-act="logout">↩️ Cerrar sesión</button></div>`:''}
 
   </header>`;
 }
@@ -657,6 +732,7 @@ function render(){
     : state.tab==='Recursos' ? resourcesHTML()
     : (state.tab==='Agencia' || state.tab==='CRM') ? agencyHTML()
     : state.tab==='Miembros' ? membersHTML()
+    : state.tab==='Agenda' ? ((me.is_team||me.is_setter) ? setterAgendaHTML() : '<div class="card empty">Esta sección es solo para el equipo.</div>')
     : `<div class="eyebrow">${state.tab}</div><div class="card soon" style="margin-top:12px"><h2 class="serif">${state.tab}</h2><p style="color:var(--muted)">Esta sección está en construcción.</p></div>`;
   // Conserva el reproductor si la lección no cambió (para que el video no se reinicie)
   const oldPlayer = document.getElementById('player');
@@ -2424,7 +2500,9 @@ async function mcall(action, extra={}){
   if(error){ let m = error.message; try{ m = (await error.context.json()).error || m }catch(e){} throw new Error(m) }
   return data;
 }
-async function loadMembers(){ try{ MB.list = (await mcall('list')).members; MB.err=null }catch(e){ MB.err=e.message; MB.list=MB.list||[] } }
+async function loadMembers(){ try{ MB.list = (await mcall('list')).members; MB.err=null;
+    const { data } = await sb.from('profiles').select('id,is_setter').eq('is_setter', true); const st = new Set((data||[]).map(x=>x.id));
+    MB.list.forEach(m=>m.is_setter = st.has(m.id)) }catch(e){ MB.err=e.message; MB.list=MB.list||[] } }
 const SCHOOL_URL = 'https://conectiaconsultora-oss.github.io/comunidad/';
 function credsModal(r, isNew){
   const first = (r.name||'').split(' ')[0];
@@ -2451,14 +2529,24 @@ function membersHTML(){
         <input class="c" name="email" type="email" required maxlength="160" placeholder="correo@cliente.com" autocomplete="off">
         <button class="btn">Crear acceso</button></form>
       ${MB.err?`<p class="down" style="margin-top:8px;font-size:14px">${esc(MB.err)}</p>`:''}</section>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Setters</h3><a href="#/agenda">Ver lo que ve un setter →</a></div>
+      <p class="time" style="font-size:14.5px">Crea su acceso arriba y luego toca <b>📅 Hacer setter</b>. Al entrar solo verá un calendario con quienes agendan en Calendly (nombre, Instagram, teléfono, correo, hora y estado). No ve el CRM, las finanzas, los anuncios, los chats ni la comunidad.</p></section>
     <section class="card panel"><div class="panel-h"><h3 class="serif">Quiénes tienen acceso</h3></div>
-      ${MB.list.map(m=>`<div class="list-row"><div class="main">${esc(m.name||'(sin nombre)')}${m.is_team?' <span class="badge">EQUIPO</span>':''}<small>${esc(m.email||'')} · último ingreso: ${fmt(m.last_sign_in_at)}</small></div>
+      ${MB.list.map(m=>`<div class="list-row"><div class="main">${esc(m.name||'(sin nombre)')}${m.is_team?' <span class="badge">EQUIPO</span>':''}${m.is_setter&&!m.is_team?' <span class="badge" style="background:#7a5cff">SETTER</span>':''}<small>${esc(m.email||'')} · último ingreso: ${fmt(m.last_sign_in_at)}</small></div>
+        ${m.id!==me.id&&!m.is_team?`<button class="mini-btn" data-mb="setter" data-id="${m.id}" data-on="${m.is_setter?0:1}" data-name="${esc(m.name||'')}">${m.is_setter?'Quitar rol setter':'📅 Hacer setter'}</button>`:''}
         ${m.id!==me.id?`<button class="mini-btn" data-mb="reset" data-id="${m.id}" data-name="${esc(m.name||'')}">🔑 Nueva contraseña</button>`:'<span class="time">Tú</span>'}</div>`).join('')}</section>`;
 }
 document.addEventListener('click', async e=>{
   const t = e.target.closest('[data-mb]'); if(!t) return;
   e.preventDefault(); e.stopPropagation();
   if(t.dataset.mb==='copy'){ const ta=$('#credMsg'); try{ await navigator.clipboard.writeText(ta.value); toast('Mensaje copiado 📋') }catch(err){ ta.select(); document.execCommand('copy'); toast('Mensaje copiado 📋') } return }
+  if(t.dataset.mb==='setter'){
+    const on = t.dataset.on==='1', who = t.dataset.name||'este miembro';
+    if(!confirm(on ? `¿Hacer setter a ${who}? Al entrar solo verá la agenda de Calendly.` : `¿Quitarle el rol de setter a ${who}? Volverá a ver la School como cualquier miembro.`)) return;
+    const { error } = await sb.rpc('miembro_set_setter', { p_user:t.dataset.id, p_on:on });
+    if(error) return toast('Error: '+error.message);
+    const m = MB.list.find(x=>x.id===t.dataset.id); if(m) m.is_setter = on; toast(on?'Ahora es setter 📅':'Rol de setter quitado'); return render();
+  }
   if(t.dataset.mb==='reset'){
     if(!confirm(`¿Generar una contraseña nueva para ${t.dataset.name||'este miembro'}? La anterior deja de funcionar.`)) return;
     try{ const r = await mcall('reset', {user_id:t.dataset.id}); credsModal({...r, name:t.dataset.name}, false) }catch(err){ toast('Error: '+err.message) }
@@ -2478,10 +2566,11 @@ async function changePassword(){
 }
 
 // ───────── Rutas (#/comunidad, #/classroom, #/curso/slug/leccion) ─────────
-const TAB_BY_PATH = {miembros:'Miembros', comunidad:'Comunidad', classroom:'Classroom', calendario:'Calendario', recursos:'Recursos', leaderboard:'Leaderboard'};
+const TAB_BY_PATH = {agenda:'Agenda', miembros:'Miembros', comunidad:'Comunidad', classroom:'Classroom', calendario:'Calendario', recursos:'Recursos', leaderboard:'Leaderboard'};
 async function route(){
   const [p0, p1, p2] = location.hash.replace(/^#\/?/,'').split('/');
   const prevSlug = cr.slug;
+  if(SETTER_ONLY() && p0!=='agenda'){ location.replace('#/agenda'); return }
   if(p0==='curso'){ state.tab='Classroom'; cr.slug=p1||null; cr.lessonId=+p2||null }
   else if(p0==='agencia' && !me.is_team){ location.replace('#/comunidad'); return }
   else if(p0==='agencia'){ B = BP; state.tab='Agencia'; B.sub = SUBS.some(x=>x[0]===p1) ? p1 : 'resumen'; cr.slug=null }
@@ -2507,6 +2596,7 @@ async function start(session){
   if(!session){ started=false; me=null; if(channel) sb.removeChannel(channel); return renderLogin() }
   if(started) return; started = true;
   await loadMe(session.user);
+  if(SETTER_ONLY()){ if(!/^#\/agenda/.test(location.hash)) history.replaceState(null,'','#/agenda'); await route(); return }
   await loadFeed();
   await route();
   startPresence();
