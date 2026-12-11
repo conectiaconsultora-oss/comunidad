@@ -756,7 +756,7 @@ async function run(promise, okMsg){
 document.addEventListener('click', async e=>{
   if(state.menu && !e.target.closest('.menu,[data-act="menu"]')){ state.menu=false; render() }
   const t = e.target.closest('[data-tab],[data-filter],[data-act],[data-win]'); if(!t || t.tagName==='FORM') return;
-  if(t.dataset.tab){ const h = t.dataset.tab==='Agencia' ? '#/agencia' : '#/'+t.dataset.tab.toLowerCase(); if(location.hash===h){ cr.slug=null; return route() } location.hash=h; return }
+  if(t.dataset.tab){ const h = t.dataset.tab==='Agencia' ? '#/agencia' : t.dataset.tab==='Agenda' ? '#/setter' : '#/'+t.dataset.tab.toLowerCase(); if(location.hash===h){ cr.slug=null; return route() } location.hash=h; return }
   if(t.dataset.filter){state.filter=t.dataset.filter;return render()}
   if(t.dataset.win){state.winType=t.dataset.win;state.composer='write';render();return $('#winTitle').focus()}
   const id = +t.closest('[data-id]')?.dataset.id, p = posts.find(x=>x.id===id);
@@ -2529,8 +2529,8 @@ function membersHTML(){
         <input class="c" name="email" type="email" required maxlength="160" placeholder="correo@cliente.com" autocomplete="off">
         <button class="btn">Crear acceso</button></form>
       ${MB.err?`<p class="down" style="margin-top:8px;font-size:14px">${esc(MB.err)}</p>`:''}</section>
-    <section class="card panel"><div class="panel-h"><h3 class="serif">Setters</h3><a href="#/agenda">Ver lo que ve un setter →</a></div>
-      <p class="time" style="font-size:14.5px">Crea su acceso arriba y luego toca <b>📅 Hacer setter</b>. Al entrar solo verá un calendario con quienes agendan en Calendly (nombre, Instagram, teléfono, correo, hora y estado). No ve el CRM, las finanzas, los anuncios, los chats ni la comunidad.</p></section>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Setters</h3><a href="#/setter">Ver lo que ve un setter →</a></div>
+      <p class="time" style="font-size:14.5px">Crea su acceso arriba, toca <b>📅 Hacer setter</b> y envíale el enlace <b>conectiaconsultora-oss.github.io/comunidad/setter/</b>. Al entrar solo verá un calendario con quienes agendan en Calendly (nombre, Instagram, teléfono, correo, hora y estado). No ve el CRM, las finanzas, los anuncios, los chats ni la comunidad.</p></section>
     <section class="card panel"><div class="panel-h"><h3 class="serif">Quiénes tienen acceso</h3></div>
       ${MB.list.map(m=>`<div class="list-row"><div class="main">${esc(m.name||'(sin nombre)')}${m.is_team?' <span class="badge">EQUIPO</span>':''}${m.is_setter&&!m.is_team?' <span class="badge" style="background:#7a5cff">SETTER</span>':''}<small>${esc(m.email||'')} · último ingreso: ${fmt(m.last_sign_in_at)}</small></div>
         ${m.id!==me.id&&!m.is_team?`<button class="mini-btn" data-mb="setter" data-id="${m.id}" data-on="${m.is_setter?0:1}" data-name="${esc(m.name||'')}">${m.is_setter?'Quitar rol setter':'📅 Hacer setter'}</button>`:''}
@@ -2566,11 +2566,11 @@ async function changePassword(){
 }
 
 // ───────── Rutas (#/comunidad, #/classroom, #/curso/slug/leccion) ─────────
-const TAB_BY_PATH = {agenda:'Agenda', miembros:'Miembros', comunidad:'Comunidad', classroom:'Classroom', calendario:'Calendario', recursos:'Recursos', leaderboard:'Leaderboard'};
+const TAB_BY_PATH = {setter:'Agenda', agenda:'Agenda', miembros:'Miembros', comunidad:'Comunidad', classroom:'Classroom', calendario:'Calendario', recursos:'Recursos', leaderboard:'Leaderboard'};
 async function route(){
   const [p0, p1, p2] = location.hash.replace(/^#\/?/,'').split('/');
   const prevSlug = cr.slug;
-  if(SETTER_ONLY() && p0!=='agenda'){ location.replace('#/agenda'); return }
+  if(SETTER_ONLY() && p0!=='setter'){ location.replace('#/setter'); return }
   if(p0==='curso'){ state.tab='Classroom'; cr.slug=p1||null; cr.lessonId=+p2||null }
   else if(p0==='agencia' && !me.is_team){ location.replace('#/comunidad'); return }
   else if(p0==='agencia'){ B = BP; state.tab='Agencia'; B.sub = SUBS.some(x=>x[0]===p1) ? p1 : 'resumen'; cr.slug=null }
@@ -2596,7 +2596,7 @@ async function start(session){
   if(!session){ started=false; me=null; if(channel) sb.removeChannel(channel); return renderLogin() }
   if(started) return; started = true;
   await loadMe(session.user);
-  if(SETTER_ONLY()){ if(!/^#\/agenda/.test(location.hash)) history.replaceState(null,'','#/agenda'); await route(); return }
+  if(SETTER_ONLY()){ if(!/^#\/setter/.test(location.hash)) history.replaceState(null,'','#/setter'); await route(); return }
   await loadFeed();
   await route();
   startPresence();
