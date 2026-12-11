@@ -1897,7 +1897,7 @@ function creativeRecsHTML({list, t}, cur){
     ${a.length ? a.map(c=>creativeRecCard(c, cur)).join('') : `<p class="time">${none}</p>`}<p class="time" style="margin-top:8px;font-size:12.5px">${how}</p></div>`;
   return `<section class="card panel" style="margin-top:18px">${head}
     <div class="two" style="margin-top:4px">
-      ${col('🚀 Para subir presupuesto', `Ya demostraron que traen ${t.conversions?'conversiones':'clics'} más baratos que el resto.`, by('scale'), 'Ningún creativo destaca con datos suficientes en este período.',
+      ${col('🚀 Para subir presupuesto', `Ya demostraron que traen ${t.conversions?'conversiones más baratas':'clics más baratos'} que el resto.`, by('scale'), 'Ningún creativo destaca con datos suficientes en este período.',
         'Sube el presupuesto <b>de a 20 % cada 2–3 días</b> y mira si el costo se mantiene. Si no está activo, reactívalo con el presupuesto que tenía.')}
       ${col('🧪 Para probar con más presupuesto', 'Van bien, pero todavía tienen pocos datos para confirmarlo.', by('test'), 'Ningún creativo nuevo promete por ahora.',
         `Dales un presupuesto chico y propio${t.conversions?`, hasta juntar al menos <b>5 conversiones</b> (unos ${adsMoney2(t.cpa*5, cur)} a tu costo promedio)`:', hasta juntar al menos <b>30 clics</b>'}. Si el costo aguanta, pasan a escalar.`)}
