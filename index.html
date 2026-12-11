@@ -501,12 +501,16 @@ function toggleTheme(){const th=document.documentElement.dataset.theme==='dark'?
 
 // ───────── Login ─────────
 let loginMode = 'password';
+// Quien llega por el enlace de setters ve «Agenda» en lugar de «School»
+const setterCtx = () => /^#\/(setter|agenda)\b/.test(location.hash) || SETTER_ONLY();
+const setTitle = () => { document.title = (setterCtx() ? 'Agenda' : 'School') + ' — Conect.AI' };
 function renderLogin(sent){
+  setTitle();
   const tab = (k,l) => `<button type="button" class="${loginMode===k?'on':''}" data-login-mode="${k}">${l}</button>`;
   $('#app').innerHTML = `
   <section class="card login">
     <img class="big-logo" src="marca/logo-512.png" alt="Conect.AI">
-    <h1 class="serif">School</h1>
+    <h1 class="serif">${setterCtx()?'Agenda':'School'}</h1>
     ${sent ? `<p style="margin-top:22px;color:var(--fg)">📬 Si ese correo tiene acceso, te enviamos un enlace a <b>${esc(sent)}</b>.<br>Ábrelo desde este mismo navegador.</p>
       <button class="btn ghost" style="margin-top:16px" data-act="loginAgain">Volver</button>` : `
     <div class="chipsel" style="margin-top:14px">${tab('password','Con contraseña')}${tab('link','Con enlace por correo')}</div>
@@ -2596,6 +2600,7 @@ async function start(session){
   if(!session){ started=false; me=null; if(channel) sb.removeChannel(channel); return renderLogin() }
   if(started) return; started = true;
   await loadMe(session.user);
+  setTitle();
   if(SETTER_ONLY()){ if(!/^#\/setter/.test(location.hash)) history.replaceState(null,'','#/setter'); await route(); return }
   await loadFeed();
   await route();
