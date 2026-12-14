@@ -1822,6 +1822,13 @@ function bizFinanzas(){
       ${kpi('Por cobrar', money(owed()), 'de todos los meses')}
       ${kpi('Gastos fijos por mes', money(sum(B.exp.filter(e=>e.monthly), e=>e.amount)), 'los mensuales')}
     </div>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Pendiente por cobrar, por cliente</h3><span class="time">${money(owed())} en total</span></div>
+      ${(()=>{ const g={}; B.inv.filter(i=>!i.paid_on).forEach(i=>{ const k=(i.client||'Sin nombre').trim(), o=g[k]||(g[k]={amt:0,n:0,old:i.issued_on}); o.amt+= +i.amount; o.n++; if(i.issued_on<o.old) o.old=i.issued_on });
+        const rows=Object.entries(g).sort((x,y)=>y[1].amt-x[1].amt);
+        return rows.length ? rows.map(([c,o])=>{ const d=Math.max(0,Math.round((today0()-dLocal(o.old))/864e5));
+          return `<div class="list-row"><div class="main">${esc(c)}<small>${o.n} ${o.n===1?'factura':'facturas'} · la más antigua de hace ${d} ${d===1?'día':'días'}</small></div>
+            <span class="amt">${money(o.amt)}</span>${d>30?'<span class="badge2 bad">+30 días</span>':''}</div>` }).join('')
+          : '<p class="time">Ningún cliente te debe. Las facturas sin fecha de cobro aparecen aquí, agrupadas por cliente.</p>' })()}</section>
     <section class="card panel"><div class="panel-h"><h3 class="serif">Facturas</h3><button class="btn" data-bz="new" data-t="invoices">＋ Cargar factura</button></div>
       ${B.inv.length? B.inv.slice(0,30).map(i=>`<div class="list-row"><div class="main">${esc(i.client)}<small>${esc(i.description||'')} ${i.description?'·':''} emitida el ${dLocal(i.issued_on).toLocaleDateString('es')}</small></div>
         <span class="amt">${money(i.amount)}</span>${i.paid_on?`<span class="badge2 ok">Cobrada</span>`:`<span class="badge2 warn">Por cobrar</span><button class="mini-btn" data-bz="paid" data-id="${i.id}">Marcar cobrada</button>`}
