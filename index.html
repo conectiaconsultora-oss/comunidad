@@ -1811,7 +1811,7 @@ function bizFinanzas(){
   B.inv.filter(i=>!i.paid_on).forEach(i=>{ const d=(today0()-dLocal(i.issued_on))/864e5; ageB[d<=30?0:d<=60?1:d<=90?2:3][1]+= +i.amount });
   if(!FIN.show) return `
     <div class="card fin-gate"><div style="font-size:34px">🔒</div><h3 class="serif" style="font-size:22px;margin:6px 0">Tus finanzas están ocultas</h3>
-      <p class="time" style="margin-bottom:14px">Facturas, gastos, ganancia y por cobrar. Para verlas te pedimos tu contraseña otra vez.</p>${finToggle()}</div>`;
+      <p class="time" style="margin-bottom:14px">Facturas, gastos, ganancia y por cobrar. Para verlas te pedimos tu contraseña otra vez.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${finToggle()}<button class="btn" data-bz="newPay">💵 Anotar pago de cliente</button></div></div>`;
   return `
     <div class="panel-h" style="margin-bottom:10px"><h3 class="serif" style="font-size:22px">Finanzas</h3>${finToggle()}<button class="btn" data-bz="newPay">💵 Anotar pago de cliente</button></div>
     <div class="kpis">
