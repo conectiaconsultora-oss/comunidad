@@ -1258,6 +1258,16 @@ const finMoney = n => FIN.show ? money(n) : `${B.set.currency} ${FIN_MASK}`;
 const finToggle = () => FIN.show
   ? `<button class="mini-btn" data-fin="hide" title="Ocultar los montos">🙈 Ocultar finanzas</button>`
   : `<button class="mini-btn" data-fin="ask" title="Pide tu contraseña">👁️ Mostrar finanzas</button>`;
+function payDebt(){
+  const f = document.querySelector('form[data-pay]'), box = f?.querySelector('[data-pay-debt]'); if(!box) return;
+  const c = (f.client.value||'').trim().toLowerCase();
+  if(!c){ const tot = owed(); box.innerHTML = tot ? `Te deben ${finMoney(tot)} en total. Escribe el cliente para ver cuánto te debe él.` : 'Ningún cliente te debe ahora.'; return }
+  const inv = B.inv.filter(i=>!i.paid_on && (i.client||'').trim().toLowerCase()===c), amt = sum(inv, i=>+i.amount);
+  box.innerHTML = inv.length
+    ? `📌 <b style="color:var(--fg)">${esc(f.client.value.trim())}</b> te debe <b style="color:var(--fg)">${finMoney(amt)}</b> en ${inv.length} ${inv.length===1?'factura':'facturas'}. Si este pago es de una de ellas, mejor usa <b>Marcar cobrada</b> en la lista de facturas.`
+    : `${esc(f.client.value.trim())} no tiene nada pendiente por cobrar.`;
+}
+document.addEventListener('input', e=>{ if(e.target.name==='client' && e.target.closest('form[data-pay]')) payDebt() });
 const finLocked = (h=170) => `<div class="fin-lock" style="min-height:${h}px"><span>🔒 Montos ocultos</span>${finToggle()}</div>`;
 const finAskHTML = () => `<h2 class="serif" style="font-size:22px">Mostrar finanzas</h2>
   <p class="time" style="margin:6px 0 14px">Por seguridad, vuelve a escribir la contraseña con la que entras a la School.</p>
@@ -2467,6 +2477,14 @@ async function bizSubmit(form){
   }
   const t = form.dataset.bzForm, x = form.dataset.id ? B[TABLE_KEY[t]].find(r=>r.id===+form.dataset.id) : null;
   const row = bizRow(t, fd, x);
+  if(t==='invoices' && !x && form.dataset.pay){
+    const left = +fd.pending_left || 0;
+    if(left < 0){ if(btn) btn.disabled=false; return toast('El pendiente no puede ser negativo') }
+    const rows = [{...row, team_shared:!!B.team}];
+    if(left > 0) rows.push({...row, team_shared:!!B.team, amount:left, paid_on:null, description:[row.description, 'saldo pendiente'].filter(Boolean).join(' · ')});
+    if(!await bizSave(sb.from('invoices').insert(rows), left>0 ? `Pago anotado. Quedan ${money(left)} por cobrar` : 'Pago anotado 💵') && btn) btn.disabled=false;
+    return;
+  }
   if(t==='calls' && isNaN(new Date(row.scheduled_at))){ if(btn) btn.disabled=false; return toast('Revisa la fecha y la hora') }
   const q = t==='agency_settings' ? (B.team ? sb.from('team_settings').update(row).eq('id', 1) : sb.from(t).upsert(row)) : x ? sb.from(t).update(row).eq('id', x.id) : sb.from(t).insert({...row, team_shared:!!B.team});
   if(!await bizSave(q) && btn) btn.disabled=false;
@@ -2498,7 +2516,13 @@ document.addEventListener('click', async e=>{
       .replace('>Cargar factura</h2>', '>Anotar pago de cliente</h2><p class="time" style="margin-bottom:8px">Se guarda como factura ya cobrada y suma a lo cobrado del mes.</p>')
       .replace('<label>Concepto</label>', '<label>Concepto (ej. mensualidad de diciembre)</label>')
       .replace('name="paid_on" value=""', `name="paid_on" value="${ymd(today0())}"`)
-      .replace('Cobrada el (vacío si no)', 'Pagado el')}; return render();
+      .replace('Cobrada el (vacío si no)', 'Pagado el')
+      .replace('<form data-bz-form="invoices"', '<form data-bz-form="invoices" data-pay="1"')
+      .replace(/(<label>Monto \([^)]*\)<\/label>)/, '<div class="pay-debt time" data-pay-debt style="margin:2px 0 8px"></div><label>Monto pagado ahora</label>')
+      .replace('<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Emitida el</label>',
+        `<label>Queda pendiente por cobrar (${B.set.currency})</label><input class="c" name="pending_left" type="number" min="0" step="0.01" placeholder="0 si pagó todo">
+         <p class="time" style="font-size:12.5px;margin:4px 0 8px">Si pagó solo una parte, escribe aquí lo que falta: se guarda como factura por cobrar a este cliente.</p>
+         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Emitida el</label>`)}; render(); payDebt(); return;
     case 'edit': cal.modal = {kind:'html', html:bizForm(tb, B[TABLE_KEY[tb]].find(r=>r.id===id))}; return render();
     case 'goal': cal.modal = {kind:'html', html:bizForm('agency_settings')}; return render();
     case 'del': if(confirm('¿Eliminar? No se puede deshacer.')) return bizSave(sb.from(tb).delete().eq('id', id), 'Eliminado'); return;
