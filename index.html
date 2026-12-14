@@ -449,6 +449,9 @@ main.narrow{max-width:860px;margin:0 auto}
   .toast{bottom:calc(16px + env(safe-area-inset-bottom));max-width:92vw;text-align:center}
   .calhead b.serif{min-width:0 !important;font-size:16px !important}
 }
+.fin-lock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--line,#d9dee8);border-radius:12px;color:var(--muted,#7a8399);font-size:14px}
+.fin-gate{text-align:center;padding:40px 20px}
+.panel-h .mini-btn[data-fin]{margin-left:auto;margin-right:10px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -1248,6 +1251,19 @@ const sum = (a, f) => a.reduce((s,x)=>s+(+f(x)||0), 0);
 const NF = (()=>{ try{ return new Intl.NumberFormat('es',{maximumFractionDigits:0, useGrouping:'always'}) }catch(e){ return new Intl.NumberFormat('es-CO',{maximumFractionDigits:0}) } })();
 const num = n => NF.format(Math.round(n||0));
 const money = n => `${B.set.currency} ${num(n)}`;
+// Finanzas ocultas por defecto; para mostrarlas se pide otra vez la contraseña (solo dura hasta recargar).
+const FIN = { show:false };
+const FIN_MASK = '••••••';
+const finMoney = n => FIN.show ? money(n) : `${B.set.currency} ${FIN_MASK}`;
+const finToggle = () => FIN.show
+  ? `<button class="mini-btn" data-fin="hide" title="Ocultar los montos">🙈 Ocultar finanzas</button>`
+  : `<button class="mini-btn" data-fin="ask" title="Pide tu contraseña">👁️ Mostrar finanzas</button>`;
+const finLocked = (h=170) => `<div class="fin-lock" style="min-height:${h}px"><span>🔒 Montos ocultos</span>${finToggle()}</div>`;
+const finAskHTML = () => `<h2 class="serif" style="font-size:22px">Mostrar finanzas</h2>
+  <p class="time" style="margin:6px 0 14px">Por seguridad, vuelve a escribir la contraseña con la que entras a la School.</p>
+  <form data-fin-form><input class="c" type="password" name="password" required autocomplete="current-password" placeholder="Tu contraseña" autofocus>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button type="button" class="btn ghost" data-cal="close">Cancelar</button><button class="btn">Mostrar →</button></div></form>
+  <p class="time" style="margin-top:12px;font-size:12.5px">¿Entras con enlace por correo y no tienes contraseña? Créala en el menú de tu foto → Cambiar mi contraseña.</p>`;
 const pct = (a,b) => b ? Math.round(a*100/b)+' %' : '—';
 const dLocal = s => new Date(s+'T12:00');
 const monthKey = d => ymd(d).slice(0,7);
@@ -1313,7 +1329,7 @@ function milestones(){
   ].map(m=>({...m, done:m.cur>=m.goal}));
 }
 const curMilestone = ms => { const i = ms.findIndex(m=>!m.done); return i<0 ? {i:ms.length-1, m:ms[ms.length-1], all:true} : {i, m:ms[i]} };
-const progTxt = m => m.money ? `${money(m.cur)} de ${money(m.goal)}` : `${Math.min(m.cur,m.goal)} de ${m.goal} ${m.unit}`;
+const progTxt = m => m.money ? `${finMoney(m.cur)} de ${money(m.goal)}` : `${Math.min(m.cur,m.goal)} de ${m.goal} ${m.unit}`;
 
 // ───────── Vistas de Mi agencia ─────────
 function agencyHTML(){
@@ -1339,15 +1355,15 @@ function bizResumen(){
     ${`<a class="card milestone" href="${bzBase()}roadmap"><span class="flag">${all?'🏆':'⚑'}</span><span class="grow"><span class="meta" style="margin:0">Hito ${i+1} de ${ms.length}</span><b style="display:block">${esc(m.t)}</b>
       <div class="bar"><i style="width:${Math.min(100,m.cur/m.goal*100)}%"></i></div></span><span class="time">${progTxt(m)}</span><span style="color:var(--brand)">→</span></a>`}
     <div class="kpis">
-      ${kpi('Cobrado este mes', money(col), `${delta(col, collected(prevK))} vs. el mes pasado`)}
-      ${kpi('Ganancia del mes', money(gan), 'cobrado − gastos')}
-      ${kpi('Por cobrar', money(owed()), 'facturado sin cobrar')}
+      ${kpi('Cobrado este mes', finMoney(col), FIN.show?`${delta(col, collected(prevK))} vs. el mes pasado`:'oculto')}
+      ${kpi('Ganancia del mes', finMoney(gan), 'cobrado − gastos')}
+      ${kpi('Por cobrar', finMoney(owed()), 'facturado sin cobrar')}
       ${kpi('Pipeline abierto', money(pipe), 'estimado de los leads vivos')}
       ${kpi('Clientes activos', act, `${won} ganados en total`)}
       ${kpi('Cierre de ventas', vDone.length?pct(vClosed, vDone.length):'—', vDone.length?`${vClosed} de ${vDone.length} calls de venta`:'sin calls de venta hechas')}
     </div>
-    <section class="card panel"><div class="panel-h"><h3 class="serif">Cobrado y gastado, 12 meses</h3><a href="${bzBase()}finanzas">Finanzas →</a></div>
-      ${barChart(months.map(x=>x.label), [{name:'Cobrado', color:'var(--brand)', values:months.map(x=>collected(x.key))},{name:'Gastado', color:'#e3a191', values:months.map(x=>spent(x.key))}], {money:true})}</section>
+    <section class="card panel"><div class="panel-h"><h3 class="serif">Cobrado y gastado, 12 meses</h3>${finToggle()}<a href="${bzBase()}finanzas">Finanzas →</a></div>
+      ${!FIN.show ? finLocked() : barChart(months.map(x=>x.label), [{name:'Cobrado', color:'var(--brand)', values:months.map(x=>collected(x.key))},{name:'Gastado', color:'#e3a191', values:months.map(x=>spent(x.key))}], {money:true})}</section>
     <div class="two">
       <section class="card panel"><div class="panel-h"><h3 class="serif">Embudo de ventas</h3><a href="${bzBase()}crm">CRM →</a></div>
         ${hbars([['Leads', B.leads.length],['A venta', B.leads.filter(l=>['venta','onboarding','proyecto'].includes(l.stage)||isWon(l)).length],['Ganados', won]])}
@@ -1793,7 +1809,11 @@ function bizFinanzas(){
   const clients = {}; B.inv.filter(i=>i.paid_on).forEach(i=>clients[i.client]=(clients[i.client]||0)+ +i.amount);
   const ageB = [['0 a 30 días',0],['31 a 60 días',0],['61 a 90 días',0],['Más de 90 días',0]];
   B.inv.filter(i=>!i.paid_on).forEach(i=>{ const d=(today0()-dLocal(i.issued_on))/864e5; ageB[d<=30?0:d<=60?1:d<=90?2:3][1]+= +i.amount });
+  if(!FIN.show) return `
+    <div class="card fin-gate"><div style="font-size:34px">🔒</div><h3 class="serif" style="font-size:22px;margin:6px 0">Tus finanzas están ocultas</h3>
+      <p class="time" style="margin-bottom:14px">Facturas, gastos, ganancia y por cobrar. Para verlas te pedimos tu contraseña otra vez.</p>${finToggle()}</div>`;
   return `
+    <div class="panel-h" style="margin-bottom:10px"><h3 class="serif" style="font-size:22px">Finanzas</h3>${finToggle()}</div>
     <div class="kpis">
       ${kpi(`Cobrado en ${mlabel}`, money(col), `${delta(col, collected(pk))} vs. el mes pasado`)}
       ${kpi('Facturado este mes', money(invoiced(mk)), `${delta(invoiced(mk), invoiced(pk))} vs. el mes pasado`)}
@@ -2607,6 +2627,30 @@ async function start(session){
   startPresence();
   setInterval(()=>{ if(!document.hidden && state.tab==='Comunidad' && !cal.modal && state.composer==='closed' && !document.activeElement?.closest?.('form')) refresh() }, 30000);
 }
+// Mostrar / ocultar finanzas. La contraseña se verifica con un cliente aparte para no tocar la sesión abierta.
+document.addEventListener('click', e=>{
+  const t = e.target.closest('[data-fin]'); if(!t) return;
+  e.preventDefault(); e.stopPropagation();
+  if(t.dataset.fin==='hide'){ FIN.show = false; render(); return toast('Finanzas ocultas') }
+  cal.modal = {kind:'html', html:finAskHTML()}; render();
+  setTimeout(()=>document.querySelector('[data-fin-form] input')?.focus(), 30);
+});
+document.addEventListener('submit', async e=>{
+  const f = e.target.closest('[data-fin-form]'); if(!f) return;
+  e.preventDefault();
+  const btn = f.querySelector('button:not([type])'); btn.disabled = true; btn.textContent = 'Verificando…';
+  const pw = f.password.value; f.password.value = '';
+  try{
+    const { data:{ user } } = await sb.auth.getUser();
+    if(!user?.email) throw new Error('sin sesión');
+    const chk = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth:{ persistSession:false, autoRefreshToken:false, detectSessionInUrl:false, storageKey:'fin-check' } });
+    const { error } = await chk.auth.signInWithPassword({ email:user.email, password:pw });
+    if(error){ btn.disabled = false; btn.textContent = 'Mostrar →'; return toast(/invalid/i.test(error.message) ? 'Contraseña incorrecta' : 'No se pudo verificar: '+error.message) }
+    chk.auth.signOut({ scope:'local' }).catch(()=>{});
+    FIN.show = true; cal.modal = null; render(); toast('Finanzas visibles');
+  }catch(err){ btn.disabled = false; btn.textContent = 'Mostrar →'; toast('No se pudo verificar: '+err.message) }
+}, true);
+
 sb.auth.onAuthStateChange((_event, session)=>{ setTimeout(()=>start(session), 0) });
 </script>
 </body>
