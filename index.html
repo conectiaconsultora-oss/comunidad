@@ -461,6 +461,11 @@ button,input,select,textarea{font-family:inherit}
 .aibox[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
 .aibox[open]>summary{margin-bottom:10px}
 .aibox>summary:focus-visible{outline:2px solid var(--brand);outline-offset:4px}
+select.c.mes{width:auto;max-width:100%;padding:7px 12px;border-radius:999px;font-size:13.5px}
+select.c.mes.on{border-color:var(--brand);color:var(--brand);font-weight:600}
+select.c.mes option{background:var(--surface);color:var(--fg);font-weight:400}
+:root[data-theme="dark"] select.c.mes{color-scheme:dark}
+.mesbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 /* Menú lateral único: secciones + módulos del equipo (en pantallas chicas siguen las filas de arriba) */
 .side{display:none}
 @media(min-width:1000px){
@@ -842,25 +847,25 @@ function postHTML(p){
 }
 
 function communityHTML(){
-  const list = posts.filter(p => state.filter==='Todos' || (state.filter==='Anuncios'&&p.type==='anuncio') || (state.filter==='Wins'&&p.type==='win'));
+  const list = posts.filter(p => !state.mes || inMes(p.created_at, state.mes)).filter(p => state.filter==='Todos' || (state.filter==='Anuncios'&&p.type==='anuncio') || (state.filter==='Wins'&&p.type==='win'));
   const first = me.name.split(' ')[0];
   return `
     <div class="eyebrow">Comunidad</div>
     <div class="hero"><h1 class="serif">Hola, ${esc(first)}</h1><span class="pill"><b>${members}</b> miembros · <span class="dot"></span><b id="onlineN">${online}</b> online</span></div>
     ${composerHTML()}
-    <div class="filters">${['Todos','Anuncios','Wins'].map(f=>`<button class="tab ${f===state.filter?'on':''}" data-filter="${f}">${f}</button>`).join('')}</div>
-    ${list.length? list.map(postHTML).join('') : `<div class="card empty">Todavía no hay publicaciones aquí. ¡Comparte la primera win!</div>`}`;
+    <div class="filters">${['Todos','Anuncios','Wins'].map(f=>`<button class="tab ${f===state.filter?'on':''}" data-filter="${f}">${f}</button>`).join('')}</div><span style="display:inline-block;margin-left:10px">${mesSel('post', state.mes||'', 'Todos los meses')}</span>
+    ${list.length? list.map(postHTML).join('') : `<div class="card empty">${state.mes?`No hay publicaciones en ${mesLbl(state.mes)}.`:'Todavía no hay publicaciones aquí. ¡Comparte la primera win!'}</div>`}`;
 }
 
 function leaderboardHTML(){
   const score = {};
-  posts.filter(p=>p.type==='win' && p.author).forEach(p=>{const k=p.author.id;score[k]=score[k]||{a:p.author,w:0,f:0};score[k].w++;score[k].f+=p.fires.length});
+  posts.filter(p=>p.type==='win' && p.author && (!state.mes || inMes(p.created_at, state.mes))).forEach(p=>{const k=p.author.id;score[k]=score[k]||{a:p.author,w:0,f:0};score[k].w++;score[k].f+=p.fires.length});
   const rows = Object.values(score).sort((a,b)=>b.w-a.w||b.f-a.f);
-  return `<div class="eyebrow">Leaderboard</div><div class="hero"><h1 class="serif">Ranking de wins</h1></div>
+  return `<div class="eyebrow">Leaderboard</div><div class="hero"><h1 class="serif">Ranking de wins</h1>${mesSel('post', state.mes||'', 'Todos los meses')}</div>
   <div class="card" style="padding:8px 20px">${rows.length?rows.map((r,i)=>`
     <div style="display:flex;align-items:center;gap:12px;padding:12px 0;${i?'border-top:1px solid var(--border)':''}">
       <b style="width:24px;font-weight:700">${['🥇','🥈','🥉'][i]||i+1}</b>${av(r.a,36)}<span style="flex:1;font-weight:600">${esc(r.a.name)}</span>
-      <span class="time">${r.w} win${r.w>1?'s':''} · 🔥 ${r.f}</span></div>`).join(''):'<div class="empty">Sin wins todavía.</div>'}</div>`;
+      <span class="time">${r.w} win${r.w>1?'s':''} · 🔥 ${r.f}</span></div>`).join(''):`<div class="empty">${state.mes?`Sin wins en ${mesLbl(state.mes)}.`:'Sin wins todavía.'}</div>`}</div>`;
 }
 
 function render(){
@@ -1416,6 +1421,8 @@ const isWon = l => !!l.won_at;
 const isActiveClient = l => ['onboarding','proyecto'].includes(l.stage);
 function monthsBack(n){ const out=[], d=today0(); d.setDate(1); for(let i=n-1;i>=0;i--){ const x=new Date(d.getFullYear(), d.getMonth()-i, 1); out.push({key:monthKey(x), label:x.toLocaleDateString('es',{month:'short'}).replace('.','')}) } return out }
 function weeksBack(n){ const out=[], d=today0(); d.setDate(d.getDate()-((d.getDay()+6)%7)); for(let i=n-1;i>=0;i--){ const s=new Date(d.getTime()-i*WEEK); out.push({start:s, end:new Date(s.getTime()+WEEK), label:`${s.getDate()}/${s.getMonth()+1}`}) } return out }
+function weeksOf(k){ const [a,m] = k.split('-').map(Number), end = new Date(a,m,1), out = []; let d = new Date(a,m-1,1); d.setDate(d.getDate()-((d.getDay()+6)%7));
+  while(d<end){ const e = new Date(d.getFullYear(), d.getMonth(), d.getDate()+7); out.push({start:d, end:e, label:`${d.getDate()}/${d.getMonth()+1}`}); d = e } return out }
 const collected = k => sum(B.inv.filter(i=>i.paid_on && i.paid_on.startsWith(k)), i=>i.amount);
 const invoiced = k => sum(B.inv.filter(i=>i.issued_on.startsWith(k)), i=>i.amount);
 const spent = k => sum(B.exp.filter(e=> e.monthly ? e.spent_on.slice(0,7)<=k : e.spent_on.startsWith(k)), e=>e.amount);
@@ -1486,21 +1493,57 @@ function agencyHTML(){
     ${view()}`;
 }
 
+// ───────── Filtro por mes: compartido por los módulos del equipo. Sin mes, cada vista usa su período normal ─────────
+const mesLbl = (k, y=true) => { const [a,m] = k.split('-').map(Number); return new Date(a, m-1, 1).toLocaleDateString('es', y?{month:'long', year:'numeric'}:{month:'long'}) };
+const mesAdd = (k, n) => { const [a,m] = k.split('-').map(Number); return monthKey(new Date(a, m-1+n, 1)) };
+const inMes = (v, k) => !!v && (String(v).length<=10 ? String(v).startsWith(k) : monthKey(new Date(v))===k);
+function per(sp=B){
+  const now = new Date();
+  if(!sp.mes) { const from = new Date(now.getTime()-sp.range*864e5); return {key:sp.range, from, to:now, prev:new Date(from.getTime()-sp.range*864e5), n:sp.range, last:today0(), label:`${sp.range} días`, antes:`${sp.range} días antes`} }
+  const [a,m] = sp.mes.split('-').map(Number), from = new Date(a,m-1,1), to = new Date(a,m,1), end = new Date(a,m,0), last = end<today0() ? end : today0();
+  return {key:sp.mes, from, to, prev:new Date(a,m-2,1), n:last.getDate(), last, label:mesLbl(sp.mes), antes:mesLbl(mesAdd(sp.mes,-1), false)};
+}
+const inPer = (d, P=per()) => { const x = new Date(d); return x>=P.from && (!B.mes || x<P.to) };
+const perDays = (P=per(), max=999) => { const n = Math.min(max, P.n); return Array.from({length:n}, (_,i)=>new Date(P.last.getFullYear(), P.last.getMonth(), P.last.getDate()-(n-1-i))) };
+function mesOpts(val, blank, back=12, fwd=0){
+  const cur = monthKey(today0()), ks = []; for(let i=fwd;i>=-back;i--) ks.push(mesAdd(cur,i));
+  if(val && !ks.includes(val)) ks.push(val);
+  return `<option value="">${blank}</option>${ks.map(k=>`<option value="${k}"${k===val?' selected':''}>${cap(mesLbl(k))}</option>`).join('')}`;
+}
+const mesSel = (which, val, blank, back, fwd) => `<select class="c mes${val?' on':''}" data-mes="${which}" aria-label="Filtrar por mes">${mesOpts(val, blank, back, fwd)}</select>`;
+const bizMesBack = () => { const ds = [...B.inv.map(i=>i.issued_on), ...B.exp.map(e=>e.spent_on), ...B.calls.map(c=>c.scheduled_at), ...B.leads.map(l=>l.first_contact_at||l.created_at)].filter(Boolean).map(d=>String(d).slice(0,7)).sort(), t = today0();
+  return ds.length ? Math.min(36, Math.max(12, (t.getFullYear()-+ds[0].slice(0,4))*12 + t.getMonth()+1 - +ds[0].slice(5,7))) : 12 };
+const bizMes = blank => mesSel('biz', B.mes||'', blank, bizMesBack());
+const rangeSel = () => `<span class="chipsel">${[7,30,90].map(n=>`<button class="${!B.mes && B.range===n?'on':''}" data-bz="range" data-v="${n}">${n} días</button>`).join('')}</span>${bizMes('Elegir mes')}`;
+const mesBar = (blank, txt='') => `<div class="mesbar"><span class="time">${txt}</span>${bizMes(blank)}</div>`;
+document.addEventListener('change', e=>{
+  const w = e.target.dataset?.mes, v = e.target.value; if(!w) return;
+  if(w==='proj') B.pmes = v;
+  else if(w==='post') state.mes = v;
+  else {
+    B.mes = v; SI.all = AG.all = false;
+    const t = today0(); B.calMonth = v ? (+v.slice(0,4)-t.getFullYear())*12 + +v.slice(5,7)-1-t.getMonth() : 0;
+    if(B.sub==='resumen' && me.is_team) zEnsure().then(()=>{ if(B.z.connected) adsEnsure() });
+  }
+  render();
+});
+
 function bizResumen(){
-  const ms = milestones(), {i, m, all} = curMilestone(ms), mk = monthKey(today0()), months = monthsBack(12), prevK = months[10].key;
+  const ms = milestones(), {i, m, all} = curMilestone(ms), M = B.mes, mk = M || monthKey(today0()), months = monthsBack(12), prevK = mesAdd(mk,-1), BC = M ? B.calls.filter(c=>inMes(c.scheduled_at,M)) : B.calls, BL = M ? B.leads.filter(l=>inMes(leadAt(l).toISOString(),M)) : B.leads, wonL = BL.filter(isWon).length;
   const col = collected(mk), gan = col - spent(mk), won = B.leads.filter(isWon).length, act = B.leads.filter(isActiveClient).length;
   const pipe = sum(B.leads.filter(l=>['discovery','venta'].includes(l.stage)), l=>l.value);
-  const vDone = B.calls.filter(c=>c.kind==='venta' && doneCall(c)), vClosed = vDone.filter(c=>c.outcome==='cerrada').length;
-  const att = B.calls.filter(c=>doneCall(c)||c.outcome==='no_show'), wk = weeksBack(8), now = new Date();
-  const from30 = new Date(now.getTime()-30*864e5), pub30 = B.cont.filter(c=>c.status==='publicado' && c.publish_at && new Date(c.publish_at)>=from30);
+  const vDone = BC.filter(c=>c.kind==='venta' && doneCall(c)), vClosed = vDone.filter(c=>c.outcome==='cerrada').length;
+  const att = BC.filter(c=>doneCall(c)||c.outcome==='no_show'), wk = M ? weeksOf(M) : weeksBack(8), now = new Date();
+  const from30 = new Date(now.getTime()-30*864e5), pub30 = B.cont.filter(c=>c.status==='publicado' && c.publish_at && (M ? inMes(c.publish_at,M) : new Date(c.publish_at)>=from30));
   const upcoming = B.calls.filter(c=>c.outcome==='pendiente' && new Date(c.scheduled_at)>=now).slice(0,4);
   const projs = B.proj.filter(p=>p.status==='activo').slice(0,4);
   const ls = (cr.courses||[]).flatMap(allLessons), dn = ls.filter(l=>cr.done.has(l.id)), mins = sum(dn, l=>l.duration_min);
   return `
     ${`<a class="card milestone" href="${bzBase()}roadmap"><span class="flag">${all?'🏆':'⚑'}</span><span class="grow"><span class="meta" style="margin:0">Hito ${i+1} de ${ms.length}</span><b style="display:block">${esc(m.t)}</b>
       <div class="bar"><i style="width:${Math.min(100,m.cur/m.goal*100)}%"></i></div></span><span class="time">${progTxt(m)}</span><span style="color:var(--brand)">→</span></a>`}
+    ${mesBar('Mes actual', M ? `Cobros, calls, leads y contenido de ${mesLbl(M)}` : '')}
     <div class="kpis">
-      ${kpi('Cobrado este mes', finMoney(col), FIN.show?`${delta(col, collected(prevK))} vs. el mes pasado`:'oculto')}
+      ${kpi(M?`Cobrado en ${mesLbl(M,false)}`:'Cobrado este mes', finMoney(col), FIN.show?`${delta(col, collected(prevK))} vs. el mes anterior`:'oculto')}
       ${kpi('Ganancia del mes', finMoney(gan), 'cobrado − gastos')}
       ${kpi('Por cobrar', finMoney(owed()), 'facturado sin cobrar')}
       ${kpi('Pipeline abierto', money(pipe), 'estimado de los leads vivos')}
@@ -1511,13 +1554,13 @@ function bizResumen(){
       ${!FIN.show ? finLocked() : barChart(months.map(x=>x.label), [{name:'Cobrado', color:'var(--brand)', values:months.map(x=>collected(x.key))},{name:'Gastado', color:'#e3a191', values:months.map(x=>spent(x.key))}], {money:true})}</section>
     <div class="two">
       <section class="card panel"><div class="panel-h"><h3 class="serif">Embudo de ventas</h3><a href="${bzBase()}crm">CRM →</a></div>
-        ${hbars([['Leads', B.leads.length],['A venta', B.leads.filter(l=>['venta','onboarding','proyecto'].includes(l.stage)||isWon(l)).length],['Ganados', won]])}
+        ${hbars([['Leads', BL.length],['A venta', BL.filter(l=>['venta','onboarding','proyecto'].includes(l.stage)||isWon(l)).length],['Ganados', wonL]])}
         <p class="time" style="margin-top:12px">Asistencia a las calls: ${pct(att.filter(doneCall).length, att.length)}</p></section>
       <section class="card panel"><div class="panel-h"><h3 class="serif">Calls por semana</h3><a href="${bzBase()}calls">Calls →</a></div>
-        ${barChart(wk.map(w=>w.label), Object.keys(KINDS).map(k=>({name:KINDS[k], color:KCOL[k], values:wk.map(w=>B.calls.filter(c=>c.kind===k && new Date(c.scheduled_at)>=w.start && new Date(c.scheduled_at)<w.end).length)})))}</section>
+        ${barChart(wk.map(w=>w.label), Object.keys(KINDS).map(k=>({name:KINDS[k], color:KCOL[k], values:wk.map(w=>BC.filter(c=>c.kind===k && new Date(c.scheduled_at)>=w.start && new Date(c.scheduled_at)<w.end).length)})))}</section>
     </div>
     <div class="two">
-      <section class="card panel"><div class="panel-h"><h3 class="serif">Contenido, 30 días</h3><a href="${bzBase()}contenido">Contenido →</a></div>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Contenido, ${M?mesLbl(M):'30 días'}</h3><a href="${bzBase()}contenido">Contenido →</a></div>
         <div class="kpis" style="grid-template-columns:1fr 1fr;margin:0">${kpi('Vistas', sum(pub30,c=>c.views).toLocaleString('es',{useGrouping:'always'}))}${kpi('Publicados', pub30.length)}</div>
         ${hbars(['tofu','mofu','bofu'].map(f=>[f.toUpperCase(), pub30.filter(c=>c.funnel===f).length]))}</section>
       <section class="card panel"><div class="panel-h"><h3 class="serif">Próximas calls</h3><a href="${bzBase()}calls">Agenda →</a></div>
@@ -1526,7 +1569,7 @@ function bizResumen(){
     <div class="two">
       <section class="card panel"><div class="panel-h"><h3 class="serif">Proyectos en curso</h3><a href="${bzBase()}proyectos">Proyectos →</a></div>
         ${projs.length? projs.map(p=>{const ts=B.tasks.filter(t=>t.project_id===p.id); return `<div class="hrow"><span>${esc(p.client)} · ${esc(p.title)}</span><b>${ts.filter(t=>t.done).length}/${ts.length}</b><div class="bar"><i style="width:${ts.length?ts.filter(t=>t.done).length/ts.length*100:0}%"></i></div></div>`}).join('') : '<p class="time">Sin proyectos en curso.</p>'}</section>
-      ${me.is_team ? `<section class="card panel"><div class="panel-h"><h3 class="serif">Anuncios de Meta, ${B.range} días</h3><a href="${bzBase()}anuncios">Anuncios →</a></div>${adsMiniHTML()}</section>`
+      ${me.is_team ? `<section class="card panel"><div class="panel-h"><h3 class="serif">Anuncios de Meta, ${per().label}</h3><a href="${bzBase()}anuncios">Anuncios →</a></div>${adsMiniHTML()}</section>`
       : `<section class="card panel"><div class="panel-h"><h3 class="serif">Tu avance en el programa</h3><a href="#/classroom">Classroom →</a></div>
         <div class="kpis" style="grid-template-columns:1fr 1fr 1fr;margin:0">${kpi('Avance', pct(dn.length, ls.length))}${kpi('Clases', `${dn.length}/${ls.length}`)}${kpi('Horas', Math.round(mins/60*10)/10+' h')}</div>
         ${hbars((cr.courses||[]).map(c=>{const s=stats(c); return [c.title, s.pct, `${s.d}/${s.t}`]}), v=>v+' %')}</section>`}
@@ -1558,15 +1601,15 @@ async function syncLeads(){
 function leadFunnelHTML(){
   if(B.team) return '';
   calEnsure();
-  const C = BP.cal, r = B.range, from = new Date(Date.now()-r*864e5);
-  const L = B.leads.filter(l=>leadAt(l)>=from);
+  const C = BP.cal, P = per();
+  const L = B.leads.filter(l=>inPer(leadAt(l),P));
   const sent = L.filter(l=>l.calendly_sent_at), booked = L.filter(l=>l.call_status), went = L.filter(l=>l.call_status==='asistio'), ns = L.filter(l=>l.call_status==='no_show'), clients = L.filter(isWon);
   const fol = L.filter(l=>l.follower===true).length, newp = L.filter(l=>l.follower===false).length, unk = L.length-fol-newp;
   const rate = (a,b) => b ? Math.round(a*100/b)+' %' : '—';
   const last = C.lastSync;
   return `
     <section class="card panel"><div class="panel-h"><h3 class="serif">Leads de Instagram</h3>
-      <span class="chipsel">${[7,30,90].map(n=>`<button class="${r===n?'on':''}" data-bz="range" data-v="${n}">${n} días</button>`).join('')}</span>
+      ${rangeSel()}
       <button class="btn" data-bz="syncLeads" ${C.syncing?'disabled':''}>${C.syncing?'Sincronizando…':'↻ Traer leads'}</button></div>
       <p class="time" style="font-size:14px">Trae a quienes nos escribieron por DM, comentaron una publicación o respondieron una historia, y detecta si venían de un anuncio. ${C.last?`Última sincronización de Calendly: ${new Date(C.last).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}.`:''}</p>
       ${last && !last.error ? `<p class="time" style="margin-top:6px">Revisé ${last.conversaciones} conversaciones, ${last.comentarios} comentarios y ${last.calendly} llamadas de Calendly. ${last.avisos?.length?`<span class="down">Avisos: ${esc(last.avisos.slice(0,3).join(' · '))}</span>`:''}</p>`:''}
@@ -1606,8 +1649,9 @@ const AG_LBL = { crear:'Iniciando', escalar:'Ya tiene agencia', '1-2':'1–2 cli
   semana:'Urgente: esta semana', semanas:'En 2–4 semanas', meses:'En 1–3 meses', explorando:'Explorando',
   yo:'Decide solo', socio:'Con socio/a', '<300':'Invierte < USD 300', '300-800':'Invierte USD 300–800', '800-1500':'Invierte USD 800–1.500', '1500+':'Invierte + USD 1.500' };
 async function agEnsure(force){
-  if(AG.loading || (AG.loaded && !force)) return; AG.loading = true;
-  const { data, error } = await sb.from('agenda_respuestas').select('*').order('created_at', { ascending:false }).limit(300);
+  const key = B.mes||'', P = per(); if(AG.loading || (AG.loaded && AG.key===key && !force)) return; AG.loading = true; if(AG.key!==key) AG.loaded = false; AG.key = key;
+  let q = sb.from('agenda_respuestas').select('*'); if(key) q = q.gte('created_at', P.from.toISOString()).lt('created_at', P.to.toISOString());
+  const { data, error } = await q.order('created_at', { ascending:false }).limit(300);
   AG.loading = false; AG.loaded = true; AG.err = error?.message || null; AG.rows = data || [];
   if(state.tab==='Agencia' && B.sub==='crm') render();
 }
@@ -1664,11 +1708,11 @@ const SI = { loaded:false, loading:false, leads:[], msgs:[], err:null, open:null
 const SI_PERFIL = { segundo_ingreso:'Busca un segundo ingreso', profesional_ia:'Profesional que quiere sumar IA', agencia:'Ya tiene agencia', dueno_negocio:'Dueño de negocio' };
 const SI_EST = { activo:['💬 Conversando',''], agendado:['📅 Agendó','ok'], nutrir:['🌱 Nutrir','warn'], descartado:['🚫 Descartado','bad'], pausado:['✋ Con el equipo','warn'] };
 async function siEnsure(force){
-  if(SI.loading || (SI.loaded && !force)) return; SI.loading = true;
-  const since = new Date(Date.now() - 90*864e5).toISOString();
+  const key = B.mes||'90'; if(SI.loading || (SI.loaded && SI.key===key && !force)) return; SI.loading = true; if(SI.key!==key) SI.loaded = false; SI.key = key;
+  const P = per(), since = (B.mes ? P.from : new Date(Date.now() - 90*864e5)).toISOString(), until = (B.mes ? P.to : new Date(Date.now()+864e5)).toISOString();
   const [l, m] = await Promise.all([
-    sb.from('setter_leads').select('conversation_id, username, name, status, status_reason, perfil, ficha, link_sent_at, booked_at, last_incoming_at, last_bot_at, created_at').gte('created_at', since).order('created_at', { ascending:false }).limit(1000),
-    sb.from('setter_messages').select('conversation_id, role, text, created_at').gte('created_at', since).order('created_at', { ascending:false }).limit(5000) ]);
+    sb.from('setter_leads').select('conversation_id, username, name, status, status_reason, perfil, ficha, link_sent_at, booked_at, last_incoming_at, last_bot_at, created_at').gte('created_at', since).lt('created_at', until).order('created_at', { ascending:false }).limit(1000),
+    sb.from('setter_messages').select('conversation_id, role, text, created_at').gte('created_at', since).lt('created_at', until).order('created_at', { ascending:false }).limit(5000) ]);
   SI.loading = false; SI.loaded = true; SI.err = l.error?.message || m.error?.message || null; SI.leads = l.data || []; SI.msgs = m.data || [];
   await aiLoad();
   if(state.tab==='Agencia' && B.sub==='crm') render();
@@ -1703,7 +1747,7 @@ function aiHTML(){
       busy ? 'Claude está leyendo las conversaciones. Tarda 1 o 2 minutos; puedes seguir usando el CRM.'
       : a?.status==='listo' ? `${when} · ${a.conversaciones} conversaciones de los últimos ${a.dias} días`
       : a?.status==='error' ? `<span class="down">El último intento falló: ${esc(a.error||'')}</span>`
-      : `Lee los chats del agente y te dice qué objeciones aparecen, dónde se caen los leads, qué hace mal el agente y qué cambiar.`}</small></div>${btn}</div>`;
+      : `Lee los chats del agente y te dice qué objeciones aparecen, dónde se caen los leads, qué hace mal el agente y qué cambiar.`}${B.mes && !busy ? ` <br>El análisis siempre lee los últimos ${B.range} días, no el mes elegido.` : ''}</small></div>${btn}</div>`;
   if(!r) return box(top);
   const li = (arr, f) => (arr||[]).length ? arr.map(f).join('') : '<p class="time">Nada destacable.</p>';
   return box(`${top}
@@ -1727,13 +1771,13 @@ function aiHTML(){
 }
 function setterInsightsHTML(){
   siEnsure();
-  const head = `<div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">Insights del chat</h3><span class="time">DMs que atendió el agente · ${B.range} días</span>
+  const head = `<div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">Insights del chat</h3><span class="time">DMs que atendió el agente · ${per().label}</span>
     <button class="mini-btn" style="margin-left:auto" data-bz="siReload">↻ Actualizar</button></div>`;
   if(SI.err) return `<section class="card panel">${head}<p class="down">${esc(SI.err)}</p></section>`;
   if(!SI.loaded) return `<section class="card panel">${head}<p class="time">Cargando…</p></section>`;
-  const from = new Date(Date.now() - B.range*864e5);
-  const L = SI.leads.filter(l=>new Date(l.created_at)>=from), ids = new Set(L.map(l=>l.conversation_id));
-  const M = SI.msgs.filter(m=>new Date(m.created_at)>=from), MI = M.filter(m=>ids.has(m.conversation_id));
+  const P = per();
+  const L = SI.leads.filter(l=>inPer(l.created_at,P)), ids = new Set(L.map(l=>l.conversation_id));
+  const M = SI.msgs.filter(m=>inPer(m.created_at,P)), MI = M.filter(m=>ids.has(m.conversation_id));
   if(!L.length) return `<section class="card panel">${head}<p class="time">Todavía no hay conversaciones del agente en este periodo.</p></section>`;
   const byConv = {}; MI.forEach(m=>{ (byConv[m.conversation_id] ||= []).push(m) });
   const answered = L.filter(l=>l.last_bot_at), withInfo = L.filter(l=>Object.keys(l.ficha||{}).some(k=>!['preferencia_horario'].includes(k))),
@@ -1748,7 +1792,7 @@ function setterInsightsHTML(){
   const blocks = [['Madrugada (0–6 h)',0,6],['Mañana (6–12 h)',6,12],['Tarde (12–18 h)',12,18],['Noche (18–24 h)',18,24]].map(([l,a,b])=>[l, hours.slice(a,b).reduce((x,y)=>x+y,0)]);
   const peak = hours.indexOf(Math.max(...hours));
   // mensajes por día (últimos 14 días o el rango si es menor)
-  const nd = Math.min(14, B.range), days = [...Array(nd)].map((_,i)=>{ const d = today0(); d.setDate(d.getDate()-(nd-1-i)); return d });
+  const days = perDays(P, B.mes?31:14);
   const dayKey = d => d.toDateString();
   const perDay = role => days.map(d=>M.filter(m=>m.role===role && dayKey(new Date(m.created_at))===dayKey(d)).length);
   const reasons = siTop([...derived, ...nutrir, ...desc].map(l=>siReason(l.status_reason)), 6);
@@ -1797,7 +1841,7 @@ function setterInsightsHTML(){
 }
 function agendaHTML(){
   agEnsure();
-  const from = new Date(Date.now() - B.range*864e5), R = AG.rows.filter(r=>new Date(r.created_at)>=from);
+  const P = per(), R = AG.rows.filter(r=>inPer(r.created_at,P));
   const ok = R.filter(r=>r.califica===true), booked = R.filter(r=>r.agendo_at), out = R.filter(r=>r.califica===false), inc = R.filter(r=>r.califica==null);
   const rate = (a,b) => b ? Math.round(a*100/b)+' %' : '—';
   const wa = n => 'https://wa.me/' + String(n||'').replace(/\D/g,'');
@@ -1817,7 +1861,7 @@ function agendaHTML(){
       <td style="min-width:150px"><div class="agbar"><i style="width:${pc}%" class="${cls}"></i></div><small><b>${p.done} de ${p.total}</b> · ${esc(p.where)}</small></td>
       <td><span class="badge2 ${cls}">${st}</span>${r.califica===false&&r.motivo?`<small>${esc(r.motivo.split('→').pop().trim())}</small>`:''}</td>
       <td>${r.whatsapp?`<a class="mini-btn" href="${wa(r.whatsapp)}" target="_blank" rel="noopener" style="text-decoration:none">WhatsApp</a>`:''}</td></tr>` };
-  return `<section class="card panel"><div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">Embudo de agenda</h3><span class="time">postulaciones · ${B.range} días</span>
+  return `<section class="card panel"><div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">Embudo de agenda</h3><span class="time">postulaciones · ${P.label}</span>
       <button class="mini-btn" style="margin-left:auto" data-bz="agReload">↻ Actualizar</button></div>
     <div class="list-row"><div class="main">Link para la bio<small>${esc(AG_URL)}</small></div><button class="mini-btn" data-bz="agCopy" data-v="${esc(AG_URL)}">Copiar</button></div>
     <div class="list-row"><div class="main">Link para webinar o DMs<small>${esc(AG_URL)}?v=webinar</small></div><button class="mini-btn" data-bz="agCopy" data-v="${esc(AG_URL)}?v=webinar">Copiar</button></div>
@@ -1838,37 +1882,39 @@ function agendaHTML(){
 }
 
 function bizCRM(){
-  const now = today0(), mk = monthKey(now), months = monthsBack(6), prevK = months[4].key;
-  const live = B.leads.filter(l=>['discovery','venta'].includes(l.stage)), active = B.leads.filter(l=>!['perdido','no_show'].includes(l.stage));
-  const won = B.leads.filter(isWon), lost = B.leads.filter(l=>l.stage==='perdido'), wonM = k => B.leads.filter(l=>l.won_at && monthKey(new Date(l.won_at))===k).length;
-  const sources = {}; B.leads.forEach(l=>{ const s=l.source||'Sin origen'; sources[s]=(sources[s]||0)+1 });
+  const M = B.mes, mk = M || monthKey(today0()), months = monthsBack(6), prevK = mesAdd(mk,-1);
+  const LS = M ? B.leads.filter(l=>inMes(leadAt(l).toISOString(),M)) : B.leads; // con un mes elegido, los leads que entraron ese mes
+  const live = LS.filter(l=>['discovery','venta'].includes(l.stage)), active = LS.filter(l=>!['perdido','no_show'].includes(l.stage));
+  const won = LS.filter(isWon), lost = LS.filter(l=>l.stage==='perdido'), wonM = k => B.leads.filter(l=>l.won_at && monthKey(new Date(l.won_at))===k).length;
+  const sources = {}; LS.forEach(l=>{ const s=l.source||'Sin origen'; sources[s]=(sources[s]||0)+1 });
   return `
     <div class="panel-h"><h3 class="serif" style="font-size:24px">Tu CRM</h3><button class="btn" data-bz="new" data-t="leads">＋ Nuevo lead</button></div>
     ${leadFunnelHTML()}
     ${me.is_team ? setterHTML() + setterInsightsHTML() : ''}
     ${me.is_team ? agendaHTML() : ''}
+    ${M?`<p class="time" style="margin:0 0 12px">Lo que sigue cuenta solo los leads que entraron en ${mesLbl(M)}.</p>`:''}
     <div class="kpis">
       ${kpi('Pipeline abierto', money(sum(live,l=>l.value)), 'en discovery y venta')}
-      ${kpi('Leads activos', active.length, `${B.leads.filter(l=>monthKey(new Date(l.created_at))===mk).length} nuevos este mes`)}
-      ${kpi('Ganados este mes', wonM(mk), `${wonM(prevK)} el mes pasado`)}
+      ${kpi('Leads activos', active.length, M ? `de ${LS.length} que entraron` : `${B.leads.filter(l=>monthKey(new Date(l.created_at))===mk).length} nuevos este mes`)}
+      ${kpi(M?`Ganados en ${mesLbl(M,false)}`:'Ganados este mes', wonM(mk), `${wonM(prevK)} el mes anterior`)}
       ${kpi('Tasa de cierre', pct(won.length, won.length+lost.length), won.length+lost.length?'ganados sobre definidos':'sin leads definidos')}
       ${kpi('Ticket promedio', won.length?money(sum(won,l=>l.value)/won.length):'—', 'por cliente ganado')}
-      ${kpi('No se presentaron', B.leads.filter(l=>l.stage==='no_show').length)}
+      ${kpi('No se presentaron', LS.filter(l=>l.stage==='no_show').length)}
     </div>
     <div class="two">
       <section class="card panel"><div class="panel-h"><h3 class="serif">Leads nuevos y ganados por mes</h3></div>
         ${barChart(months.map(x=>x.label), [{name:'Nuevos', color:'var(--brand)', values:months.map(x=>B.leads.filter(l=>monthKey(new Date(l.created_at))===x.key).length)},{name:'Ganados', color:'#2c9a7a', values:months.map(x=>wonM(x.key))}])}</section>
       <section class="card panel"><div class="panel-h"><h3 class="serif">Valor por etapa</h3></div>
-        ${hbars(STAGES.slice(0,4).map(([k,l])=>{const a=B.leads.filter(x=>x.stage===k); return [l, sum(a,x=>x.value), `${a.length} leads`]}), money)}</section>
+        ${hbars(STAGES.slice(0,4).map(([k,l])=>{const a=LS.filter(x=>x.stage===k); return [l, sum(a,x=>x.value), `${a.length} leads`]}), money)}</section>
     </div>
     <div class="two">
       <section class="card panel"><div class="panel-h"><h3 class="serif">Embudo de conversión</h3></div>
-        ${hbars([['Entraron', B.leads.length],['Llegaron a venta', B.leads.filter(l=>['venta','onboarding','proyecto'].includes(l.stage)||isWon(l)).length],['Ganados', won.length]])}</section>
+        ${hbars([['Entraron', LS.length],['Llegaron a venta', LS.filter(l=>['venta','onboarding','proyecto'].includes(l.stage)||isWon(l)).length],['Ganados', won.length]])}</section>
       <section class="card panel"><div class="panel-h"><h3 class="serif">De dónde vienen</h3></div>
-        ${B.leads.length? hbars(Object.entries(sources).sort((a,b)=>b[1]-a[1])) : '<p class="time">Todavía no hay leads.</p>'}</section>
+        ${LS.length? hbars(Object.entries(sources).sort((a,b)=>b[1]-a[1])) : '<p class="time">Todavía no hay leads.</p>'}</section>
     </div>
-    <section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">Tablero</h3></div>
-      <div class="board">${STAGES.map(([k,l])=>{const a=B.leads.filter(x=>x.stage===k); return `<div class="col"><div class="col-h">${l}<span>${a.length}</span></div>
+    <section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">Tablero</h3>${M?`<span class="time">leads que entraron en ${mesLbl(M)}</span>`:''}${bizMes('Todos los meses')}</div>
+      <div class="board">${STAGES.map(([k,l])=>{const a=LS.filter(x=>x.stage===k); return `<div class="col"><div class="col-h">${l}<span>${a.length}</span></div>
         ${a.length? a.map(x=>`<div class="lead" data-bz="edit" data-t="leads" data-id="${x.id}"><b>${esc(x.name)}</b><small>${esc([x.ig_username?'@'+x.ig_username:'', x.company].filter(Boolean).join(' · ')||'—')}</small>
           <small><span class="badge2">${CH[chOf(x)]}</span>${x.follower===true?' <span class="badge2">Seguidor</span>':x.follower===false?' <span class="badge2">Nuevo</span>':''}${x.call_status?` <span class="badge2 ${CALL[x.call_status][1]}">${CALL[x.call_status][0]}</span>`:x.calendly_sent_at?' <span class="badge2">🔗 Link enviado</span>':''}</small><small>${money(x.value)}</small>
           <select data-bz-stage="${x.id}" aria-label="Mover de etapa">${STAGES.map(([sk,sl])=>`<option value="${sk}" ${sk===x.stage?'selected':''}>${sl}</option>`).join('')}</select></div>`).join('') : `<div class="empty-col">${['no_show','perdido'].includes(k)?'Nada por aquí':'Sin leads en esta etapa'}</div>`}</div>`}).join('')}</div>
@@ -1910,31 +1956,31 @@ function agendaCalHTML(f){
     <div class="callegend"><span style="--c:${CALK.calendly}">Calendly</span>${Object.keys(KINDS).map(k=>`<span style="--c:${KCOL[k]}">${KINDS[k]}</span>`).join('')}</div>`;
 }
 function bizCalls(){
-  const now = new Date(), mk = monthKey(today0()), prevK = monthsBack(2)[0].key, in7 = new Date(now.getTime()+7*864e5);
-  const pend = B.calls.filter(c=>c.outcome==='pendiente'), future = pend.filter(c=>new Date(c.scheduled_at)>=now), past = pend.filter(c=>new Date(c.scheduled_at)<now);
+  const now = new Date(), M = B.mes, mk = M || monthKey(today0()), prevK = mesAdd(mk,-1), BC = M ? B.calls.filter(c=>inMes(c.scheduled_at,M)) : B.calls, in7 = new Date(now.getTime()+7*864e5);
+  const pend = BC.filter(c=>c.outcome==='pendiente'), future = pend.filter(c=>new Date(c.scheduled_at)>=now), past = pend.filter(c=>new Date(c.scheduled_at)<now);
   const doneM = k => B.calls.filter(c=>doneCall(c) && monthKey(new Date(c.scheduled_at))===k).length;
-  const att = B.calls.filter(c=>doneCall(c)||c.outcome==='no_show'), ns = att.filter(c=>c.outcome==='no_show').length;
-  const vDone = B.calls.filter(c=>c.kind==='venta' && doneCall(c)), vClosed = vDone.filter(c=>c.outcome==='cerrada').length;
-  const wk = weeksBack(12), f = B.callFilter, flt = a => f==='todas'? a : f==='calendly' ? [] : a.filter(c=>c.kind===f);
+  const att = BC.filter(c=>doneCall(c)||c.outcome==='no_show'), ns = att.filter(c=>c.outcome==='no_show').length;
+  const vDone = BC.filter(c=>c.kind==='venta' && doneCall(c)), vClosed = vDone.filter(c=>c.outcome==='cerrada').length;
+  const wk = M ? weeksOf(M) : weeksBack(12), f = B.callFilter, flt = a => f==='todas'? a : f==='calendly' ? [] : a.filter(c=>c.kind===f);
   const row = c => `<div class="list-row"><div class="main">${esc(c.title)}<small>${longDate(new Date(c.scheduled_at))} · ${hhmm(new Date(c.scheduled_at))}${c.lead_id?` · ${esc(B.leads.find(l=>l.id===c.lead_id)?.name||'')}`:''}</small></div>
     <span class="badge2">${KINDS[c.kind]}</span>
     ${new Date(c.scheduled_at)<now ? `<button class="mini-btn" data-bz="outcome" data-id="${c.id}" data-v="hecha">✓ Hecha</button>${c.kind==='venta'?`<button class="mini-btn" data-bz="outcome" data-id="${c.id}" data-v="cerrada">🤝 Cerrada</button>`:''}<button class="mini-btn" data-bz="outcome" data-id="${c.id}" data-v="no_show">✗ No vino</button>`:''}
     <button class="ed" data-bz="edit" data-t="calls" data-id="${c.id}">Editar</button></div>`;
   return `
-    <div class="panel-h"><h3 class="serif" style="font-size:24px">Tus números</h3><button class="btn" data-bz="new" data-t="calls">📅 Agendar call</button></div>
+    <div class="panel-h"><h3 class="serif" style="font-size:24px">Tus números</h3>${bizMes('Todos los meses')}<button class="btn" data-bz="new" data-t="calls">📅 Agendar call</button></div>
     <div class="kpis">
       ${(()=>{ const nx = agendaEvents().filter(e=>e.at>=now && !e.done); return kpi('Próximas agendadas', nx.length, `${nx.filter(e=>e.at<in7).length} en los próximos 7 días · ${nx.filter(e=>e.t==='leads').length} de Calendly`) })()}
-      ${kpi('Hechas este mes', doneM(mk), `${doneM(prevK)} el mes pasado`)}
+      ${kpi(M?`Hechas en ${mesLbl(M,false)}`:'Hechas este mes', doneM(mk), `${doneM(prevK)} el mes anterior`)}
       ${kpi('Asistencia', pct(att.length-ns, att.length), 'se presentan a la call')}
       ${kpi('No-show', pct(ns, att.length), `${ns} no vinieron`)}
       ${kpi('Cierre de venta', pct(vClosed, vDone.length), `sobre ${vDone.length} calls de venta`)}
       ${kpi('Cierras', vClosed? `1 de cada ${Math.round(vDone.length/vClosed*10)/10}` : '—', vClosed? 'calls de venta' : 'todavía sin cierres')}
     </div>
     <section class="card panel"><div class="panel-h"><h3 class="serif">Calls por semana</h3></div>
-      ${barChart(wk.map(w=>w.label), Object.keys(KINDS).map(k=>({name:KINDS[k], color:KCOL[k], values:wk.map(w=>B.calls.filter(c=>c.kind===k && new Date(c.scheduled_at)>=w.start && new Date(c.scheduled_at)<w.end).length)})))}</section>
+      ${barChart(wk.map(w=>w.label), Object.keys(KINDS).map(k=>({name:KINDS[k], color:KCOL[k], values:wk.map(w=>BC.filter(c=>c.kind===k && new Date(c.scheduled_at)>=w.start && new Date(c.scheduled_at)<w.end).length)})))}</section>
     <div class="two">
       <section class="card panel"><div class="panel-h"><h3 class="serif">Cómo terminan</h3></div>
-        ${att.length? hbars([['Hechas', B.calls.filter(c=>c.outcome==='hecha').length],['Cerradas', B.calls.filter(c=>c.outcome==='cerrada').length],['No vinieron', ns]]) : '<p class="time">Cuando marques cómo salieron tus calls, aquí ves cuántas se hacen.</p>'}</section>
+        ${att.length? hbars([['Hechas', BC.filter(c=>c.outcome==='hecha').length],['Cerradas', BC.filter(c=>c.outcome==='cerrada').length],['No vinieron', ns]]) : '<p class="time">Cuando marques cómo salieron tus calls, aquí ves cuántas se hacen.</p>'}</section>
       <section class="card panel"><div class="panel-h"><h3 class="serif">Asistencia por tipo</h3></div>
         ${hbars(Object.keys(KINDS).map(k=>{const a=att.filter(c=>c.kind===k); return [KINDS[k], a.length?Math.round(a.filter(doneCall).length*100/a.length):0, a.length?`${a.length} calls`:'sin datos']}), v=>v+' %')}</section>
     </div>
@@ -1956,7 +2002,7 @@ const FC = (()=>{
   const SYM = {PEN:'S/', USD:'US$'}, MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   const MESL = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   const START = '2026-12', p2 = n => String(n).padStart(2,'0');
-  const st = {tab:'dashboard', year:'all', month:'', cur:'PEN', view:'tabla', qf:'pend', q:'', prog:'', est:''};
+  const st = {tab:'dashboard', year:'all', month:'', cur:'PEN', view:'tabla', qf:'pend', q:'', prog:'', est:'', cmes:'', qmes:''};
   let clients = [], loaded = false, loading = false, err = '', chan = null, editing = null, paying = null, rows = [], touched = false;
   const uid = () => me?.name || '';
   const who = id => id ? (id===uid() ? 'ti' : String(id).split('@')[0]) : '';
@@ -2065,7 +2111,7 @@ const FC = (()=>{
     const ml = Object.entries(mm).sort((a,b)=>b[1]-a[1]).slice(0,6), mt = Math.max(1, ...ml.map(x=>x[1]));
     const ls = ev.filter(e=>e.pagada && inP(e.fecha)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')).slice(0,5);
     return `<div class="fc-sub"><p>${st.year==='all'?'Todo lo que ha ingresado desde que empezaste, mes a mes.':`Todo lo que ingresó ${lbl}.`} Soles y dólares se muestran siempre por separado, nunca sumados.</p>${seg('year', [['all','Todo'],...ys], st.year)}
-        ${st.year==='all'?'':`<select class="c" data-fc-in="month" aria-label="Mes"><option value="">Todo el año</option>${MESL.map((m,i)=>`<option value="${p2(i+1)}"${st.month===p2(i+1)?' selected':''}>${cap(m)}</option>`).join('')}</select>`}</div>
+        ${`<select class="c" data-fc-in="month" aria-label="Mes"><option value="">${st.year==='all'?'Elegir mes':'Todo el año'}</option>${MESL.map((m,i)=>`<option value="${p2(i+1)}"${st.month===p2(i+1)?' selected':''}>${cap(m)}</option>`).join('')}</select>`}</div>
       <div class="kpis">
         ${kp('main','Clientes nuevos', inC.length, `${clients.filter(c=>estado(c)==='Activo').length} activos ahora · ${clients.filter(c=>estado(c)==='Reservado').length} reservados con seña`)}
         ${kp('','Cobrado en soles', mny(cob.PEN,'PEN'), lbl)}${kp('usd','Cobrado en dólares', mny(cob.USD,'USD'), lbl)}
@@ -2089,7 +2135,7 @@ const FC = (()=>{
   }
 
   const filtered = () => { const q = st.q.trim().toLowerCase();
-    return clients.filter(c=>(!q || `${c.nombre} ${c.contacto||''} ${c.ig||''} ${c.notas||''}`.toLowerCase().includes(q)) && (!st.prog || c.programa===st.prog)
+    return clients.filter(c=>(!st.cmes || ymOf(c.ingreso)===st.cmes) && (!q || `${c.nombre} ${c.contacto||''} ${c.ig||''} ${c.notas||''}`.toLowerCase().includes(q)) && (!st.prog || c.programa===st.prog)
       && (!st.est || (st.est==='late' ? lateOf(c).length>0 : st.est==='paid' ? c.total>0 && pendOf(c)<=0 : estado(c)===st.est))).sort((a,b)=>(b.ingreso||'').localeCompare(a.ingreso||'')) };
   const sel = (k, list, aria) => `<select class="c" data-fc-in="${k}" aria-label="${aria}">${list.map(([v,l])=>`<option value="${v}"${st[k]===v?' selected':''}>${l}</option>`).join('')}</select>`;
   function lista(){
@@ -2098,6 +2144,7 @@ const FC = (()=>{
       <div class="fc-tools"><input class="c" id="fcQ" type="search" data-fc-in="q" placeholder="Buscar cliente" aria-label="Buscar cliente" value="${esc(st.q)}">
         ${sel('prog', [['','Todos los programas'],['Básico','Básico'],['Pro','Pro']], 'Programa')}
         ${sel('est', [['','Todos los estados'],['Reservado','Reservado'],['Activo','Activo'],['Terminado','Terminado'],['late','Con cuotas atrasadas'],['paid','Pagado completo']], 'Estado')}
+        ${mesesDe('cmes', clients.map(c=>c.ingreso), 'Mes de la llamada')}
         <button class="mini-btn" data-fc="copy">Copiar tabla</button></div>
       <section class="card panel">${!clients.length ? blank() : !r.length ? none('Ningún cliente coincide con la búsqueda.') : st.view==='linea' ? gantt(r) : tabla(r)}</section>`;
   }
@@ -2127,13 +2174,13 @@ const FC = (()=>{
       <div class="fc-key"><span><i></i>Básico</span><span><i style="background:var(--usd)"></i>Pro</span><span><i style="background:#ffb020;border-radius:50%"></i>Día de la seña</span><span><i style="background:var(--fg);width:3px"></i>Hoy</span></div>`;
   }
   function cuotas(){
-    const T = tdy(), ev = events(), m0 = ymOf(T), so = f => ev.filter(f).reduce((o,e)=>(o[e.cur]+=e.monto, o.n++, o), {PEN:0,USD:0,n:0});
+    const T = tdy(), ev = events(), QM = st.qmes, m0 = QM||ymOf(T), so = f => ev.filter(f).reduce((o,e)=>(o[e.cur]+=e.monto, o.n++, o), {PEN:0,USD:0,n:0});
     const isLate = e => !e.pagada && e.vence && e.vence<T;
-    const late = so(isLate), mes = so(e=>!e.pagada && ymOf(e.vence)===m0 && e.vence>=T), cob = so(e=>e.pagada && ymOf(e.fecha)===m0);
+    const late = so(isLate), mes = so(e=>!e.pagada && ymOf(e.vence)===m0 && (QM || e.vence>=T)), cob = so(e=>e.pagada && ymOf(e.fecha)===m0);
     const f = {pend:e=>!e.pagada, late:isLate, paid:e=>e.pagada, all:()=>true}[st.qf], g = {};
-    ev.filter(f).sort((a,b)=>(a.fecha||'9').localeCompare(b.fecha||'9')*(st.qf==='paid'?-1:1)).forEach(e=>{ const k = ymOf(e.fecha)||'sin'; (g[k]=g[k]||[]).push(e) });
-    return `<div class="fc-sub"><p>El cronograma de pagos de todos los clientes. Marca cada cuota cuando te paguen.</p>${seg('qf', [['pend','Por cobrar'],['late','Atrasadas'],['paid','Pagadas'],['all','Todas']], st.qf)}</div>
-      <div class="kpis">${kp(late.n?'bad':'','Atrasadas', late.n, two(late))}${kp('','Por cobrar este mes', mes.n, two(mes))}${kp('main','Cobrado este mes', cob.n, two(cob))}</div>
+    ev.filter(e=>f(e) && (!QM || ymOf(e.fecha)===QM)).sort((a,b)=>(a.fecha||'9').localeCompare(b.fecha||'9')*(st.qf==='paid'?-1:1)).forEach(e=>{ const k = ymOf(e.fecha)||'sin'; (g[k]=g[k]||[]).push(e) });
+    return `<div class="fc-sub"><p>El cronograma de pagos de todos los clientes. Marca cada cuota cuando te paguen.</p>${seg('qf', [['pend','Por cobrar'],['late','Atrasadas'],['paid','Pagadas'],['all','Todas']], st.qf)}${mesesDe('qmes', ev.map(e=>e.fecha), 'Todos los meses')}</div>
+      <div class="kpis">${kp(late.n?'bad':'','Atrasadas', late.n, two(late))}${kp('',QM?`Por cobrar en ${mesLbl(QM,false)}`:'Por cobrar este mes', mes.n, two(mes))}${kp('main',QM?`Cobrado en ${mesLbl(QM,false)}`:'Cobrado este mes', cob.n, two(cob))}</div>
       ${Object.entries(g).map(([k,a])=>{ const t = {PEN:0,USD:0}; a.forEach(e=>t[e.cur]+=e.monto); const [y,m] = k.split('-');
         return `<section class="card panel"><div class="panel-h"><h3 class="serif">${k==='sin'?'Sin fecha':cap(MESL[+m-1])+' '+y}</h3><span class="time">${plu(a.length,'pago','pagos')} · ${two(t)}</span></div>
           ${a.map(e=>`<div class="fc-li">${dayBox(e.fecha, isLate(e))}<div class="t"><b>${esc(e.c.nombre)}</b><small>${e.tipo} · ${esc(e.c.programa)}${e.pagada?` · pagó por ${esc(e.metodo||'—')}${e.por?` · registrado por ${esc(who(e.por))}`:''}`:isLate(e)?' · atrasada':e.vence?' · vence '+fd(e.vence):''}</small></div>
@@ -2265,7 +2312,9 @@ const FC = (()=>{
   }
   document.addEventListener('click', e=>{ const t = e.target.closest('[data-fc]'); if(!t || e.target.closest('a')) return; e.preventDefault(); e.stopPropagation(); act(t) });
   document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.matches?.('tr[data-fc]')) act(e.target) });
-  document.addEventListener('input', e=>{ const k = e.target.dataset?.fcIn; if(k){ st[k] = e.target.value; paint() } });
+  document.addEventListener('input', e=>{ const k = e.target.dataset?.fcIn; if(k){ st[k] = e.target.value; if(k==='month' && st.month && st.year==='all') st.year = String(today0().getFullYear()); paint() } });
+  // Meses que existen en los datos, más el elegido
+  const mesesDe = (k, ds, blank) => { const ks = [...new Set([...ds.map(ymOf).filter(Boolean), ymOf(tdy()), st[k]].filter(Boolean))].sort().reverse(); return `<select class="c" data-fc-in="${k}" aria-label="Mes"><option value="">${blank}</option>${ks.map(m=>`<option value="${m}"${st[k]===m?' selected':''}>${cap(mesLbl(m))}</option>`).join('')}</select>` };
   // Al cerrar sesión no queda nada en memoria
   const reset = () => { clients = []; loaded = false; err = ''; if(chan){ sb.removeChannel(chan); chan = null } FIN.show = false; D?.close(); P?.close() };
   return {html, reset};
@@ -2278,17 +2327,19 @@ function bizFinanzas(){
   return FC.html();
 }
 function bizFacturas(){
-  const months = monthsBack(12), mk = months[11].key, pk = months[10].key, mlabel = today0().toLocaleDateString('es',{month:'long'});
+  const months = monthsBack(12), M = B.mes, mk = M || months[11].key, pk = mesAdd(mk,-1), mlabel = mesLbl(mk,false);
+  const INV = M ? B.inv.filter(i=>inMes(i.issued_on,M) || inMes(i.paid_on,M)) : B.inv, EXP = M ? B.exp.filter(e=>e.monthly ? e.spent_on.slice(0,7)<=M : inMes(e.spent_on,M)) : B.exp, TOP = M ? 300 : 30;
   const col = collected(mk), gan = col - spent(mk), ganP = collected(pk) - spent(pk);
-  const cats = {}; B.exp.forEach(e=>{ const n = e.monthly ? months.filter(m=>e.spent_on.slice(0,7)<=m.key).length : (e.spent_on.slice(0,7)>=months[0].key?1:0); if(n) cats[e.category]=(cats[e.category]||0)+n*e.amount });
-  const clients = {}; B.inv.filter(i=>i.paid_on).forEach(i=>clients[i.client]=(clients[i.client]||0)+ +i.amount);
+  const cats = {}; EXP.forEach(e=>{ const n = M ? 1 : e.monthly ? months.filter(m=>e.spent_on.slice(0,7)<=m.key).length : (e.spent_on.slice(0,7)>=months[0].key?1:0); if(n) cats[e.category]=(cats[e.category]||0)+n*e.amount });
+  const clients = {}; B.inv.filter(i=>M ? inMes(i.paid_on,M) : i.paid_on).forEach(i=>clients[i.client]=(clients[i.client]||0)+ +i.amount);
   const ageB = [['0 a 30 días',0],['31 a 60 días',0],['61 a 90 días',0],['Más de 90 días',0]];
   B.inv.filter(i=>!i.paid_on).forEach(i=>{ const d=(today0()-dLocal(i.issued_on))/864e5; ageB[d<=30?0:d<=60?1:d<=90?2:3][1]+= +i.amount });
   return `
+    ${mesBar('Todos los meses', M ? `Facturas, cobros y gastos de ${mesLbl(M)}. Lo pendiente por cobrar es siempre el total.` : '')}
     <div class="kpis">
-      ${kpi(`Cobrado en ${mlabel}`, money(col), `${delta(col, collected(pk))} vs. el mes pasado`)}
-      ${kpi('Facturado este mes', money(invoiced(mk)), `${delta(invoiced(mk), invoiced(pk))} vs. el mes pasado`)}
-      ${kpi('Ganancia del mes', money(gan), `${delta(gan, ganP)} vs. el mes pasado`)}
+      ${kpi(`Cobrado en ${mlabel}`, money(col), `${delta(col, collected(pk))} vs. el mes anterior`)}
+      ${kpi(M?`Facturado en ${mlabel}`:'Facturado este mes', money(invoiced(mk)), `${delta(invoiced(mk), invoiced(pk))} vs. el mes anterior`)}
+      ${kpi('Ganancia del mes', money(gan), `${delta(gan, ganP)} vs. el mes anterior`)}
       ${kpi('Margen del mes', col?pct(gan, col):'—', 'ganancia / cobrado')}
       ${kpi('Por cobrar', money(owed()), 'de todos los meses')}
       ${kpi('Gastos fijos por mes', money(sum(B.exp.filter(e=>e.monthly), e=>e.amount)), 'los mensuales')}
@@ -2301,22 +2352,22 @@ function bizFacturas(){
             <span class="amt">${money(o.amt)}</span>${d>30?'<span class="badge2 bad">+30 días</span>':''}</div>` }).join('')
           : '<p class="time">Ningún cliente te debe. Las facturas sin fecha de cobro aparecen aquí, agrupadas por cliente.</p>' })()}</section>
     <section class="card panel"><div class="panel-h"><h3 class="serif">Facturas</h3><button class="btn" data-bz="new" data-t="invoices">＋ Cargar factura</button></div>
-      ${B.inv.length? B.inv.slice(0,30).map(i=>`<div class="list-row"><div class="main">${esc(i.client)}<small>${esc(i.description||'')} ${i.description?'·':''} emitida el ${dLocal(i.issued_on).toLocaleDateString('es')}</small></div>
+      ${INV.length? INV.slice(0,TOP).map(i=>`<div class="list-row"><div class="main">${esc(i.client)}<small>${esc(i.description||'')} ${i.description?'·':''} emitida el ${dLocal(i.issued_on).toLocaleDateString('es')}</small></div>
         <span class="amt">${money(i.amount)}</span>${i.paid_on?`<span class="badge2 ok">Cobrada</span>`:`<span class="badge2 warn">Por cobrar</span><button class="mini-btn" data-bz="paid" data-id="${i.id}">Marcar cobrada</button>`}
-        <button class="ed" data-bz="edit" data-t="invoices" data-id="${i.id}">Editar</button></div>`).join('') : '<p class="time">Sin facturas cargadas.</p>'}</section>
+        <button class="ed" data-bz="edit" data-t="invoices" data-id="${i.id}">Editar</button></div>`).join('') : `<p class="time">${M?'Sin facturas en este mes.':'Sin facturas cargadas.'}</p>`}</section>
     <section class="card panel"><div class="panel-h"><h3 class="serif">Gastos</h3><button class="btn" data-bz="new" data-t="expenses">＋ Anotar gasto</button></div>
-      ${B.exp.length? B.exp.slice(0,30).map(e=>`<div class="list-row"><div class="main">${esc(e.description)}<small>${esc(e.category)} · ${dLocal(e.spent_on).toLocaleDateString('es')}</small></div>
-        <span class="amt">${money(e.amount)}</span>${e.monthly?'<span class="badge2">Mensual</span>':''}<button class="ed" data-bz="edit" data-t="expenses" data-id="${e.id}">Editar</button></div>`).join('') : '<p class="time">Sin gastos anotados.</p>'}</section>
+      ${EXP.length? EXP.slice(0,TOP).map(e=>`<div class="list-row"><div class="main">${esc(e.description)}<small>${esc(e.category)} · ${dLocal(e.spent_on).toLocaleDateString('es')}</small></div>
+        <span class="amt">${money(e.amount)}</span>${e.monthly?'<span class="badge2">Mensual</span>':''}<button class="ed" data-bz="edit" data-t="expenses" data-id="${e.id}">Editar</button></div>`).join('') : `<p class="time">${M?'Sin gastos en este mes.':'Sin gastos anotados.'}</p>`}</section>
     <section class="card panel"><div class="panel-h"><h3 class="serif">Cobrado y gastado · últimos 12 meses</h3></div>
       ${barChart(months.map(x=>x.label), [{name:'Cobrado', color:'var(--brand)', values:months.map(x=>collected(x.key))},{name:'Gastado', color:'#e3a191', values:months.map(x=>spent(x.key))}], {money:true})}</section>
     <div class="two">
       <section class="card panel"><div class="panel-h"><h3 class="serif">Ganancia por mes</h3></div>
         ${barChart(months.map(x=>x.label), [{name:'Ganancia', color:'#2c9a7a', values:months.map(x=>collected(x.key)-spent(x.key))}], {money:true})}</section>
-      <section class="card panel"><div class="panel-h"><h3 class="serif">Gastos por categoría · 12 meses</h3></div>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Gastos por categoría · ${M?mesLbl(M):'12 meses'}</h3></div>
         ${Object.keys(cats).length? hbars(Object.entries(cats).sort((a,b)=>b[1]-a[1]), money) : '<p class="time">Cuando anotes gastos, aquí ves en qué se va el dinero. Los mensuales cuentan solos cada mes.</p>'}</section>
     </div>
     <div class="two">
-      <section class="card panel"><div class="panel-h"><h3 class="serif">Los clientes que más te pagaron</h3></div>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Los clientes que más te pagaron</h3>${M?`<span class="time">${mesLbl(M)}</span>`:''}</div>
         ${Object.keys(clients).length? hbars(Object.entries(clients).sort((a,b)=>b[1]-a[1]).slice(0,6), money) : '<p class="time">Cuando cobres tu primera factura, aquí ves quién te paga más.</p>'}</section>
       <section class="card panel"><div class="panel-h"><h3 class="serif">Por cobrar, según antigüedad</h3></div>
         ${owed()? hbars(ageB, money) : '<p class="time">No te deben nada. Cuando una factura quede sin cobrar, aparece aquí según los días que lleva.</p>'}</section>
@@ -2325,13 +2376,14 @@ function bizFacturas(){
 
 function bizProyectos(){
   const t0 = today0(), in7 = new Date(t0.getTime()+7*864e5);
-  const act = B.proj.filter(p=>p.status==='activo'), late = act.filter(p=>p.due_on && dLocal(p.due_on)<t0);
-  const weekTasks = B.tasks.filter(t=>!t.done && t.due_on && dLocal(t.due_on)<=in7);
+  const M = B.pmes, PR = M ? B.proj.filter(p=>inMes(p.due_on,M)) : B.proj, ids = new Set(PR.map(p=>p.id));
+  const act = PR.filter(p=>p.status==='activo'), late = act.filter(p=>p.due_on && dLocal(p.due_on)<t0);
+  const weekTasks = B.tasks.filter(t=>ids.has(t.project_id) && !t.done && t.due_on && dLocal(t.due_on)<=in7);
   const order = {activo:0, pausado:1, entregado:2};
   return `
     <div class="kpis">${kpi('Activos', act.length)}${kpi('Tareas esta semana', weekTasks.length, 'pendientes que vencen en 7 días')}${kpi('Atrasados', late.length, 'proyectos pasados de fecha')}</div>
-    <div class="panel-h"><h3 class="serif" style="font-size:22px">Proyectos</h3><button class="btn" data-bz="new" data-t="projects">＋ Nuevo proyecto</button></div>
-    ${B.proj.length? [...B.proj].sort((a,b)=>order[a.status]-order[b.status] || (a.due_on||'9').localeCompare(b.due_on||'9')).map(p=>{
+    <div class="panel-h"><h3 class="serif" style="font-size:22px">Proyectos</h3>${mesSel('proj', M||'', 'Entrega: todos los meses', 12, 6)}<button class="btn" data-bz="new" data-t="projects">＋ Nuevo proyecto</button></div>
+    ${PR.length? [...PR].sort((a,b)=>order[a.status]-order[b.status] || (a.due_on||'9').localeCompare(b.due_on||'9')).map(p=>{
       const ts = B.tasks.filter(t=>t.project_id===p.id), d = ts.filter(t=>t.done).length, isLate = p.status==='activo' && p.due_on && dLocal(p.due_on)<t0;
       return `<section class="card proj"><div class="panel-h" style="margin-bottom:4px"><div style="margin-right:auto"><h3 class="serif" style="font-size:19px">${esc(p.title)}</h3><span class="time">${esc(p.client)}${p.due_on?` · entrega ${dLocal(p.due_on).toLocaleDateString('es')}`:''}</span></div>
         ${isLate?'<span class="badge2 bad">Atrasado</span>':''}
@@ -2340,18 +2392,19 @@ function bizProyectos(){
         <div class="bar"><i style="width:${ts.length?d/ts.length*100:0}%"></i></div><div class="meta">${d} de ${ts.length} tareas</div>
         ${ts.map(t=>`<label class="task ${t.done?'done':''}"><input type="checkbox" data-bz-task="${t.id}" ${t.done?'checked':''}><span>${esc(t.title)}</span>${t.due_on?`<small class="time">${dLocal(t.due_on).toLocaleDateString('es',{day:'numeric',month:'short'})}</small>`:''}<button class="ed red" style="margin-left:auto" data-bz="delTask" data-id="${t.id}" title="Borrar tarea">✕</button></label>`).join('')}
         <form class="inline-form" data-bz-quick="task" data-pid="${p.id}"><input class="c" name="title" required maxlength="200" placeholder="Nueva tarea…"><input class="c" type="date" name="due_on" style="flex:0 0 150px"><button class="btn">Agregar</button></form>
-      </section>`}).join('') : '<div class="card empty">Sin proyectos cargados.</div>'}`;
+      </section>`}).join('') : `<div class="card empty">${M?`Ningún proyecto se entrega en ${mesLbl(M)}.`:'Sin proyectos cargados.'}</div>`}`;
 }
 
 // ───────── Anuncios de Meta (vía Zernio, solo CRM de la agencia) ─────────
 async function adsEnsure(){
-  const sp = B, A = sp.ads; if(A.loading || A.range===sp.range) return;
-  A.loading = true; render();
+  const sp = B, A = sp.ads; P = per(sp); if(A.loading || A.range===P.key) return;
+  A.loading = true; if(A.range!==null) A.data = null; render();
   try{
-    const to = new Date(), from = new Date(to.getTime()-(sp.range-1)*864e5);
+    const to = sp.mes ? P.last : new Date(), from = sp.mes ? P.from : new Date(to.getTime()-(sp.range-1)*864e5);
     A.data = await zcall('ads', {from:ymd(from), to:ymd(to)}, sp); A.err = null;
   }catch(e){ A.err = e.message; A.data = null }
-  A.range = sp.range; A.loading = false;
+  A.range = P.key; A.loading = false;
+  if(per(sp).key!==P.key) return adsEnsure(); // cambiaron el período mientras cargaba
   if(B===sp) render();
 }
 const adsMoney = (v, cur) => `${cur||B.set.currency} ${NF.format(Math.round(v||0))}`;
@@ -2466,7 +2519,7 @@ function creativeRecCard(c, cur){
       <small>${icon} ${esc(c.v.why)}</small></div></div>`;
 }
 function creativeRecsHTML({list, t}, cur){
-  const head = `<div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">¿Qué creativos escalar?</h3><span class="time">según cómo rinden en tus anuncios pagados · ${B.range} días</span></div>`;
+  const head = `<div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">¿Qué creativos escalar?</h3><span class="time">según cómo rinden en tus anuncios pagados · ${per().label}</span></div>`;
   if(list.length < 3) return `<section class="card panel" style="margin-top:18px">${head}<p class="time">Necesito al menos 3 creativos con gasto en este período para comparar. Prueba con 90 días.</p></section>`;
   const cost = c => t.conversions ? (c.cpa ?? Infinity) : (c.cpc ?? Infinity);
   const by = k => list.filter(c=>c.v.k===k).sort((a,b)=> cost(a)===cost(b) ? b.ctr-a.ctr : cost(a)-cost(b)).slice(0,4);
@@ -2487,7 +2540,7 @@ function creativeRecsHTML({list, t}, cur){
 function bizAnuncios(){
   zEnsure(); if(B.z.connected) adsEnsure();
   const r = B.range, d = B.ads.data, ok = d && d.adsConnected;
-  const head = `<div class="panel-h"><span class="chipsel">${[7,30,90].map(n=>`<button class="${r===n?'on':''}" data-bz="range" data-v="${n}">${n} días</button>`).join('')}</span>
+  const head = `<div class="panel-h">${rangeSel()}
     ${ok?`<span class="time">${esc(d.account?.name||'Meta Ads')} · datos de Zernio${B.ads.loading?' · actualizando…':''}</span><button class="mini-btn" data-bz="adsRefresh">↻ Actualizar</button>`:''}</div>`;
   if(!ok) return head + adsNoticeHTML();
   const cur = d.currency, days = d.days, t = adsTotals(days); t.cur = cur;
@@ -2542,6 +2595,7 @@ function bizAnuncios(){
 }
 function adsMiniHTML(){
   const d = B.ads.data;
+  if(B.ads.loading) return '<p class="time">Cargando…</p>';
   if(!(d && d.adsConnected)) return `<p class="time">${B.z.connected?'Conecta Meta Ads en Zernio para ver tus anuncios aquí.':'Conecta Zernio en la pestaña Contenido.'}</p>`;
   const t = adsTotals(d.days);
   return `<div class="kpis" style="grid-template-columns:1fr 1fr;margin:0">${kpi('Inversión', adsMoney(t.spend, d.currency))}${kpi('Clics', num(t.clicks))}</div>
@@ -2556,20 +2610,21 @@ async function zcall(action, extra={}, sp=B){
   return data;
 }
 async function zEnsure(){
-  const sp = B;
-  const need = !sp.z.checked || (sp.z.connected && sp.z.range!==sp.range);
+  const sp = B, P = per(sp);
+  const need = !sp.z.checked || (sp.z.connected && sp.z.range!==P.key);
   if(sp.z.loading || !need) return;
   try{
     if(!sp.z.checked){ sp.z.loading=true; const s = await zcall('status', {}, sp); Object.assign(sp.z, {checked:true, connected:s.connected, accounts:s.accounts||[]}) }
-    if(sp.z.connected && sp.z.range!==sp.range){
+    if(sp.z.connected && sp.z.range!==P.key){
       sp.z.loading=true; render();
-      const to = new Date(), from = new Date(to.getTime()-2*sp.range*864e5);
-      sp.z.data = await zcall('metrics', {from:ymd(from), to:ymd(to)}, sp); sp.z.range = sp.range; sp.z.err = null;
+      const to = sp.mes ? P.last : new Date(), from = P.prev;
+      sp.z.data = await zcall('metrics', {from:ymd(from), to:ymd(to)}, sp); sp.z.range = P.key; sp.z.err = null;
       if(sp.z.data.accounts) sp.z.accounts = sp.z.data.accounts;
       if(sp.z.data.connected===false) Object.assign(sp.z, {connected:false, data:null});
     }
-  }catch(e){ sp.z.err = e.message; sp.z.checked = true; sp.z.range = sp.range }
+  }catch(e){ sp.z.err = e.message; sp.z.checked = true; sp.z.range = P.key }
   sp.z.loading=false; if(B===sp) render();
+  if(per(sp).key!==P.key) return zEnsure();
 }
 
 function zernioCardHTML(){
@@ -2629,7 +2684,7 @@ function reelRecCard(p, kind){
 }
 function reelRecsHTML(pub){
   const { v, follow, msg } = reelRecs(pub);
-  const head = `<div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">¿Qué reels pautar?</h3><span class="time">según cómo rindieron orgánicamente · ${B.range} días</span></div>`;
+  const head = `<div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">¿Qué reels pautar?</h3><span class="time">según cómo rindieron orgánicamente · ${per().label}</span></div>`;
   if(v.length < 3) return `<section class="card panel">${head}<p class="time">Necesito al menos 3 reels con métricas en este período para comparar. Prueba con 90 días.</p></section>`;
   const col = (t, sub, list, kind, how) => `<div><h4 style="font-size:16px;margin-bottom:2px">${t}</h4><p class="time" style="margin-bottom:10px">${sub}</p>
     ${list.length ? list.map(p=>reelRecCard(p, kind)).join('') : '<p class="time">Ningún reel destaca claramente para esto en este período.</p>'}
@@ -2646,8 +2701,8 @@ function reelRecsHTML(pub){
 
 function bizContenido(){
   zEnsure();
-  const r = B.range, now = new Date(), from = new Date(now.getTime()-r*864e5), prev = new Date(from.getTime()-r*864e5);
-  const zd = B.z.connected && B.z.data && B.z.range===r ? B.z.data : null;
+  const P = per(), now = P.to, from = P.from, prev = P.prev;
+  const zd = B.z.connected && B.z.data && B.z.range===P.key ? B.z.data : null;
   const inR = (c,a,b) => c.status==='publicado' && c.publish_at && new Date(c.publish_at)>=a && new Date(c.publish_at)<b;
   // Con Zernio, las métricas vienen de tus redes; sin Zernio, de lo que cargas en cada publicación
   const src = zd ? zd.posts.map(p=>({video:p.video, title:p.content||'(sin texto)', platform:p.platform, when:p.publishedAt, views:p.views, reach:p.reach, interactions:p.interactions, url:p.url, likes:p.likes||0, comments:p.comments||0, shares:p.shares||0, saves:p.saves||0, thumb:p.thumb||null}))
@@ -2655,25 +2710,25 @@ function bizContenido(){
   const inW = (p,a,b) => p.when && new Date(p.when)>=a && new Date(p.when)<b;
   const pub = src.filter(p=>inW(p,from,now)), pubP = src.filter(p=>inW(p,prev,from));
   const views = sum(pub,c=>c.views), reach = sum(pub,c=>c.reach), inter = sum(pub,c=>c.interactions);
-  const days = Array.from({length:r},(_,i)=>new Date(today0().getTime()-(r-1-i)*864e5));
+  const days = perDays(P);
   const sched = B.cont.filter(c=>c.status==='programado').sort((a,b)=>(a.publish_at||'').localeCompare(b.publish_at||''));
   const top = [...pub].sort((a,b)=>b.views-a.views).slice(0,5);
   const manualPub = B.cont.filter(c=>inR(c,from,now));
-  const fol = zd?.followers, folSeries = (fol?.series||[]).filter(s=>dLocal(s.date)>=from);
+  const fol = zd?.followers, folSeries = (fol?.series||[]).filter(s=>dLocal(s.date)>=from && dLocal(s.date)<now);
   const folDaily = folSeries.map((s,i)=> i? s.followers - folSeries[i-1].followers : 0);
   return `
-    <div class="panel-h"><span class="chipsel">${[7,30,90].map(n=>`<button class="${r===n?'on':''}" data-bz="range" data-v="${n}">${n} días</button>`).join('')}</span>${zd?`<span class="time">Datos de Zernio</span>`:''}</div>
+    <div class="panel-h">${rangeSel()}${zd?`<span class="time">Datos de Zernio</span>`:''}</div>
     ${zernioCardHTML()}
     <div class="kpis">
-      ${kpi('Vistas', num(views), `${delta(views, sum(pubP,c=>c.views))} vs. ${r} días antes`)}
-      ${kpi('Alcance', num(reach), `${delta(reach, sum(pubP,c=>c.reach))} vs. ${r} días antes`)}
+      ${kpi('Vistas', num(views), `${delta(views, sum(pubP,c=>c.views))} vs. ${P.antes}`)}
+      ${kpi('Alcance', num(reach), `${delta(reach, sum(pubP,c=>c.reach))} vs. ${P.antes}`)}
       ${kpi('Seguidores nuevos', fol? (folSeries.length>1? num(folSeries.at(-1).followers - folSeries[0].followers) : num(fol.growth)) : '—', fol? `${num(fol.current)} en total` : 'con Zernio')}
-      ${kpi('Interacciones', num(inter), `${delta(inter, sum(pubP,c=>c.interactions))} vs. ${r} días antes`)}
+      ${kpi('Interacciones', num(inter), `${delta(inter, sum(pubP,c=>c.interactions))} vs. ${P.antes}`)}
       ${kpi('Engagement', views?pct(inter, views):'—', 'interacciones / vistas')}
-      ${kpi('Publicaciones', pub.length, `${pubP.length} en los ${r} días anteriores`)}
+      ${kpi('Publicaciones', pub.length, B.mes ? `${pubP.length} en ${P.antes}` : `${pubP.length} en los ${P.n} días anteriores`)}
     </div>
     ${zd ? (()=>{ const v = pub.filter(p=>p.video), vv = sum(v,p=>p.views), best = [...v].sort((a,b)=>b.views-a.views)[0];
-      return `<section class="card panel"><div class="panel-h"><h3 class="serif">Resumen de videos</h3><span class="time">reels y videos publicados · ${r} días</span></div>
+      return `<section class="card panel"><div class="panel-h"><h3 class="serif">Resumen de videos</h3><span class="time">reels y videos publicados · ${P.label}</span></div>
         ${v.length? `<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 6px">${kpi('Videos', v.length)}${kpi('Vistas', num(vv))}${kpi('Promedio por video', num(vv/v.length))}${kpi('Engagement', vv?pct(sum(v,p=>p.interactions), vv):'—')}</div>
           ${best?`<p class="time" style="font-size:14px">🏆 El mejor: ${best.url?`<a href="${esc(best.url)}" target="_blank" rel="noopener" style="color:var(--brand)">${esc(best.title.slice(0,90))}</a>`:esc(best.title.slice(0,90))} · ${num(best.views)} vistas</p>`:''}`
         : '<p class="time">No hay videos publicados en este período.</p>'}</section>` })() : ''}
@@ -2690,7 +2745,7 @@ function bizContenido(){
       <section class="card panel"><div class="panel-h"><h3 class="serif">TOFU · MOFU · BOFU</h3><span class="time">lo publicado</span></div>
         ${hbars(['tofu','mofu','bofu'].map(f=>{const a=manualPub.filter(c=>c.funnel===f); return [f.toUpperCase(), a.length?Math.round(sum(a,c=>c.views)/a.length):0, `${a.length} publ.`]}), v=>num(v))}
         <p class="time" style="margin-top:10px">Vistas promedio por etapa. TOFU atrae, MOFU nutre, BOFU vende. Marca la etapa de cada contenido en su ficha.</p></section>
-      <section class="card panel"><div class="panel-h"><h3 class="serif">Lo que mejor anduvo</h3><span class="time">por vistas, ${r} días</span></div>
+      <section class="card panel"><div class="panel-h"><h3 class="serif">Lo que mejor anduvo</h3><span class="time">por vistas, ${P.label}</span></div>
         ${top.length? top.map(c=>`<div class="list-row"><div class="main">${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(c.title)}</a>`:esc(c.title)}<small>${esc(c.platform)}${c.funnel?' · '+c.funnel.toUpperCase():''} · ${new Date(c.when).toLocaleDateString('es',{day:'numeric',month:'short'})}</small></div><span class="amt">${num(c.views)}</span></div>`).join('') : `<p class="time">Nada publicado con vistas en este período.${B.z.connected?'':' Carga las métricas o conecta Zernio.'}</p>`}</section>
     </div>
     <section class="card panel" style="margin-top:18px"><div class="panel-h"><h3 class="serif">Programados</h3><span class="time">${sched.length}</span></div>
@@ -2990,7 +3045,7 @@ document.addEventListener('click', async e=>{
     case 'delTask': return bizSave(sb.from('project_tasks').delete().eq('id', id), null);
     case 'paid': return bizSave(sb.from('invoices').update({paid_on:ymd(today0())}).eq('id', id), 'Factura cobrada 💰');
     case 'outcome': return bizSave(sb.from('calls').update({outcome:t.dataset.v}).eq('id', id), 'Call actualizada');
-    case 'range': B.range = +t.dataset.v; return render();
+    case 'range': B.range = +t.dataset.v; B.mes = ''; B.calMonth = 0; return render();
     case 'callFilter': B.callFilter = t.dataset.v; return render();
     case 'calMonth': B.calMonth = +t.dataset.v ? (B.calMonth||0) + +t.dataset.v : 0; return render();
     case 'zRefresh': B.z.range = null; B.z.err = null; return render();
