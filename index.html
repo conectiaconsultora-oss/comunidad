@@ -2061,7 +2061,7 @@ const FC = (()=>{
   }
   // Repinta solo esta sección y conserva el foco del buscador
   function paint(){
-    const el = document.getElementById('fcRoot'); if(!el || !FIN.show) return;
+    const el = document.getElementById('fcRoot'); if(!el || !(FIN.show || B.sub==='clientes')) return;
     const f = document.activeElement?.id==='fcQ' ? document.activeElement.selectionStart : null;
     el.outerHTML = html();
     if(f!==null){ const q = document.getElementById('fcQ'); if(q){ q.focus({preventScroll:true}); q.setSelectionRange(f,f) } }
@@ -2082,7 +2082,7 @@ const FC = (()=>{
       : err ? `<div class="card empty">No se pudieron leer los clientes: ${esc(err)}<br><button class="mini-btn" style="margin-top:12px" data-fc="reload">Reintentar</button></div>`
       : tab==='dashboard' ? dash() : tab==='cuotas' ? cuotas() : lista();
     return `<div class="fc" id="fcRoot"><div class="fc-top">${tab==='clientes' ? '<h3 class="serif" style="font-size:24px;margin-right:auto">Tus clientes</h3>' : seg('tab', [['dashboard','Dashboard'],['cuotas',`Cuotas${late?`<span class="fc-n">${late}</span>`:''}`],['facturas','Facturas y gastos']], tab)}
-      ${finToggle()}${tab==='facturas' ? '<button class="btn" data-bz="newPay">💵 Anotar pago de cliente</button>' : '<button class="btn" data-fc="add">＋ Nuevo cliente</button>'}</div>${body}</div>`;
+      ${tab==='clientes' ? '' : finToggle()}${tab==='facturas' ? '<button class="btn" data-bz="newPay">💵 Anotar pago de cliente</button>' : '<button class="btn" data-fc="add">＋ Nuevo cliente</button>'}</div>${body}</div>`;
   }
 
   const inP = s => !!s && (st.year==='all' || (s.startsWith(st.year) && (!st.month || s.slice(5,7)===st.month)));
@@ -2322,9 +2322,9 @@ const FC = (()=>{
 })();
 
 function bizFinanzas(){
-  if(!FIN.show) return `
-    <div class="card fin-gate"><div style="font-size:34px">🔒</div><h3 class="serif" style="font-size:22px;margin:6px 0">${B.sub==='clientes'?'Tus clientes están ocultos':'Tus finanzas están ocultas'}</h3>
-      <p class="time" style="margin-bottom:14px">${B.sub==='clientes'?'La lista muestra cuánto paga y cuánto debe cada cliente. Para verla':'Cuotas, facturas, gastos y por cobrar. Para verlas'} te pedimos tu contraseña otra vez.</p><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;flex-wrap:wrap">${finToggle()}<button class="btn" data-fc="add">＋ Nuevo cliente</button><button class="btn ghost" data-bz="newPay">💵 Anotar pago de cliente</button></div></div>`;
+  if(!FIN.show && B.sub!=='clientes') return `
+    <div class="card fin-gate"><div style="font-size:34px">🔒</div><h3 class="serif" style="font-size:22px;margin:6px 0">Tus finanzas están ocultas</h3>
+      <p class="time" style="margin-bottom:14px">Cuotas, facturas, gastos y por cobrar. Para verlas te pedimos tu contraseña otra vez.</p><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;flex-wrap:wrap">${finToggle()}<button class="btn" data-fc="add">＋ Nuevo cliente</button><button class="btn ghost" data-bz="newPay">💵 Anotar pago de cliente</button></div></div>`;
   return FC.html();
 }
 function bizFacturas(){
