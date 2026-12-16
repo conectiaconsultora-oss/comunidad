@@ -1488,7 +1488,7 @@ function agencyHTML(){
   if(!B.loaded) return `<div class="loading">Cargando tu tablero…</div>`;
   const view = {resumen:bizResumen, anuncios:bizAnuncios, crm:bizCRM, calls:bizCalls, finanzas:bizFinanzas, proyectos:bizProyectos, contenido:bizContenido, roadmap:bizRoadmap, fundacion:bizFundacion}[B.sub] || bizResumen;
   const sw = '';
-  return `<div class="ag-head"><div class="eyebrow" style="margin:0">Agencia</div><h1 class="serif">${me.is_team?'Conect.AI Equipo':'Tu tablero'}</h1>${sw}</div>
+  return `<div class="ag-head"><h1 class="serif">${me.is_team?'Conect.AI Equipo':'Tu tablero'}</h1>${sw}</div>
     <nav class="subtabs" aria-label="Módulos">${subsNow().map(([k,l])=>`<a href="${bzBase()}${k}" class="${k===B.sub?'on':''}"${k===B.sub?' aria-current="page"':''}>${l}</a>`).join('')}</nav>
     ${view()}`;
 }
