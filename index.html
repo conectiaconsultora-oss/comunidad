@@ -469,6 +469,7 @@ main.narrow{max-width:860px;margin:0 auto}
 .fc-g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px}
 @media(max-width:900px){.fc-g2{grid-template-columns:minmax(0,1fr);gap:0}.fc-g3{gap:0}}
 .fc-scroll{overflow-x:auto}
+.fc .panel-h>div{flex:1 1 0;min-width:0}.fc .panel-h>.chipsel,.fc .panel-h>.mini-btn{flex:none;margin-left:auto}
 .fc-chart{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(58px,1fr);gap:6px;align-items:end;height:230px}
 .fc-col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
 .fc-col .w{flex:1;width:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-height:0}
@@ -1914,7 +1915,7 @@ const FC = (()=>{
   const SYM = {PEN:'S/', USD:'US$'}, MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   const MESL = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   const START = '2026-12', p2 = n => String(n).padStart(2,'0');
-  const st = {tab:'clientes', year:'all', month:'', cur:'PEN', view:'tabla', qf:'pend', q:'', prog:'', est:''};
+  const st = {tab:'dashboard', year:'all', month:'', cur:'PEN', view:'tabla', qf:'pend', q:'', prog:'', est:''};
   let clients = [], loaded = false, loading = false, err = '', chan = null, editing = null, paying = null, rows = [], touched = false;
   const uid = () => me?.name || '';
   const who = id => id ? (id===uid() ? 'ti' : String(id).split('@')[0]) : '';
@@ -1984,7 +1985,7 @@ const FC = (()=>{
   const kp = (cls,l,v,s) => `<div class="card kpi ${cls}"><div class="l">${l}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`;
   const dayBox = (s,late) => { const d = pd(s); return `<div class="d${late?' late':''}"><b>${d?d.getDate():'–'}</b><small>${d?MES[d.getMonth()]:''}</small></div>` };
   const none = t => `<p class="time">${t}</p>`;
-  const blank = () => `<div class="card empty"><h3 class="serif" style="font-size:22px;margin-bottom:6px">Aún no hay clientes</h3><p style="margin-bottom:14px">Añade el primero con su programa, su seña y sus cuotas.</p><button class="btn" data-fc="add">＋ Añadir cliente</button></div>`;
+  const blank = () => `<div class="empty" style="text-align:center;padding:34px 14px"><h3 class="serif" style="font-size:22px;margin-bottom:6px">Aún no hay clientes</h3><p style="margin-bottom:14px">Añade el primero con su programa, su seña y sus cuotas.</p><button class="btn" data-fc="add">＋ Añadir cliente</button></div>`;
 
   function html(){
     if(!loaded && !loading) setTimeout(load, 0);
@@ -2006,7 +2007,6 @@ const FC = (()=>{
     return out;
   }
   function dash(){
-    if(!clients.length) return blank();
     const T = tdy(), ev = events(), cob = {PEN:0,USD:0}, por = {PEN:0,USD:0}, late = {PEN:0,USD:0}; let lateN = 0;
     const lbl = st.year==='all' ? 'en total' : st.month ? `en ${MESL[+st.month-1]} ${st.year}` : `en ${st.year}`;
     for(const e of ev){
@@ -2023,20 +2023,20 @@ const FC = (()=>{
     ev.filter(e=>e.pagada && inP(e.fecha)).forEach(e=>{ const k = e.metodo||'Sin dato'; mm[k] = (mm[k]||0)+1 });
     const ml = Object.entries(mm).sort((a,b)=>b[1]-a[1]).slice(0,6), mt = Math.max(1, ...ml.map(x=>x[1]));
     const ls = ev.filter(e=>e.pagada && inP(e.fecha)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')).slice(0,5);
-    return `<div class="fc-sub"><p>Lo que ingresó ${lbl}. Soles y dólares van siempre por separado.</p>${seg('year', [['all','Todo'],...ys], st.year)}
+    return `<div class="fc-sub"><p>${st.year==='all'?'Todo lo que ha ingresado desde que empezaste, mes a mes.':`Todo lo que ingresó ${lbl}.`} Soles y dólares se muestran siempre por separado, nunca sumados.</p>${seg('year', [['all','Todo'],...ys], st.year)}
         ${st.year==='all'?'':`<select class="c" data-fc-in="month" aria-label="Mes"><option value="">Todo el año</option>${MESL.map((m,i)=>`<option value="${p2(i+1)}"${st.month===p2(i+1)?' selected':''}>${cap(m)}</option>`).join('')}</select>`}</div>
       <div class="kpis">
-        ${kp('main','Clientes nuevos', inC.length, `${clients.filter(c=>estado(c)==='Activo').length} activos ahora · ${clients.filter(c=>estado(c)==='Reservado').length} reservados`)}
+        ${kp('main','Clientes nuevos', inC.length, `${clients.filter(c=>estado(c)==='Activo').length} activos ahora · ${clients.filter(c=>estado(c)==='Reservado').length} reservados con seña`)}
         ${kp('','Cobrado en soles', mny(cob.PEN,'PEN'), lbl)}${kp('usd','Cobrado en dólares', mny(cob.USD,'USD'), lbl)}
         ${kp('','Por cobrar', mny(por.PEN,'PEN'), `y ${mny(por.USD,'USD')} en dólares`)}
         ${kp(lateN?'bad':'','Cuotas atrasadas', lateN, lateN?two(late):'Todo al día')}
       </div>
       <div class="fc-g2">
-        <section class="card panel" style="--cc:${cur==='USD'?'var(--usd)':'var(--brand)'}"><div class="panel-h"><h3 class="serif">Ingresos mes a mes</h3>${seg('cur', [['PEN','Soles'],['USD','Dólares']], cur)}</div>
+        <section class="card panel" style="--cc:${cur==='USD'?'var(--usd)':'var(--brand)'}"><div class="panel-h"><div><h3 class="serif">Ingresos mes a mes</h3><p class="time">Lo cobrado (señas y cuotas) y lo que falta cobrar según las fechas de cada cuota.</p></div>${seg('cur', [['PEN','Soles'],['USD','Dólares']], cur)}</div>
           <div class="fc-scroll"><div class="fc-chart">${data.map((d,i)=>{ const [y,m] = d.m.split('-'), t = d.a+d.p;
             return `<div class="fc-col${d.m===ymOf(T)?' now':''}" title="${MESL[+m-1]} ${y}: cobrado ${mny(d.a,cur)}, por cobrar ${mny(d.p,cur)}"><div class="w"><div class="val">${t?mny(t,cur):''}</div><div class="st" style="height:${t/mx*88}%"><div class="a" style="height:${t?d.a/t*100:0}%"></div><div class="p" style="height:${t?d.p/t*100:0}%"></div></div></div><div class="lb">${MES[+m-1]}${m==='01'||!i?' '+y.slice(2):''}</div></div>` }).join('')}</div></div>
           <div class="fc-key"><span><i></i>Cobrado</span><span><i class="p"></i>Por cobrar</span></div></section>
-        <section class="card panel"><div class="panel-h"><h3 class="serif">Próximas cuotas</h3><button class="mini-btn" data-fc="set" data-k="tab" data-v="cuotas">Ver todas →</button></div>
+        <section class="card panel"><div class="panel-h"><div><h3 class="serif">Próximas cuotas</h3><p class="time">Lo que toca cobrar, empezando por lo atrasado.</p></div><button class="mini-btn" data-fc="set" data-k="tab" data-v="cuotas">Ver todas →</button></div>
           ${nx.map(e=>`<div class="fc-li">${dayBox(e.vence, e.vence<T)}<div class="t"><b>${esc(e.c.nombre)}</b><small>${e.tipo}${e.vence<T?' · atrasada':''}</small></div><div class="m">${mny(e.monto,e.cur)}</div></div>`).join('') || none('No hay cuotas pendientes.')}</section>
       </div>
       <div class="fc-g3">
@@ -2052,14 +2052,13 @@ const FC = (()=>{
       && (!st.est || (st.est==='late' ? lateOf(c).length>0 : st.est==='paid' ? c.total>0 && pendOf(c)<=0 : estado(c)===st.est))).sort((a,b)=>(b.ingreso||'').localeCompare(a.ingreso||'')) };
   const sel = (k, list, aria) => `<select class="c" data-fc-in="${k}" aria-label="${aria}">${list.map(([v,l])=>`<option value="${v}"${st[k]===v?' selected':''}>${l}</option>`).join('')}</select>`;
   function lista(){
-    if(!clients.length) return blank();
     const r = filtered();
     return `<div class="fc-sub"><p>Cada persona con su seña, lo que debe pagar en total y sus fechas. Toca una fila para editarla.</p>${seg('view', [['tabla','Tabla'],['linea','Línea de tiempo']], st.view)}</div>
       <div class="fc-tools"><input class="c" id="fcQ" type="search" data-fc-in="q" placeholder="Buscar cliente" aria-label="Buscar cliente" value="${esc(st.q)}">
         ${sel('prog', [['','Todos los programas'],['Básico','Básico'],['Pro','Pro']], 'Programa')}
         ${sel('est', [['','Todos los estados'],['Reservado','Reservado'],['Activo','Activo'],['Terminado','Terminado'],['late','Con cuotas atrasadas'],['paid','Pagado completo']], 'Estado')}
         <button class="mini-btn" data-fc="copy">Copiar tabla</button></div>
-      <section class="card panel">${!r.length ? none('Ningún cliente coincide con la búsqueda.') : st.view==='linea' ? gantt(r) : tabla(r)}</section>`;
+      <section class="card panel">${!clients.length ? blank() : !r.length ? none('Ningún cliente coincide con la búsqueda.') : st.view==='linea' ? gantt(r) : tabla(r)}</section>`;
   }
   function tabla(r){
     return `<div class="fc-scroll"><table class="fc-t"><thead><tr><th>Cliente</th><th>Programa</th><th>Inicio</th><th>Fin</th><th class="r">Seña</th><th class="r">Total</th><th class="r">Pagado</th><th class="r">Falta</th><th>Cuotas</th><th>Llamada</th></tr></thead><tbody>${r.map(c=>{
@@ -2087,7 +2086,6 @@ const FC = (()=>{
       <div class="fc-key"><span><i></i>Básico</span><span><i style="background:var(--usd)"></i>Pro</span><span><i style="background:#ffb020;border-radius:50%"></i>Día de la seña</span><span><i style="background:var(--fg);width:3px"></i>Hoy</span></div>`;
   }
   function cuotas(){
-    if(!clients.length) return blank();
     const T = tdy(), ev = events(), m0 = ymOf(T), so = f => ev.filter(f).reduce((o,e)=>(o[e.cur]+=e.monto, o.n++, o), {PEN:0,USD:0,n:0});
     const isLate = e => !e.pagada && e.vence && e.vence<T;
     const late = so(isLate), mes = so(e=>!e.pagada && ymOf(e.vence)===m0 && e.vence>=T), cob = so(e=>e.pagada && ymOf(e.fecha)===m0);
@@ -2099,7 +2097,7 @@ const FC = (()=>{
         return `<section class="card panel"><div class="panel-h"><h3 class="serif">${k==='sin'?'Sin fecha':cap(MESL[+m-1])+' '+y}</h3><span class="time">${plu(a.length,'pago','pagos')} · ${two(t)}</span></div>
           ${a.map(e=>`<div class="fc-li">${dayBox(e.fecha, isLate(e))}<div class="t"><b>${esc(e.c.nombre)}</b><small>${e.tipo} · ${esc(e.c.programa)}${e.pagada?` · pagó por ${esc(e.metodo||'—')}${e.por?` · registrado por ${esc(who(e.por))}`:''}`:isLate(e)?' · atrasada':e.vence?' · vence '+fd(e.vence):''}</small></div>
             <div class="m">${mny(e.monto,e.cur)}</div>${e.tipo==='Seña'?'<span class="fc-tag ok">Seña</span>':`<button class="mini-btn" data-fc="${e.pagada?'undo':'pay'}" data-id="${esc(e.c.id)}" data-i="${e.i}">${e.pagada?'Deshacer':'Marcar pagada'}</button>`}</div>`).join('')}</section>` }).join('')
-        || `<div class="card empty">${st.qf==='late'?'Nada atrasado: todas las cuotas están al día.':'No hay cuotas en esta vista.'}</div>`}`;
+        || (!clients.length ? `<section class="card panel">${blank()}</section>` : '') || `<div class="card empty">${st.qf==='late'?'Nada atrasado: todas las cuotas están al día.':'No hay cuotas en esta vista.'}</div>`}`;
   }
 
   // ── ventanas (fuera de #app para que render() no las borre) ──
@@ -2188,7 +2186,7 @@ const FC = (()=>{
     rows = v.cuotas.map(q=>({...q})); $f('n').value = c ? rows.length : 1; $f('primera').value = rows[0]?.vence||v.inicio||T;
     if(c) drawRows(); else regen(true);
     $d('title').textContent = c ? c.nombre : 'Nuevo cliente'; $d('del').hidden = !c;
-    $d('audit').textContent = c?.creadoPor ? `Añadido por ${who(c.creadoPor)}${c.creado?' el '+fd(ymd(new Date(c.creado))):''}${c.actualizadoPor?` · última edición: ${who(c.actualizadoPor)}`:''}` : '';
+    $d('audit').textContent = c?.creadoPor ? `Añadido por ${who(c.creadoPor)}${c.creado?' el '+fd(ymd(new Date(c.creado))):''}${c.actualizadoPor?` · última edición: ${who(c.actualizadoPor)}${c.actualizado?', '+fd(ymd(new Date(c.actualizado))):''}`:''}` : '';
     D.showModal(); D.scrollTop = 0; if(!c) $f('nombre').focus();
   }
   async function submit(e){
@@ -2235,7 +2233,7 @@ const FC = (()=>{
 function bizFinanzas(){
   if(!FIN.show) return `
     <div class="card fin-gate"><div style="font-size:34px">🔒</div><h3 class="serif" style="font-size:22px;margin:6px 0">Tus finanzas están ocultas</h3>
-      <p class="time" style="margin-bottom:14px">Clientes, cuotas, facturas, gastos y por cobrar. Para verlas te pedimos tu contraseña otra vez.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${finToggle()}<button class="btn" data-bz="newPay">💵 Anotar pago de cliente</button></div></div>`;
+      <p class="time" style="margin-bottom:14px">Clientes, cuotas, facturas, gastos y por cobrar. Para verlas te pedimos tu contraseña otra vez.</p><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;flex-wrap:wrap">${finToggle()}<button class="btn" data-fc="add">＋ Nuevo cliente</button><button class="btn ghost" data-bz="newPay">💵 Anotar pago de cliente</button></div></div>`;
   return FC.html();
 }
 function bizFacturas(){
