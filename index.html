@@ -452,6 +452,15 @@ main.narrow{max-width:860px;margin:0 auto}
 .fin-lock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--line,#d9dee8);border-radius:12px;color:var(--muted,#7a8399);font-size:14px}
 .fin-gate{text-align:center;padding:40px 20px}
 .panel-h .mini-btn[data-fin]{margin-left:auto;margin-right:10px}
+/* Módulos de la agencia: menú vertical a la izquierda (en pantallas chicas siguen arriba) */
+.ag-body{min-width:0}
+@media(min-width:1000px){
+  .ag-lay{display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;align-items:start}
+  .subtabs.ag-side{display:flex;flex-direction:column;gap:4px;border-radius:20px;padding:10px;margin:0;background:var(--surface);border:1px solid var(--border);position:sticky;top:104px;max-height:calc(100vh - 120px);overflow:auto}
+  .ag-side a{border-radius:12px;padding:10px 14px;font-size:14.5px;white-space:normal}
+  .ag-side a:hover{background:var(--chip);color:var(--fg)}
+  .ag-side a.on{background:var(--brand-soft);color:var(--brand);font-weight:600;box-shadow:none}
+}
 /* Finanzas · clientes del programa */
 .fc{--usd:#e07a52}
 .fc-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
@@ -1444,8 +1453,8 @@ function agencyHTML(){
   const view = {resumen:bizResumen, anuncios:bizAnuncios, crm:bizCRM, calls:bizCalls, finanzas:bizFinanzas, proyectos:bizProyectos, contenido:bizContenido, roadmap:bizRoadmap, fundacion:bizFundacion}[B.sub] || bizResumen;
   const sw = '';
   return `<div class="ag-head"><div class="eyebrow" style="margin:0">Agencia</div><h1 class="serif">${me.is_team?'Conect.AI Equipo':'Tu tablero'}</h1>${sw}</div>
-    <nav class="subtabs">${subsNow().map(([k,l])=>`<a href="${bzBase()}${k}" class="${k===B.sub?'on':''}">${l}</a>`).join('')}</nav>
-    ${view()}`;
+    <div class="ag-lay"><nav class="subtabs ag-side" aria-label="Módulos">${subsNow().map(([k,l])=>`<a href="${bzBase()}${k}" class="${k===B.sub?'on':''}"${k===B.sub?' aria-current="page"':''}>${l}</a>`).join('')}</nav>
+    <div class="ag-body">${view()}</div></div>`;
 }
 
 function bizResumen(){
