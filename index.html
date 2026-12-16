@@ -1376,10 +1376,10 @@ const BP = { loaded:false, sub:'resumen', range:30, callFilter:'todas', set:{cur
 const BA = { loaded:false, sub:'resumen', range:30, callFilter:'todas', set:{currency:'USD', goal_90:''}, leads:[], calls:[], inv:[], exp:[], proj:[], tasks:[], cont:[] };
 BA.team = true; BA.sub = 'resumen';
 let B = BP;
-const SUBS_TEAM = [['resumen','Resumen'],['anuncios','Anuncios'],['contenido','Contenido'],['crm','CRM'],['calls','Calls'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap']];
+const SUBS_TEAM = [['resumen','Resumen'],['anuncios','Anuncios'],['contenido','Contenido'],['crm','CRM'],['calls','Calls'],['clientes','Clientes'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap']];
 const bzBase = () => B.team ? '#/crm/' : '#/agencia/';
 const subsNow = () => B.team ? SUBS_TEAM : SUBS;
-const SUBS = [['resumen','Resumen'],['fundacion','Fundación de negocio'],['contenido','Contenido'],['anuncios','Anuncios'],['crm','CRM'],['calls','Calls'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap']];
+const SUBS = [['resumen','Resumen'],['fundacion','Fundación de negocio'],['contenido','Contenido'],['anuncios','Anuncios'],['crm','CRM'],['calls','Calls'],['clientes','Clientes'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap']];
 const STAGES = [['discovery','Discovery'],['venta','Venta'],['onboarding','Onboarding'],['proyecto','Proyecto'],['no_show','No se presentó'],['perdido','Perdido']];
 const STAGE = Object.fromEntries(STAGES);
 const KINDS = {discovery:'Discovery', venta:'Venta', onboarding:'Onboarding'};
@@ -1486,7 +1486,7 @@ const progTxt = m => m.money ? `${finMoney(m.cur)} de ${money(m.goal)}` : `${Mat
 // ───────── Vistas de Mi agencia ─────────
 function agencyHTML(){
   if(!B.loaded) return `<div class="loading">Cargando tu tablero…</div>`;
-  const view = {resumen:bizResumen, anuncios:bizAnuncios, crm:bizCRM, calls:bizCalls, finanzas:bizFinanzas, proyectos:bizProyectos, contenido:bizContenido, roadmap:bizRoadmap, fundacion:bizFundacion}[B.sub] || bizResumen;
+  const view = {resumen:bizResumen, anuncios:bizAnuncios, crm:bizCRM, calls:bizCalls, finanzas:bizFinanzas, clientes:bizFinanzas, proyectos:bizProyectos, contenido:bizContenido, roadmap:bizRoadmap, fundacion:bizFundacion}[B.sub] || bizResumen;
   const sw = '';
   return `<div class="ag-head"><h1 class="serif">${me.is_team?'Conect.AI Equipo':'Tu tablero'}</h1>${sw}</div>
     <nav class="subtabs" aria-label="Módulos">${subsNow().map(([k,l])=>`<a href="${bzBase()}${k}" class="${k===B.sub?'on':''}"${k===B.sub?' aria-current="page"':''}>${l}</a>`).join('')}</nav>
@@ -2076,12 +2076,13 @@ const FC = (()=>{
 
   function html(){
     if(!loaded && !loading) setTimeout(load, 0);
+    const tab = B.sub==='clientes' ? 'clientes' : st.tab; // Clientes es un módulo aparte
     const late = sum(clients, c=>lateOf(c).length);
-    const body = st.tab==='facturas' ? bizFacturas() : !loaded ? '<div class="loading">Cargando clientes…</div>'
+    const body = tab==='facturas' ? bizFacturas() : !loaded ? '<div class="loading">Cargando clientes…</div>'
       : err ? `<div class="card empty">No se pudieron leer los clientes: ${esc(err)}<br><button class="mini-btn" style="margin-top:12px" data-fc="reload">Reintentar</button></div>`
-      : st.tab==='dashboard' ? dash() : st.tab==='cuotas' ? cuotas() : lista();
-    return `<div class="fc" id="fcRoot"><div class="fc-top">${seg('tab', [['dashboard','Dashboard'],['clientes','Clientes'],['cuotas',`Cuotas${late?`<span class="fc-n">${late}</span>`:''}`],['facturas','Facturas y gastos']], st.tab)}
-      ${finToggle()}${st.tab==='facturas' ? '<button class="btn" data-bz="newPay">💵 Anotar pago de cliente</button>' : '<button class="btn" data-fc="add">＋ Nuevo cliente</button>'}</div>${body}</div>`;
+      : tab==='dashboard' ? dash() : tab==='cuotas' ? cuotas() : lista();
+    return `<div class="fc" id="fcRoot"><div class="fc-top">${tab==='clientes' ? '<h3 class="serif" style="font-size:24px;margin-right:auto">Tus clientes</h3>' : seg('tab', [['dashboard','Dashboard'],['cuotas',`Cuotas${late?`<span class="fc-n">${late}</span>`:''}`],['facturas','Facturas y gastos']], tab)}
+      ${finToggle()}${tab==='facturas' ? '<button class="btn" data-bz="newPay">💵 Anotar pago de cliente</button>' : '<button class="btn" data-fc="add">＋ Nuevo cliente</button>'}</div>${body}</div>`;
   }
 
   const inP = s => !!s && (st.year==='all' || (s.startsWith(st.year) && (!st.month || s.slice(5,7)===st.month)));
@@ -2322,8 +2323,8 @@ const FC = (()=>{
 
 function bizFinanzas(){
   if(!FIN.show) return `
-    <div class="card fin-gate"><div style="font-size:34px">🔒</div><h3 class="serif" style="font-size:22px;margin:6px 0">Tus finanzas están ocultas</h3>
-      <p class="time" style="margin-bottom:14px">Clientes, cuotas, facturas, gastos y por cobrar. Para verlas te pedimos tu contraseña otra vez.</p><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;flex-wrap:wrap">${finToggle()}<button class="btn" data-fc="add">＋ Nuevo cliente</button><button class="btn ghost" data-bz="newPay">💵 Anotar pago de cliente</button></div></div>`;
+    <div class="card fin-gate"><div style="font-size:34px">🔒</div><h3 class="serif" style="font-size:22px;margin:6px 0">${B.sub==='clientes'?'Tus clientes están ocultos':'Tus finanzas están ocultas'}</h3>
+      <p class="time" style="margin-bottom:14px">${B.sub==='clientes'?'La lista muestra cuánto paga y cuánto debe cada cliente. Para verla':'Cuotas, facturas, gastos y por cobrar. Para verlas'} te pedimos tu contraseña otra vez.</p><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;flex-wrap:wrap">${finToggle()}<button class="btn" data-fc="add">＋ Nuevo cliente</button><button class="btn ghost" data-bz="newPay">💵 Anotar pago de cliente</button></div></div>`;
   return FC.html();
 }
 function bizFacturas(){
