@@ -2085,7 +2085,7 @@ const FC = (()=>{
       : err ? `<div class="card empty">No se pudieron leer los clientes: ${esc(err)}<br><button class="mini-btn" style="margin-top:12px" data-fc="reload">Reintentar</button></div>`
       : tab==='dashboard' ? dash() : tab==='cuotas' ? cuotas() : lista();
     return `<div class="fc" id="fcRoot"><div class="fc-top">${tab==='clientes' ? '<h3 class="serif" style="font-size:24px;margin-right:auto">Tus clientes</h3>' : seg('tab', [['dashboard','Dashboard'],['cuotas',`Cuotas${late?`<span class="fc-n">${late}</span>`:''}`],['facturas','Facturas y gastos']], tab)}
-      ${tab==='clientes' ? '' : finToggle()}${tab==='facturas' ? '<button class="btn" data-bz="newPay">💵 Anotar pago de cliente</button>' : '<button class="btn" data-fc="add">＋ Nuevo cliente</button>'}</div>${body}</div>`;
+      ${tab==='clientes' ? `<button class="mini-btn" data-fc="hide" aria-pressed="${hid}">${hid?'👁️ Mostrar finanzas':'🙈 Ocultar finanzas'}</button>` : finToggle()}${tab==='facturas' ? '<button class="btn" data-bz="newPay">💵 Anotar pago de cliente</button>' : '<button class="btn" data-fc="add">＋ Nuevo cliente</button>'}</div>${body}</div>`;
   }
 
   const inP = s => !!s && (st.year==='all' || (s.startsWith(st.year) && (!st.month || s.slice(5,7)===st.month)));
@@ -2152,6 +2152,9 @@ const FC = (()=>{
         <button class="mini-btn" data-fc="copy">Copiar tabla</button></div>
       <section class="card panel">${!clients.length ? blank() : !r.length ? none('Ningún cliente coincide con la búsqueda.') : st.view==='linea' ? gantt(r) : tabla(r)}</section>`;
   }
+  // Ocultar montos en Clientes: sin contraseña, y se recuerda en este navegador
+  let hid = false; try{ hid = localStorage.getItem('fc-ocultar')==='1' }catch(_){}
+  const mo = (n,c) => hid ? FIN_MASK : mny(n,c);
   function tabla(r){
     return `<div class="fc-scroll"><table class="fc-t"><thead><tr><th>Cliente</th><th>Programa</th><th>Inicio</th><th>Fin</th><th class="r">Seña</th><th class="r">Total</th><th class="r">Pagado</th><th class="r">Falta</th><th>Cuotas</th><th>Llamada</th></tr></thead><tbody>${r.map(c=>{
       const cur = c.moneda, e = estado(c), lt = lateOf(c).length;
@@ -2159,9 +2162,9 @@ const FC = (()=>{
         <td><b>${esc(c.nombre)}</b>${/^[A-Za-z0-9._]{1,30}$/.test(c.ig||'')?` <a class="lk" href="https://instagram.com/${esc(c.ig)}" target="_blank" rel="noopener">@${esc(c.ig)}</a>`:''}<small>Llamada ${fd(c.ingreso)}${c.creadoPor?` · añadido por ${esc(who(c.creadoPor))}`:''}</small></td>
         <td data-l="Programa"><span><span class="fc-tag ${c.programa==='Pro'?'pro':''}">${esc(c.programa)}</span> <span class="fc-tag ${ECLS[e]}">${e}</span></span></td>
         <td data-l="Inicio">${fd(c.inicio)}</td><td data-l="Fin">${fd(c.fin)}</td>
-        <td class="r" data-l="Seña"><span>${Number(c.sena?.monto)?mny(c.sena.monto,senaCur(c)):'—'}${Number(c.sena?.monto) && senaCur(c)!==cur?`<small>= ${mny(senaEq(c),cur)}</small>`:''}${c.sena?.fecha?`<small>${fd(c.sena.fecha)}</small>`:''}</span></td>
-        <td class="r" data-l="Total"><b>${mny(c.total,cur)}</b></td><td class="r" data-l="Pagado">${mny(paidOf(c),cur)}</td>
-        <td class="r" data-l="Falta">${pendOf(c)?`<b>${mny(pendOf(c),cur)}</b>`:c.total?'<span class="fc-tag ok">Pagado</span>':'—'}</td>
+        <td class="r" data-l="Seña"><span>${Number(c.sena?.monto)?mo(c.sena.monto,senaCur(c)):'—'}${Number(c.sena?.monto) && senaCur(c)!==cur?`<small>= ${mo(senaEq(c),cur)}</small>`:''}${c.sena?.fecha?`<small>${fd(c.sena.fecha)}</small>`:''}</span></td>
+        <td class="r" data-l="Total"><b>${mo(c.total,cur)}</b></td><td class="r" data-l="Pagado">${mo(paidOf(c),cur)}</td>
+        <td class="r" data-l="Falta">${pendOf(c)?`<b>${mo(pendOf(c),cur)}</b>`:c.total?'<span class="fc-tag ok">Pagado</span>':'—'}</td>
         <td data-l="Cuotas"><span>${c.cuotas.length?`${c.cuotas.filter(q=>q.pagada).length} de ${c.cuotas.length}`:'—'}${lt?` <span class="fc-tag bad">${plu(lt,'atrasada','atrasadas')}</span>`:''}</span></td>
         <td data-l="Llamada">${/^https:\/\//.test(c.llamada||'')?`<a class="lk" href="${esc(c.llamada)}" target="_blank" rel="noopener">Ver ↗</a>`:'—'}</td></tr>` }).join('')}</tbody></table></div>`;
   }
@@ -2310,12 +2313,14 @@ const FC = (()=>{
       case 'add': return openForm();
       case 'edit': return c && openForm(c);
       case 'reload': loaded = false; paint(); return;
+      case 'hide': hid = !hid; try{ localStorage.setItem('fc-ocultar', hid?'1':'0') }catch(_){} return paint();
       case 'pay': if(!c) return; build(); paying = {id:c.id, i};
         P.querySelector('.err').textContent = ''; P.querySelector('p.time').textContent = `${c.nombre} · Cuota ${i+1} de ${c.cuotas.length} · ${mny(c.cuotas[i].monto, c.moneda)}`;
         P.querySelector('[name=fecha]').value = tdy(); P.querySelector('[name=metodo]').value = c.sena?.metodo||'Yape'; return P.showModal();
       case 'undo': { if(!c) return; const o = JSON.parse(JSON.stringify(c)); o.cuotas[i] = {...o.cuotas[i], pagada:false, fechaPago:'', metodo:'', por:''};
         try{ await save(o); toast('Cuota marcada como pendiente') }catch(x){ toast('No se pudo guardar: '+x.message) } return }
       case 'copy': {
+        if(hid) return toast('Los montos están ocultos: toca «Mostrar finanzas» para copiar la tabla');
         const h = ['Nombre','Instagram','Fecha llamada','Programa','Estado','Duración (meses)','Inicio','Fin','Moneda','Total','Seña','Moneda seña','Tipo de cambio','Fecha seña','Pagado','Falta','Cuotas','Cronograma','Llamada','Notas'];
         const r = filtered().map(c=>[c.nombre, c.ig?'@'+c.ig:'', c.ingreso, c.programa, estado(c), c.duracion, c.inicio, c.fin, c.moneda, c.total, c.sena?.monto||0, senaCur(c), c.sena?.tc||'', c.sena?.fecha||'', paidOf(c), pendOf(c), c.cuotas.length, c.cuotas.map((q,i)=>`C${i+1} ${q.monto} vence ${q.vence}${q.pagada?' pagada '+q.fechaPago:''}`).join(' | '), c.llamada||'', c.notas||''].map(v=>String(v??'').replace(/\s+/g,' ')));
         try{ await navigator.clipboard.writeText([h,...r].map(x=>x.join('\t')).join('\n')); toast('Copiada: pégala en Excel o Sheets') }catch(_){ toast('No se pudo copiar') } }
