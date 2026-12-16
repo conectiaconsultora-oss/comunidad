@@ -452,6 +452,102 @@ main.narrow{max-width:860px;margin:0 auto}
 .fin-lock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px dashed var(--line,#d9dee8);border-radius:12px;color:var(--muted,#7a8399);font-size:14px}
 .fin-gate{text-align:center;padding:40px 20px}
 .panel-h .mini-btn[data-fin]{margin-left:auto;margin-right:10px}
+/* Finanzas · clientes del programa */
+.fc{--usd:#e07a52}
+.fc-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.fc-top .chipsel{margin-right:auto}
+.fc-n{background:var(--accent);color:#fff;border-radius:999px;padding:0 7px;font-size:11.5px;margin-left:6px}
+.fc-sub{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.fc-sub p{color:var(--muted);font-size:14px;flex:1 1 260px}
+.fc select.c,.fc input.c{width:auto;padding:8px 12px;border-radius:999px;font-size:14px}
+.fc-tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+.fc-tools input.c{flex:1 1 200px;max-width:320px}
+.fc-tools .mini-btn{margin-left:auto;padding:8px 14px}
+.fc .kpi.usd .v{color:var(--usd)}.fc .kpi.bad .v{color:var(--accent)}
+.fc .kpi.main{background:var(--brand-soft)}
+.fc-g2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px}
+.fc-g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px}
+@media(max-width:900px){.fc-g2{grid-template-columns:minmax(0,1fr);gap:0}.fc-g3{gap:0}}
+.fc-scroll{overflow-x:auto}
+.fc-chart{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(58px,1fr);gap:6px;align-items:end;height:230px}
+.fc-col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.fc-col .w{flex:1;width:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-height:0}
+.fc-col .st{width:min(36px,80%);display:flex;flex-direction:column-reverse;border-radius:7px 7px 3px 3px;overflow:hidden;min-height:2px;background:var(--chip);flex:none}
+.fc-col .a{background:var(--cc)}
+.fc-col .p{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--cc) 45%,transparent) 0 5px,color-mix(in srgb,var(--cc) 16%,transparent) 5px 10px)}
+.fc-col .val{font-size:11.5px;font-weight:600;margin-bottom:5px;white-space:nowrap}
+.fc-col .lb{font-size:12.5px;color:var(--muted);margin-top:7px;white-space:nowrap}
+.fc-col.now .lb{color:var(--fg);font-weight:700}
+.fc-key{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted);margin-top:12px}
+.fc-key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--cc,var(--brand))}
+.fc-key i.p{background:repeating-linear-gradient(135deg,var(--cc) 0 3px,color-mix(in srgb,var(--cc) 25%,transparent) 3px 6px)}
+.fc-li{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--border);font-size:14px}
+.fc-li:first-child{border-top:0}
+.fc-li .d{flex:none;width:44px;text-align:center;line-height:1.15;border-radius:10px;padding:5px 0;background:var(--brand-soft)}
+.fc-li .d b{display:block;font-size:16px}.fc-li .d small{font-size:11.5px;color:var(--muted)}
+.fc-li .d.late{background:color-mix(in srgb,var(--accent) 15%,transparent)}.fc-li .d.late b{color:var(--accent)}
+.fc-li .t{flex:1;min-width:0}.fc-li .t b{display:block;overflow-wrap:anywhere}.fc-li .t small{color:var(--muted)}
+.fc-li .m{font-weight:700;white-space:nowrap}
+.fc-br+.fc-br{margin-top:13px}
+.fc-br .top{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:600}
+.fc-br .top span:last-child{color:var(--muted);font-weight:500;text-align:right}
+.fc-br .tr{height:9px;border-radius:5px;background:var(--chip);margin-top:6px;overflow:hidden}
+.fc-br .tr div{height:100%;background:var(--brand);border-radius:5px}.fc-br.pro .tr div{background:var(--usd)}
+.fc-t{width:100%;border-collapse:collapse;font-size:14px}
+.fc-t th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:600;padding:10px;border-bottom:1px solid var(--border);white-space:nowrap}
+.fc-t td{padding:12px 10px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+.fc-t td:first-child{white-space:normal;min-width:160px}
+.fc-t tr:last-child td{border-bottom:0}
+.fc-t tbody tr{cursor:pointer}.fc-t tbody tr:hover{background:var(--chip)}
+.fc-t small{display:block;color:var(--muted);font-size:12px}
+.fc-t .r{text-align:right;font-variant-numeric:tabular-nums}
+.fc a.lk{color:var(--brand);text-decoration:none;font-weight:600}
+.fc-tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--brand-soft);color:var(--brand);white-space:nowrap}
+.fc-tag.pro{background:color-mix(in srgb,var(--usd) 18%,transparent);color:var(--usd)}
+.fc-tag.ok{background:#2f9e5b22;color:#2f9e5b}.fc-tag.bad{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
+.fc-tag.rsv{background:#ffb02022;color:#b07a00}.fc-tag.off{background:var(--chip);color:var(--muted)}
+:root[data-theme="dark"] .fc-tag.rsv{color:#ffcf5c}
+.fc-gantt{display:grid;gap:8px;min-width:620px}
+.fc-gr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center;font-size:14px}
+.fc-gr .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.fc-lane{position:relative;height:30px;border-radius:8px;background:var(--chip)}
+.fc-gb{position:absolute;top:4px;bottom:4px;border-radius:6px;background:var(--brand);font-size:12px;font-weight:600;padding:0 8px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;cursor:pointer;color:#fff}
+.fc-gb.pro{background:var(--usd);color:#2a1206}
+.fc-gs{position:absolute;top:9px;width:12px;height:12px;border-radius:50%;background:#ffb020;transform:translateX(-6px)}
+.fc-ax{position:relative;height:20px;font-size:12px;color:var(--muted)}.fc-ax span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.fc-now{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--fg);opacity:.6}
+dialog.fcd{margin:auto;border:1px solid var(--border);border-radius:24px;padding:0;width:min(820px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;background:var(--surface);color:var(--fg);box-shadow:0 30px 80px -20px #0008}
+dialog.fcd::backdrop{background:#0008}
+.fcd .dh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 22px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:2}
+.fcd .dh h2{font-size:24px;font-weight:500}.fcd .dh p{font-size:12.5px;color:var(--muted)}
+.fcd .db{padding:18px 22px;display:grid;gap:22px}
+.fcd h3{font-size:17px;font-weight:600;margin-bottom:10px}
+.fcd .fs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.fcd .full{grid-column:1/-1}
+.fcd label{display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--muted);align-content:end}
+.fcd input.c,.fcd select.c{padding:9px 12px;border-radius:12px;min-width:0}
+.fcd select option{background:var(--surface);color:var(--fg)}
+:root[data-theme="dark"] .fcd,:root[data-theme="dark"] .fc{color-scheme:dark}
+.fcd .calc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--brand-soft);font-size:14px}
+.fcd .calc span{color:var(--muted)}.fcd .calc .eq{color:var(--brand)}
+.fcd .hint{font-size:13px;color:var(--muted);margin-top:9px}.fcd .hint.bad,.fcd .err{color:var(--accent)}
+.fcd .qt{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.fcd .qt th{font-size:12px;padding:5px;text-align:left;color:var(--muted)}.fcd .qt td{padding:4px}.fcd .qt td:first-child{white-space:nowrap}
+.fcd input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
+.fcd .df{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 22px;border-top:1px solid var(--border);position:sticky;bottom:0;background:var(--surface);z-index:2}
+.fcd .df .sp{margin-right:auto}.fcd .err{font-size:13px;width:100%}.fcd .err:empty{display:none}
+.fcd [hidden]{display:none!important}
+@media(max-width:640px){
+  .fc-t thead,.fcd .qt thead{display:none}
+  .fc-t tr{display:block;padding:10px 0;border-bottom:1px solid var(--border)}
+  .fc-t td,.fc-t td:first-child{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 2px;text-align:right;white-space:normal}
+  .fc-t td:first-child{display:block;text-align:left}
+  .fc-t td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:13px;text-align:left}
+  .fc-li{flex-wrap:wrap}
+  .fcd .qt tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:8px;margin-bottom:8px;border-radius:14px;background:var(--chip)}
+  .fcd .qt td:first-child{font-weight:700}.fcd .qt td.k{order:-1;text-align:right}.fcd .qt td:first-child{order:-2}
+  .fcd .qt td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted)}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -1812,18 +1908,344 @@ function bizCalls(){
         : `<p class="time" style="padding:8px 0">No hay calls agendadas de aquí en adelante. <button class="ed" data-bz="new" data-t="calls">Agendar una</button></p>` })()}</section>`;
 }
 
+// ───────── Finanzas · clientes del programa (seña, cuotas y cronograma; soles y dólares por separado) ─────────
+const FC = (()=>{
+  const METODOS = ['Yape','Plin','Transferencia BCP','Transferencia Interbank','Transferencia BBVA','PayPal','Stripe','Hotmart','Binance','Efectivo','Otro'];
+  const SYM = {PEN:'S/', USD:'US$'}, MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const MESL = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const START = '2026-12', p2 = n => String(n).padStart(2,'0');
+  const st = {tab:'clientes', year:'all', month:'', cur:'PEN', view:'tabla', qf:'pend', q:'', prog:'', est:''};
+  let clients = [], loaded = false, loading = false, err = '', chan = null, editing = null, paying = null, rows = [], touched = false;
+  const uid = () => me?.name || '';
+  const who = id => id ? (id===uid() ? 'ti' : String(id).split('@')[0]) : '';
+  const tdy = () => ymd(today0()), ymOf = s => (s||'').slice(0,7);
+  const pd = s => { if(!s) return null; const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d||1) };
+  const fd = s => { const d = pd(s); return d ? `${d.getDate()} ${MES[d.getMonth()]} ${d.getFullYear()}` : '—' };
+  const mny = (n,c) => `${SYM[c]||'S/'} ${Number(n||0).toLocaleString('es-PE',{maximumFractionDigits:2})}`;
+  const two = o => [o.PEN?mny(o.PEN,'PEN'):'', o.USD?mny(o.USD,'USD'):''].filter(Boolean).join(' · ') || '—';
+  const r2 = n => Math.round(n*100)/100, plu = (n,a,b) => `${n} ${n===1?a:b}`;
+  // Suma meses sin saltarse al mes siguiente (31 ene + 1 mes = 28 feb)
+  const addM = (s,m) => { const d = pd(s); if(!d) return ''; const last = new Date(d.getFullYear(), d.getMonth()+m+1, 0).getDate(); return ymd(new Date(d.getFullYear(), d.getMonth()+m, Math.min(d.getDate(), last))) };
+  const step = (s,cada,i) => { if(+cada>=1) return addM(s, i*cada); const d = pd(s); return ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate()+i*(+cada===.5?15:7))) };
+  const opts = (l,sel) => l.map(o=>`<option${o===sel?' selected':''}>${esc(o)}</option>`).join('');
+
+  // Acepta también los registros viejos de clientes-conecta (con "pagos" y "precio")
+  function norm(c){
+    c = {...c}; c.moneda = c.moneda==='USD' ? 'USD' : 'PEN';
+    if(!Array.isArray(c.cuotas)){
+      const pg = c.pagos||[], s = pg.find(p=>p.concepto==='Seña');
+      c.sena = s ? {monto:s.monto, fecha:s.fecha, metodo:s.metodo} : {monto:0, fecha:'', metodo:''};
+      c.cuotas = pg.filter(p=>p!==s).map(p=>({monto:p.monto, vence:p.fecha, pagada:true, fechaPago:p.fecha, metodo:p.metodo}));
+      c.total = c.total ?? c.precio ?? 0;
+    }
+    c.sena = c.sena||{monto:0}; c.total = Number(c.total||0); return c;
+  }
+  const paidOf = c => Number(c.sena?.monto||0) + sum(c.cuotas.filter(q=>q.pagada), q=>Number(q.monto||0));
+  const pendOf = c => Math.max(0, r2(c.total-paidOf(c)));
+  const lateOf = c => c.cuotas.filter(q=>!q.pagada && q.vence && q.vence<tdy());
+  const estado = c => c.fin && c.fin<tdy() ? 'Terminado' : c.inicio && c.inicio>tdy() ? 'Reservado' : 'Activo';
+  const ECLS = {Activo:'ok', Reservado:'rsv', Terminado:'off'};
+  function events(){
+    const out = [];
+    for(const c of clients){
+      if(Number(c.sena?.monto)>0) out.push({c, tipo:'Seña', monto:Number(c.sena.monto), fecha:c.sena.fecha||c.ingreso, metodo:c.sena.metodo, pagada:true, cur:c.moneda, por:c.sena.por||c.creadoPor});
+      c.cuotas.forEach((q,i)=>out.push({c, i, tipo:`Cuota ${i+1} de ${c.cuotas.length}`, monto:Number(q.monto||0), fecha:q.pagada?(q.fechaPago||q.vence):q.vence, vence:q.vence, metodo:q.metodo, pagada:!!q.pagada, cur:c.moneda, por:q.por}));
+    }
+    return out;
+  }
+
+  // ── datos ──
+  async function load(){
+    if(loading) return; loading = true;
+    const {data, error} = await sb.from('fin_clientes').select('id,data');
+    loading = false; loaded = true;
+    if(error) err = error.message; else { err = ''; clients = (data||[]).map(r=>norm({...r.data, id:r.id})) }
+    if(!chan) chan = sb.channel('fin_clientes').on('postgres_changes', {event:'*', schema:'public', table:'fin_clientes'}, ()=>load()).subscribe();
+    paint();
+  }
+  async function save(o){
+    const clean = JSON.parse(JSON.stringify(o)); delete clean.pagos; delete clean.precio;
+    clean.actualizado = new Date().toISOString(); clean.actualizadoPor = uid();
+    const {error} = await sb.from('fin_clientes').upsert({id:clean.id, data:clean, updated_at:clean.actualizado});
+    if(error) throw error;
+    const i = clients.findIndex(c=>c.id===clean.id); if(i>=0) clients[i] = norm(clean); else clients.push(norm(clean));
+    paint();
+  }
+  // Repinta solo esta sección y conserva el foco del buscador
+  function paint(){
+    const el = document.getElementById('fcRoot'); if(!el || !FIN.show) return;
+    const f = document.activeElement?.id==='fcQ' ? document.activeElement.selectionStart : null;
+    el.outerHTML = html();
+    if(f!==null){ const q = document.getElementById('fcQ'); if(q){ q.focus({preventScroll:true}); q.setSelectionRange(f,f) } }
+  }
+
+  // ── vistas ──
+  const seg = (k, list, v) => `<span class="chipsel">${list.map(([x,l])=>`<button class="${String(v)===String(x)?'on':''}" data-fc="set" data-k="${k}" data-v="${x}">${l}</button>`).join('')}</span>`;
+  const kp = (cls,l,v,s) => `<div class="card kpi ${cls}"><div class="l">${l}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`;
+  const dayBox = (s,late) => { const d = pd(s); return `<div class="d${late?' late':''}"><b>${d?d.getDate():'–'}</b><small>${d?MES[d.getMonth()]:''}</small></div>` };
+  const none = t => `<p class="time">${t}</p>`;
+  const blank = () => `<div class="card empty"><h3 class="serif" style="font-size:22px;margin-bottom:6px">Aún no hay clientes</h3><p style="margin-bottom:14px">Añade el primero con su programa, su seña y sus cuotas.</p><button class="btn" data-fc="add">＋ Añadir cliente</button></div>`;
+
+  function html(){
+    if(!loaded && !loading) setTimeout(load, 0);
+    const late = sum(clients, c=>lateOf(c).length);
+    const body = st.tab==='facturas' ? bizFacturas() : !loaded ? '<div class="loading">Cargando clientes…</div>'
+      : err ? `<div class="card empty">No se pudieron leer los clientes: ${esc(err)}<br><button class="mini-btn" style="margin-top:12px" data-fc="reload">Reintentar</button></div>`
+      : st.tab==='dashboard' ? dash() : st.tab==='cuotas' ? cuotas() : lista();
+    return `<div class="fc" id="fcRoot"><div class="fc-top">${seg('tab', [['dashboard','Dashboard'],['clientes','Clientes'],['cuotas',`Cuotas${late?`<span class="fc-n">${late}</span>`:''}`],['facturas','Facturas y gastos']], st.tab)}
+      ${finToggle()}${st.tab==='facturas' ? '<button class="btn" data-bz="newPay">💵 Anotar pago de cliente</button>' : '<button class="btn" data-fc="add">＋ Nuevo cliente</button>'}</div>${body}</div>`;
+  }
+
+  const inP = s => !!s && (st.year==='all' || (s.startsWith(st.year) && (!st.month || s.slice(5,7)===st.month)));
+  function monthsRange(ev){
+    if(st.year!=='all') return st.month ? [`${st.year}-${st.month}`] : MES.map((_,i)=>`${st.year}-${p2(i+1)}`).filter(m=>m>=START || ev.some(e=>ymOf(e.fecha)===m));
+    const t = today0(); let lo = START, hi = ymOf(ymd(new Date(t.getFullYear(), t.getMonth()+5, 1)));
+    for(const e of ev){ const m = ymOf(e.fecha); if(m && m<lo) lo = m; if(m && m>hi) hi = m }
+    const out = []; let [y,m] = lo.split('-').map(Number);
+    while(`${y}-${p2(m)}`<=hi && out.length<120){ out.push(`${y}-${p2(m)}`); if(++m>12){ m=1; y++ } }
+    return out;
+  }
+  function dash(){
+    if(!clients.length) return blank();
+    const T = tdy(), ev = events(), cob = {PEN:0,USD:0}, por = {PEN:0,USD:0}, late = {PEN:0,USD:0}; let lateN = 0;
+    const lbl = st.year==='all' ? 'en total' : st.month ? `en ${MESL[+st.month-1]} ${st.year}` : `en ${st.year}`;
+    for(const e of ev){
+      if(e.pagada && inP(e.fecha)) cob[e.cur] += e.monto;
+      if(!e.pagada && (st.year==='all' || inP(e.vence))) por[e.cur] += e.monto;
+      if(!e.pagada && e.vence && e.vence<T){ late[e.cur] += e.monto; lateN++ }
+    }
+    const ys = []; for(let y=2026, mx=Math.max(today0().getFullYear()+1, ...ev.map(e=>+(e.fecha||'0').slice(0,4))); y<=mx; y++) ys.push([y,y]);
+    const cur = st.cur, data = monthsRange(ev).map(m=>({m,a:0,p:0}));
+    for(const e of ev){ if(e.cur!==cur) continue; const d = data.find(x=>x.m===ymOf(e.fecha)); if(d) d[e.pagada?'a':'p'] += e.monto }
+    const mx = Math.max(1, ...data.map(d=>d.a+d.p));
+    const nx = ev.filter(e=>!e.pagada && e.vence).sort((a,b)=>a.vence.localeCompare(b.vence)).slice(0,6);
+    const inC = clients.filter(c=>st.year==='all' || inP(c.ingreso)), mm = {};
+    ev.filter(e=>e.pagada && inP(e.fecha)).forEach(e=>{ const k = e.metodo||'Sin dato'; mm[k] = (mm[k]||0)+1 });
+    const ml = Object.entries(mm).sort((a,b)=>b[1]-a[1]).slice(0,6), mt = Math.max(1, ...ml.map(x=>x[1]));
+    const ls = ev.filter(e=>e.pagada && inP(e.fecha)).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')).slice(0,5);
+    return `<div class="fc-sub"><p>Lo que ingresó ${lbl}. Soles y dólares van siempre por separado.</p>${seg('year', [['all','Todo'],...ys], st.year)}
+        ${st.year==='all'?'':`<select class="c" data-fc-in="month" aria-label="Mes"><option value="">Todo el año</option>${MESL.map((m,i)=>`<option value="${p2(i+1)}"${st.month===p2(i+1)?' selected':''}>${cap(m)}</option>`).join('')}</select>`}</div>
+      <div class="kpis">
+        ${kp('main','Clientes nuevos', inC.length, `${clients.filter(c=>estado(c)==='Activo').length} activos ahora · ${clients.filter(c=>estado(c)==='Reservado').length} reservados`)}
+        ${kp('','Cobrado en soles', mny(cob.PEN,'PEN'), lbl)}${kp('usd','Cobrado en dólares', mny(cob.USD,'USD'), lbl)}
+        ${kp('','Por cobrar', mny(por.PEN,'PEN'), `y ${mny(por.USD,'USD')} en dólares`)}
+        ${kp(lateN?'bad':'','Cuotas atrasadas', lateN, lateN?two(late):'Todo al día')}
+      </div>
+      <div class="fc-g2">
+        <section class="card panel" style="--cc:${cur==='USD'?'var(--usd)':'var(--brand)'}"><div class="panel-h"><h3 class="serif">Ingresos mes a mes</h3>${seg('cur', [['PEN','Soles'],['USD','Dólares']], cur)}</div>
+          <div class="fc-scroll"><div class="fc-chart">${data.map((d,i)=>{ const [y,m] = d.m.split('-'), t = d.a+d.p;
+            return `<div class="fc-col${d.m===ymOf(T)?' now':''}" title="${MESL[+m-1]} ${y}: cobrado ${mny(d.a,cur)}, por cobrar ${mny(d.p,cur)}"><div class="w"><div class="val">${t?mny(t,cur):''}</div><div class="st" style="height:${t/mx*88}%"><div class="a" style="height:${t?d.a/t*100:0}%"></div><div class="p" style="height:${t?d.p/t*100:0}%"></div></div></div><div class="lb">${MES[+m-1]}${m==='01'||!i?' '+y.slice(2):''}</div></div>` }).join('')}</div></div>
+          <div class="fc-key"><span><i></i>Cobrado</span><span><i class="p"></i>Por cobrar</span></div></section>
+        <section class="card panel"><div class="panel-h"><h3 class="serif">Próximas cuotas</h3><button class="mini-btn" data-fc="set" data-k="tab" data-v="cuotas">Ver todas →</button></div>
+          ${nx.map(e=>`<div class="fc-li">${dayBox(e.vence, e.vence<T)}<div class="t"><b>${esc(e.c.nombre)}</b><small>${e.tipo}${e.vence<T?' · atrasada':''}</small></div><div class="m">${mny(e.monto,e.cur)}</div></div>`).join('') || none('No hay cuotas pendientes.')}</section>
+      </div>
+      <div class="fc-g3">
+        <section class="card panel"><div class="panel-h"><h3 class="serif">Programas</h3></div>${['Básico','Pro'].map(p=>{ const l = inC.filter(c=>(c.programa||'Básico')===p), tot = {PEN:0,USD:0}; l.forEach(c=>tot[c.moneda]+=c.total);
+          return `<div class="fc-br ${p==='Pro'?'pro':''}"><div class="top"><span>${p} · ${plu(l.length,'cliente','clientes')}</span><span>${two(tot)}</span></div><div class="tr"><div style="width:${l.length/Math.max(1,inC.length)*100}%"></div></div></div>` }).join('')}</section>
+        <section class="card panel"><div class="panel-h"><h3 class="serif">Dónde pagan</h3></div>${ml.map(([k,n])=>`<div class="fc-br"><div class="top"><span>${esc(k)}</span><span>${plu(n,'pago','pagos')}</span></div><div class="tr"><div style="width:${n/mt*100}%"></div></div></div>`).join('') || none('Aún no hay pagos en este periodo.')}</section>
+        <section class="card panel"><div class="panel-h"><h3 class="serif">Últimos pagos</h3></div>${ls.map(e=>`<div class="fc-li">${dayBox(e.fecha)}<div class="t"><b>${esc(e.c.nombre)}</b><small>${e.tipo}${e.metodo?' · '+esc(e.metodo):''}${e.por?` · registrado por ${esc(who(e.por))}`:''}</small></div><div class="m">${mny(e.monto,e.cur)}</div></div>`).join('') || none('Sin pagos todavía.')}</section>
+      </div>`;
+  }
+
+  const filtered = () => { const q = st.q.trim().toLowerCase();
+    return clients.filter(c=>(!q || `${c.nombre} ${c.contacto||''} ${c.ig||''} ${c.notas||''}`.toLowerCase().includes(q)) && (!st.prog || c.programa===st.prog)
+      && (!st.est || (st.est==='late' ? lateOf(c).length>0 : st.est==='paid' ? c.total>0 && pendOf(c)<=0 : estado(c)===st.est))).sort((a,b)=>(b.ingreso||'').localeCompare(a.ingreso||'')) };
+  const sel = (k, list, aria) => `<select class="c" data-fc-in="${k}" aria-label="${aria}">${list.map(([v,l])=>`<option value="${v}"${st[k]===v?' selected':''}>${l}</option>`).join('')}</select>`;
+  function lista(){
+    if(!clients.length) return blank();
+    const r = filtered();
+    return `<div class="fc-sub"><p>Cada persona con su seña, lo que debe pagar en total y sus fechas. Toca una fila para editarla.</p>${seg('view', [['tabla','Tabla'],['linea','Línea de tiempo']], st.view)}</div>
+      <div class="fc-tools"><input class="c" id="fcQ" type="search" data-fc-in="q" placeholder="Buscar cliente" aria-label="Buscar cliente" value="${esc(st.q)}">
+        ${sel('prog', [['','Todos los programas'],['Básico','Básico'],['Pro','Pro']], 'Programa')}
+        ${sel('est', [['','Todos los estados'],['Reservado','Reservado'],['Activo','Activo'],['Terminado','Terminado'],['late','Con cuotas atrasadas'],['paid','Pagado completo']], 'Estado')}
+        <button class="mini-btn" data-fc="copy">Copiar tabla</button></div>
+      <section class="card panel">${!r.length ? none('Ningún cliente coincide con la búsqueda.') : st.view==='linea' ? gantt(r) : tabla(r)}</section>`;
+  }
+  function tabla(r){
+    return `<div class="fc-scroll"><table class="fc-t"><thead><tr><th>Cliente</th><th>Programa</th><th>Inicio</th><th>Fin</th><th class="r">Seña</th><th class="r">Total</th><th class="r">Pagado</th><th class="r">Falta</th><th>Cuotas</th><th>Llamada</th></tr></thead><tbody>${r.map(c=>{
+      const cur = c.moneda, e = estado(c), lt = lateOf(c).length;
+      return `<tr data-fc="edit" data-id="${esc(c.id)}" tabindex="0">
+        <td><b>${esc(c.nombre)}</b>${/^[A-Za-z0-9._]{1,30}$/.test(c.ig||'')?` <a class="lk" href="https://instagram.com/${esc(c.ig)}" target="_blank" rel="noopener">@${esc(c.ig)}</a>`:''}<small>Llamada ${fd(c.ingreso)}${c.creadoPor?` · añadido por ${esc(who(c.creadoPor))}`:''}</small></td>
+        <td data-l="Programa"><span><span class="fc-tag ${c.programa==='Pro'?'pro':''}">${esc(c.programa)}</span> <span class="fc-tag ${ECLS[e]}">${e}</span></span></td>
+        <td data-l="Inicio">${fd(c.inicio)}</td><td data-l="Fin">${fd(c.fin)}</td>
+        <td class="r" data-l="Seña"><span>${Number(c.sena?.monto)?mny(c.sena.monto,cur):'—'}${c.sena?.fecha?`<small>${fd(c.sena.fecha)}</small>`:''}</span></td>
+        <td class="r" data-l="Total"><b>${mny(c.total,cur)}</b></td><td class="r" data-l="Pagado">${mny(paidOf(c),cur)}</td>
+        <td class="r" data-l="Falta">${pendOf(c)?`<b>${mny(pendOf(c),cur)}</b>`:c.total?'<span class="fc-tag ok">Pagado</span>':'—'}</td>
+        <td data-l="Cuotas"><span>${c.cuotas.length?`${c.cuotas.filter(q=>q.pagada).length} de ${c.cuotas.length}`:'—'}${lt?` <span class="fc-tag bad">${plu(lt,'atrasada','atrasadas')}</span>`:''}</span></td>
+        <td data-l="Llamada">${/^https:\/\//.test(c.llamada||'')?`<a class="lk" href="${esc(c.llamada)}" target="_blank" rel="noopener">Ver ↗</a>`:'—'}</td></tr>` }).join('')}</tbody></table></div>`;
+  }
+  function gantt(r){
+    const list = r.filter(c=>c.inicio && c.fin).sort((a,b)=>a.inicio.localeCompare(b.inicio));
+    if(!list.length) return none('Añade fecha de inicio y fin a tus clientes para verlos en la línea de tiempo.');
+    const lo0 = pd(list.flatMap(c=>[c.inicio, c.sena?.fecha]).filter(Boolean).sort()[0]), hi0 = pd(list.map(c=>c.fin).sort().pop());
+    const lo = new Date(lo0.getFullYear(), lo0.getMonth(), 1), hi = new Date(hi0.getFullYear(), hi0.getMonth()+1, 1), span = hi-lo, pos = s => (pd(s)-lo)/span*100;
+    const ticks = []; for(let d=lo; d<hi; d=new Date(d.getFullYear(), d.getMonth()+1, 1)) ticks.push(d);
+    const every = Math.ceil(ticks.length/10), tp = (today0()-lo)/span*100, tl = tp>=0 && tp<=100 ? `<div class="fc-now" style="left:${tp}%"></div>` : '';
+    return `<div class="fc-scroll"><div class="fc-gantt"><div class="fc-gr"><span></span><div class="fc-ax">${ticks.map((d,i)=>i%every?'':`<span style="left:${(d-lo)/span*100}%">${MES[d.getMonth()]} ${String(d.getFullYear()).slice(2)}</span>`).join('')}</div></div>
+      ${list.map(c=>{ const l = pos(c.inicio); return `<div class="fc-gr"><span class="nm">${esc(c.nombre)}</span><div class="fc-lane">${tl}${c.sena?.fecha && c.sena.fecha<c.inicio ? `<div class="fc-gs" style="left:${pos(c.sena.fecha)}%" title="Seña ${fd(c.sena.fecha)}"></div>` : ''}
+        <div class="fc-gb ${c.programa==='Pro'?'pro':''}" data-fc="edit" data-id="${esc(c.id)}" style="left:${l}%;width:${Math.max(1.5, pos(c.fin)-l)}%" title="${fd(c.inicio)} → ${fd(c.fin)}">${esc(c.programa)}${c.duracion?` · ${+c.duracion}m`:''}</div></div></div>` }).join('')}</div></div>
+      <div class="fc-key"><span><i></i>Básico</span><span><i style="background:var(--usd)"></i>Pro</span><span><i style="background:#ffb020;border-radius:50%"></i>Día de la seña</span><span><i style="background:var(--fg);width:3px"></i>Hoy</span></div>`;
+  }
+  function cuotas(){
+    if(!clients.length) return blank();
+    const T = tdy(), ev = events(), m0 = ymOf(T), so = f => ev.filter(f).reduce((o,e)=>(o[e.cur]+=e.monto, o.n++, o), {PEN:0,USD:0,n:0});
+    const isLate = e => !e.pagada && e.vence && e.vence<T;
+    const late = so(isLate), mes = so(e=>!e.pagada && ymOf(e.vence)===m0 && e.vence>=T), cob = so(e=>e.pagada && ymOf(e.fecha)===m0);
+    const f = {pend:e=>!e.pagada, late:isLate, paid:e=>e.pagada, all:()=>true}[st.qf], g = {};
+    ev.filter(f).sort((a,b)=>(a.fecha||'9').localeCompare(b.fecha||'9')*(st.qf==='paid'?-1:1)).forEach(e=>{ const k = ymOf(e.fecha)||'sin'; (g[k]=g[k]||[]).push(e) });
+    return `<div class="fc-sub"><p>El cronograma de pagos de todos los clientes. Marca cada cuota cuando te paguen.</p>${seg('qf', [['pend','Por cobrar'],['late','Atrasadas'],['paid','Pagadas'],['all','Todas']], st.qf)}</div>
+      <div class="kpis">${kp(late.n?'bad':'','Atrasadas', late.n, two(late))}${kp('','Por cobrar este mes', mes.n, two(mes))}${kp('main','Cobrado este mes', cob.n, two(cob))}</div>
+      ${Object.entries(g).map(([k,a])=>{ const t = {PEN:0,USD:0}; a.forEach(e=>t[e.cur]+=e.monto); const [y,m] = k.split('-');
+        return `<section class="card panel"><div class="panel-h"><h3 class="serif">${k==='sin'?'Sin fecha':cap(MESL[+m-1])+' '+y}</h3><span class="time">${plu(a.length,'pago','pagos')} · ${two(t)}</span></div>
+          ${a.map(e=>`<div class="fc-li">${dayBox(e.fecha, isLate(e))}<div class="t"><b>${esc(e.c.nombre)}</b><small>${e.tipo} · ${esc(e.c.programa)}${e.pagada?` · pagó por ${esc(e.metodo||'—')}${e.por?` · registrado por ${esc(who(e.por))}`:''}`:isLate(e)?' · atrasada':e.vence?' · vence '+fd(e.vence):''}</small></div>
+            <div class="m">${mny(e.monto,e.cur)}</div>${e.tipo==='Seña'?'<span class="fc-tag ok">Seña</span>':`<button class="mini-btn" data-fc="${e.pagada?'undo':'pay'}" data-id="${esc(e.c.id)}" data-i="${e.i}">${e.pagada?'Deshacer':'Marcar pagada'}</button>`}</div>`).join('')}</section>` }).join('')
+        || `<div class="card empty">${st.qf==='late'?'Nada atrasado: todas las cuotas están al día.':'No hay cuotas en esta vista.'}</div>`}`;
+  }
+
+  // ── ventanas (fuera de #app para que render() no las borre) ──
+  const F = ['nombre','ingreso','contacto','ig','llamada','programa','duracion','inicio','fin','moneda','total','notas'];
+  let D = null, P = null;
+  const $f = k => D.querySelector(`[name="${k}"]`), $d = k => D.querySelector(`[data-el="${k}"]`), nv = k => Math.max(0, Number($f(k).value||0));
+  function build(){
+    if(D) return;
+    const inp = (l,n,a='',cls='') => `<label class="${cls}">${l}<input class="c" name="${n}" ${a}></label>`;
+    const slc = (l,n,o) => `<label>${l}<select class="c" name="${n}">${o}</select></label>`;
+    D = document.createElement('dialog'); D.className = 'fcd'; D.setAttribute('aria-label','Cliente');
+    D.innerHTML = `<form><div class="dh"><div><h2 class="serif" data-el="title"></h2><p data-el="audit"></p></div><button type="button" class="icon" data-el="x" aria-label="Cerrar">✕</button></div>
+      <div class="db">
+        <div><h3>1. Cliente</h3><div class="fs">${inp('Nombre','nombre','required maxlength="120" placeholder="Nombre y apellido"','full')}${inp('Fecha de la llamada de venta','ingreso','type="date" required')}${inp('Teléfono o contacto','contacto','maxlength="120" placeholder="+51 …"')}${inp('Usuario de Instagram','ig','maxlength="120" placeholder="@usuario" autocapitalize="off" spellcheck="false"')}${inp('Grabación de la llamada (Fathom)','llamada','type="url" maxlength="500" placeholder="https://fathom.video/…"','full')}</div></div>
+        <div><h3>2. Programa</h3><div class="fs">${slc('Programa','programa',opts(['Básico','Pro']))}${inp('Duración (meses)','duracion','type="number" min="1" max="60" step="1"')}${inp('Fecha de inicio','inicio','type="date"')}${inp('Fecha final','fin','type="date"')}</div></div>
+        <div><h3>3. Precio y seña</h3><div class="fs">${slc('Moneda','moneda','<option value="PEN">Soles (S/)</option><option value="USD">Dólares (US$)</option>')}${inp('Precio total del programa','total','type="number" min="0" step="0.01" placeholder="0"')}${inp('Seña que dejó','sMonto','type="number" min="0" step="0.01" placeholder="0"')}${inp('Fecha de la seña','sFecha','type="date"')}${slc('Dónde pagó la seña','sMetodo',opts(METODOS))}</div><div class="calc" data-el="calc"></div></div>
+        <div><h3>4. Cuotas</h3><div class="fs">${inp('Número de cuotas','n','type="number" min="0" max="60" step="1"')}${inp('Primera cuota vence','primera','type="date"')}${slc('Cada cuánto','cada','<option value="1">Cada mes</option><option value="0.5">Cada 15 días</option><option value="0.25">Cada semana</option>')}</div>
+          <p class="hint">La seña es parte del precio: lo que falta se reparte solo entre las cuotas. Puedes cambiar el monto o la fecha de cualquiera.</p>
+          <div class="fc-scroll"><table class="qt"><thead><tr><th>Cuota</th><th>Monto</th><th>Vence</th><th>Pagada</th><th>Fecha de pago</th><th>Dónde pagó</th></tr></thead><tbody data-el="rows"></tbody></table></div>
+          <p class="hint" data-el="check"></p><button type="button" class="mini-btn" data-el="fix" style="margin-top:8px" hidden>Repartir de nuevo</button></div>
+        <div><h3>5. Notas</h3><textarea name="notas" rows="3" maxlength="4000" aria-label="Notas" placeholder="Qué lo convenció, objeciones, acuerdos…"></textarea></div>
+      </div>
+      <div class="df"><p class="err" role="alert" data-el="err"></p><button type="button" class="btn ghost sp" style="color:var(--accent)" data-el="del">Eliminar</button><button type="button" class="btn ghost" data-el="no">Cancelar</button><button class="btn" data-el="save">Guardar</button></div></form>`;
+    P = document.createElement('dialog'); P.className = 'fcd'; P.style.width = 'min(440px,calc(100vw - 20px))'; P.setAttribute('aria-label','Registrar pago');
+    P.innerHTML = `<form><div class="dh"><h2 class="serif">Registrar pago</h2></div><div class="db"><p class="time"></p><div class="fs">${inp('Fecha de pago','fecha','type="date" required')}${slc('Dónde pagó','metodo',opts(METODOS))}</div></div>
+      <div class="df"><p class="err" role="alert"></p><button type="button" class="btn ghost sp">Cancelar</button><button class="btn">Marcar pagada</button></div></form>`;
+    document.body.append(D, P);
+
+    $d('x').onclick = $d('no').onclick = () => D.close();
+    $d('fix').onclick = () => regen(false);
+    ['n','total','sMonto'].forEach(k=>$f(k).addEventListener('input', ()=>regen(false)));
+    $f('cada').addEventListener('input', ()=>regen(true));
+    $f('primera').addEventListener('input', ()=>{ touched = true; regen(true) });
+    $f('moneda').addEventListener('input', check);
+    const autoFin = () => { const v = addM($f('inicio').value, Math.round(nv('duracion'))); if(v) $f('fin').value = v };
+    $f('duracion').addEventListener('input', autoFin);
+    $f('inicio').addEventListener('input', ()=>{ autoFin(); if(!touched){ $f('primera').value = $f('inicio').value; regen(true) } });
+    $d('rows').addEventListener('input', e=>{ const k = e.target.dataset.k, q = rows[+e.target.closest('tr').dataset.i]; if(!k) return;
+      if(k==='pagada'){ q.pagada = e.target.checked; if(q.pagada && !q.fechaPago){ q.fechaPago = tdy(); q.metodo = q.metodo||$f('sMetodo').value } return drawRows() }
+      q[k] = k==='monto' ? Number(e.target.value||0) : e.target.value; check() });
+    D.querySelector('form').addEventListener('submit', submit);
+    $d('del').onclick = async () => { if(!confirm(`¿Eliminar a ${editing.nombre} con su seña y todas sus cuotas? No se puede deshacer.`)) return;
+      const id = editing.id, {error} = await sb.from('fin_clientes').delete().eq('id', id);
+      if(error) return $d('err').textContent = 'No se pudo eliminar: '+error.message;
+      clients = clients.filter(c=>c.id!==id); D.close(); paint(); toast('Cliente eliminado') };
+    P.querySelector('.ghost').onclick = () => P.close();
+    P.querySelector('form').addEventListener('submit', async e=>{ e.preventDefault(); e.stopPropagation();
+      const f = e.target, b = f.querySelector('.btn:not(.ghost)'), o = JSON.parse(JSON.stringify(clients.find(c=>c.id===paying.id)||null));
+      if(!o?.cuotas[paying.i]) return f.querySelector('.err').textContent = 'Esta cuota ya no existe. Cierra y vuelve a intentar.';
+      o.cuotas[paying.i] = {...o.cuotas[paying.i], pagada:true, fechaPago:f.fecha.value, metodo:f.metodo.value, por:uid()};
+      b.disabled = true; try{ await save(o); P.close(); toast('¡Cuota registrada! 💵') }catch(x){ f.querySelector('.err').textContent = 'No se pudo guardar: '+x.message } b.disabled = false });
+    window.addEventListener('hashchange', ()=>{ D.close(); P.close() });
+  }
+  function drawRows(){
+    $d('rows').innerHTML = rows.map((q,i)=>`<tr data-i="${i}"><td>Cuota ${i+1}</td>
+      <td data-l="Monto"><input class="c" type="number" min="0" step="0.01" data-k="monto" value="${esc(q.monto)}" aria-label="Monto cuota ${i+1}"></td>
+      <td data-l="Vence"><input class="c" type="date" data-k="vence" value="${esc(q.vence||'')}" aria-label="Vence cuota ${i+1}"></td>
+      <td class="k"><input type="checkbox" data-k="pagada"${q.pagada?' checked':''} aria-label="Cuota ${i+1} pagada"></td>
+      <td data-l="Fecha de pago"><input class="c" type="date" data-k="fechaPago" value="${esc(q.fechaPago||'')}" aria-label="Fecha de pago cuota ${i+1}"${q.pagada?'':' disabled'}></td>
+      <td data-l="Dónde pagó"><select class="c" data-k="metodo" aria-label="Dónde pagó cuota ${i+1}"${q.pagada?'':' disabled'}><option value="">—</option>${opts(METODOS,q.metodo)}</select></td></tr>`).join('');
+    check();
+  }
+  function check(){
+    const cur = $f('moneda').value, t = nv('total'), sa = nv('sMonto'), sq = sum(rows, q=>Number(q.monto||0)), diff = r2(t-sa-sq), n = rows.length, bad = t>0 && Math.abs(diff)>.009;
+    $d('calc').innerHTML = t ? `<span>Precio</span><b>${mny(t,cur)}</b>−<span>Seña</span><b>${mny(sa,cur)}</b>=<span>Falta pagar</span><b class="eq">${mny(Math.max(0,r2(t-sa)),cur)}</b>${n?`<span>en ${plu(n,'cuota','cuotas')}</span>`:''}` : '<span>Escribe el precio total y la seña para ver cuánto falta pagar.</span>';
+    $d('check').className = 'hint'+(bad?' bad':''); $d('fix').hidden = !bad || !rows.some(q=>!q.pagada);
+    $d('check').textContent = !t ? '' : !bad ? (n ? `Las cuotas suman ${mny(sq,cur)}: cuadra con lo que falta pagar.` : 'Pagado completo con la seña.') : !n ? (diff>0 ? `Sin cuotas: falta cobrar ${mny(diff,cur)}.` : 'La seña es mayor que el precio.')
+      : `Las cuotas suman ${mny(sq,cur)}, pero falta pagar ${mny(Math.max(0,t-sa),cur)} (${diff>0?'faltan':'sobran'} ${mny(Math.abs(diff),cur)}).`;
+  }
+  // Reparte lo que falta (precio − seña − cuotas ya pagadas) entre las cuotas pendientes
+  function regen(redate){
+    const n = Math.min(60, Math.floor(nv('n'))), first = $f('primera').value||$f('inicio').value||tdy();
+    while(rows.length>n){ const i = rows.map(q=>!!q.pagada).lastIndexOf(false); if(i<0) break; rows.splice(i,1) }
+    while(rows.length<n) rows.push({monto:0, vence:'', pagada:false, fechaPago:'', metodo:''});
+    rows.forEach((q,i)=>{ if(!q.pagada && (redate||!q.vence)) q.vence = step(first, $f('cada').value, i) });
+    const open = rows.filter(q=>!q.pagada), k = open.length, rest = Math.max(0, r2(nv('total')-nv('sMonto')-sum(rows.filter(q=>q.pagada), q=>Number(q.monto||0))));
+    const base = Number.isInteger(rest) ? Math.floor(rest/k) : Math.floor(rest/k*100)/100;
+    open.forEach((q,i)=>q.monto = i===k-1 ? r2(rest-base*(k-1)) : base);
+    drawRows();
+  }
+  function openForm(c){
+    build(); editing = c||null; D.querySelector('form').reset(); $d('err').textContent = ''; touched = !!c;
+    const T = tdy(), v = c || {ingreso:T, inicio:T, fin:addM(T,3), programa:'Básico', duracion:3, moneda:'PEN', sena:{fecha:T, metodo:'Yape'}, cuotas:[]};
+    F.forEach(k=>$f(k).value = v[k] ?? '');
+    $f('sMonto').value = v.sena?.monto||''; $f('sFecha').value = v.sena?.fecha||''; $f('sMetodo').value = v.sena?.metodo||'Yape';
+    rows = v.cuotas.map(q=>({...q})); $f('n').value = c ? rows.length : 1; $f('primera').value = rows[0]?.vence||v.inicio||T;
+    if(c) drawRows(); else regen(true);
+    $d('title').textContent = c ? c.nombre : 'Nuevo cliente'; $d('del').hidden = !c;
+    $d('audit').textContent = c?.creadoPor ? `Añadido por ${who(c.creadoPor)}${c.creado?' el '+fd(ymd(new Date(c.creado))):''}${c.actualizadoPor?` · última edición: ${who(c.actualizadoPor)}`:''}` : '';
+    D.showModal(); D.scrollTop = 0; if(!c) $f('nombre').focus();
+  }
+  async function submit(e){
+    e.preventDefault(); e.stopPropagation();
+    const o = {...(editing||{})}; F.forEach(k=>o[k] = $f(k).value.trim());
+    o.duracion = Number(o.duracion||0); o.total = Number(o.total||0);
+    o.ig = o.ig.replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/^@+/,'').replace(/[/?#].*$/,'').trim();
+    o.sena = {monto:nv('sMonto'), fecha:$f('sFecha').value, metodo:$f('sMetodo').value, por:editing?.sena?.por||editing?.creadoPor||uid()};
+    o.cuotas = rows.map(q=>({monto:Number(q.monto||0), vence:q.vence||'', pagada:!!q.pagada, fechaPago:q.pagada?(q.fechaPago||tdy()):'', metodo:q.pagada?(q.metodo||''):'', por:q.pagada?(q.por||uid()):''}));
+    o.id = editing?.id || 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    o.creado = editing?.creado||new Date().toISOString(); o.creadoPor = editing?.creadoPor||uid();
+    const was = editing; $d('save').disabled = true; $d('err').textContent = '';
+    try{ await save(o); D.close(); toast(was?'Cliente actualizado':'Cliente añadido ✅') }catch(x){ $d('err').textContent = 'No se pudo guardar: '+x.message }
+    $d('save').disabled = false;
+  }
+
+  // ── acciones ──
+  async function act(t){
+    const c = clients.find(x=>x.id===t.dataset.id), i = +t.dataset.i;
+    switch(t.dataset.fc){
+      case 'set': st[t.dataset.k] = t.dataset.v; if(t.dataset.k==='year') st.month = ''; return paint();
+      case 'add': return openForm();
+      case 'edit': return c && openForm(c);
+      case 'reload': loaded = false; paint(); return;
+      case 'pay': if(!c) return; build(); paying = {id:c.id, i};
+        P.querySelector('.err').textContent = ''; P.querySelector('p.time').textContent = `${c.nombre} · Cuota ${i+1} de ${c.cuotas.length} · ${mny(c.cuotas[i].monto, c.moneda)}`;
+        P.querySelector('[name=fecha]').value = tdy(); P.querySelector('[name=metodo]').value = c.sena?.metodo||'Yape'; return P.showModal();
+      case 'undo': { if(!c) return; const o = JSON.parse(JSON.stringify(c)); o.cuotas[i] = {...o.cuotas[i], pagada:false, fechaPago:'', metodo:'', por:''};
+        try{ await save(o); toast('Cuota marcada como pendiente') }catch(x){ toast('No se pudo guardar: '+x.message) } return }
+      case 'copy': {
+        const h = ['Nombre','Instagram','Fecha llamada','Programa','Estado','Duración (meses)','Inicio','Fin','Moneda','Total','Seña','Fecha seña','Pagado','Falta','Cuotas','Cronograma','Llamada','Notas'];
+        const r = filtered().map(c=>[c.nombre, c.ig?'@'+c.ig:'', c.ingreso, c.programa, estado(c), c.duracion, c.inicio, c.fin, c.moneda, c.total, c.sena?.monto||0, c.sena?.fecha||'', paidOf(c), pendOf(c), c.cuotas.length, c.cuotas.map((q,i)=>`C${i+1} ${q.monto} vence ${q.vence}${q.pagada?' pagada '+q.fechaPago:''}`).join(' | '), c.llamada||'', c.notas||''].map(v=>String(v??'').replace(/\s+/g,' ')));
+        try{ await navigator.clipboard.writeText([h,...r].map(x=>x.join('\t')).join('\n')); toast('Copiada: pégala en Excel o Sheets') }catch(_){ toast('No se pudo copiar') } }
+    }
+  }
+  document.addEventListener('click', e=>{ const t = e.target.closest('[data-fc]'); if(!t || e.target.closest('a')) return; e.preventDefault(); e.stopPropagation(); act(t) });
+  document.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.matches?.('tr[data-fc]')) act(e.target) });
+  document.addEventListener('input', e=>{ const k = e.target.dataset?.fcIn; if(k){ st[k] = e.target.value; paint() } });
+  // Al cerrar sesión no queda nada en memoria
+  const reset = () => { clients = []; loaded = false; err = ''; if(chan){ sb.removeChannel(chan); chan = null } FIN.show = false; D?.close(); P?.close() };
+  return {html, reset};
+})();
+
 function bizFinanzas(){
+  if(!FIN.show) return `
+    <div class="card fin-gate"><div style="font-size:34px">🔒</div><h3 class="serif" style="font-size:22px;margin:6px 0">Tus finanzas están ocultas</h3>
+      <p class="time" style="margin-bottom:14px">Clientes, cuotas, facturas, gastos y por cobrar. Para verlas te pedimos tu contraseña otra vez.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${finToggle()}<button class="btn" data-bz="newPay">💵 Anotar pago de cliente</button></div></div>`;
+  return FC.html();
+}
+function bizFacturas(){
   const months = monthsBack(12), mk = months[11].key, pk = months[10].key, mlabel = today0().toLocaleDateString('es',{month:'long'});
   const col = collected(mk), gan = col - spent(mk), ganP = collected(pk) - spent(pk);
   const cats = {}; B.exp.forEach(e=>{ const n = e.monthly ? months.filter(m=>e.spent_on.slice(0,7)<=m.key).length : (e.spent_on.slice(0,7)>=months[0].key?1:0); if(n) cats[e.category]=(cats[e.category]||0)+n*e.amount });
   const clients = {}; B.inv.filter(i=>i.paid_on).forEach(i=>clients[i.client]=(clients[i.client]||0)+ +i.amount);
   const ageB = [['0 a 30 días',0],['31 a 60 días',0],['61 a 90 días',0],['Más de 90 días',0]];
   B.inv.filter(i=>!i.paid_on).forEach(i=>{ const d=(today0()-dLocal(i.issued_on))/864e5; ageB[d<=30?0:d<=60?1:d<=90?2:3][1]+= +i.amount });
-  if(!FIN.show) return `
-    <div class="card fin-gate"><div style="font-size:34px">🔒</div><h3 class="serif" style="font-size:22px;margin:6px 0">Tus finanzas están ocultas</h3>
-      <p class="time" style="margin-bottom:14px">Facturas, gastos, ganancia y por cobrar. Para verlas te pedimos tu contraseña otra vez.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${finToggle()}<button class="btn" data-bz="newPay">💵 Anotar pago de cliente</button></div></div>`;
   return `
-    <div class="panel-h" style="margin-bottom:10px"><h3 class="serif" style="font-size:22px">Finanzas</h3>${finToggle()}<button class="btn" data-bz="newPay">💵 Anotar pago de cliente</button></div>
     <div class="kpis">
       ${kpi(`Cobrado en ${mlabel}`, money(col), `${delta(col, collected(pk))} vs. el mes pasado`)}
       ${kpi('Facturado este mes', money(invoiced(mk)), `${delta(invoiced(mk), invoiced(pk))} vs. el mes pasado`)}
@@ -2653,7 +3075,7 @@ window.addEventListener('hashchange', ()=>{ if(me) route() });
 // ───────── Arranque ─────────
 let started = false;
 async function start(session){
-  if(!session){ started=false; me=null; if(channel) sb.removeChannel(channel); return renderLogin() }
+  if(!session){ started=false; me=null; FC.reset(); if(channel) sb.removeChannel(channel); return renderLogin() }
   if(started) return; started = true;
   await loadMe(session.user);
   setTitle();
