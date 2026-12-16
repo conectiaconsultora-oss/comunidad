@@ -455,6 +455,12 @@ main.narrow{max-width:860px;margin:0 auto}
 /* Una sola letra en toda la app: Montserrat */
 h1.serif,h2.serif,h3.serif,.login h1{font-weight:600}
 button,input,select,textarea{font-family:inherit}
+.aibox>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;border-radius:10px}
+.aibox>summary::-webkit-details-marker{display:none}
+.aibox>summary::after{content:"";flex:none;width:9px;height:9px;margin:0 6px 4px auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+.aibox[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
+.aibox[open]>summary{margin-bottom:10px}
+.aibox>summary:focus-visible{outline:2px solid var(--brand);outline-offset:4px}
 /* Menú lateral único: secciones + módulos del equipo (en pantallas chicas siguen las filas de arriba) */
 .side{display:none}
 @media(min-width:1000px){
@@ -1686,18 +1692,21 @@ async function aiRun(){
   SI.aiBusy = false; render();
 }
 const AI_IMP = { alto:['Alto','bad'], medio:['Medio','warn'], bajo:['Bajo',''], alta:['Alta','bad'], media:['Media','warn'], baja:['Baja',''] };
+// Recuerda si el análisis está abierto, porque cada render() vuelve a dibujar la página
+document.addEventListener('toggle', e=>{ if(e.target.matches?.('[data-ai-box]') && e.target.isConnected) SI.aiOpen = e.target.open }, true);
 function aiHTML(){
   const a = SI.ai, r = a?.resultado, busy = SI.aiBusy || a?.status==='generando';
   const when = a ? new Date(a.finished_at||a.created_at).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
   const btn = `<button class="btn" data-bz="aiRun" ${busy?'disabled':''}>${busy ? '⏳ Analizando…' : a?.status==='listo' ? '✨ Analizar de nuevo' : '✨ Analizar chats con IA'}</button>`;
-  const top = `<div class="aihead"><div><h3 class="serif">🧠 Análisis con IA</h3><small class="time">${
+  const box = h => `<details class="card panel aibox" data-ai-box${SI.aiOpen?' open':''}><summary><h3 class="serif">🧠 Análisis con IA</h3>${busy?'<span class="time">⏳ Analizando…</span>':''}</summary>${h}</details>`;
+  const top = `<div class="aihead"><div><small class="time">${
       busy ? 'Claude está leyendo las conversaciones. Tarda 1 o 2 minutos; puedes seguir usando el CRM.'
       : a?.status==='listo' ? `${when} · ${a.conversaciones} conversaciones de los últimos ${a.dias} días`
       : a?.status==='error' ? `<span class="down">El último intento falló: ${esc(a.error||'')}</span>`
       : `Lee los chats del agente y te dice qué objeciones aparecen, dónde se caen los leads, qué hace mal el agente y qué cambiar.`}</small></div>${btn}</div>`;
-  if(!r) return `<section class="card panel aibox">${top}</section>`;
+  if(!r) return box(top);
   const li = (arr, f) => (arr||[]).length ? arr.map(f).join('') : '<p class="time">Nada destacable.</p>';
-  return `<section class="card panel aibox">${top}
+  return box(`${top}
     <p class="aisum">${esc(r.resumen||'')}</p>
     ${(r.recomendaciones||[]).length ? `<div class="aiblock"><h4>✅ Qué cambiar primero</h4><ol class="airec">${r.recomendaciones.map(x=>`<li><span class="badge2 ${AI_IMP[x.impacto]?.[1]||''}">${AI_IMP[x.impacto]?.[0]||esc(x.impacto)}</span> ${esc(x.accion)}</li>`).join('')}</ol></div>` : ''}
     <div class="two">
@@ -1714,7 +1723,7 @@ function aiHTML(){
       <div class="aiblock"><h4>❓ Preguntas frecuentes</h4>${li(r.preguntas_frecuentes, x=>`<div class="aiitem"><span>${esc(x.pregunta)}</span> <span class="badge2">${x.veces}×</span></div>`)}</div>
       <div class="aiblock"><h4>🗣️ Cómo lo dicen los leads <small class="time">(para copy y anuncios)</small></h4><div class="aiquotes">${(r.palabras_del_lead||[]).map(x=>`<q>${esc(x)}</q>`).join('') || '<p class="time">—</p>'}</div></div>
     </div>
-  </section>`;
+`);
 }
 function setterInsightsHTML(){
   siEnsure();
