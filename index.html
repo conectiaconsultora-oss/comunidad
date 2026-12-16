@@ -2003,7 +2003,7 @@ const FC = (()=>{
   const MESL = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   const START = '2026-12', p2 = n => String(n).padStart(2,'0');
   const st = {tab:'dashboard', year:'all', month:'', cur:'PEN', view:'tabla', qf:'pend', q:'', prog:'', est:'', cmes:'', qmes:''};
-  let clients = [], loaded = false, loading = false, err = '', chan = null, editing = null, paying = null, rows = [], touched = false;
+  let clients = [], loaded = false, loading = false, err = '', chan = null, editing = null, paying = null, rows = [], touched = false, sPick = false;
   const uid = () => me?.name || '';
   const who = id => id ? (id===uid() ? 'ti' : String(id).split('@')[0]) : '';
   const tdy = () => ymd(today0()), ymOf = s => (s||'').slice(0,7);
@@ -2028,7 +2028,10 @@ const FC = (()=>{
     }
     c.sena = c.sena||{monto:0}; c.total = Number(c.total||0); return c;
   }
-  const paidOf = c => Number(c.sena?.monto||0) + sum(c.cuotas.filter(q=>q.pagada), q=>Number(q.monto||0));
+  // La seña puede pagarse en otra moneda que el precio: tc = soles por dólar, anotado al registrarla
+  const conv = (n, de, a, tc) => de===a ? n : !(tc>0) ? 0 : r2(de==='USD' ? n*tc : n/tc);
+  const senaCur = c => c.sena?.moneda||c.moneda, senaEq = c => conv(Number(c.sena?.monto||0), senaCur(c), c.moneda, Number(c.sena?.tc||0));
+  const paidOf = c => senaEq(c) + sum(c.cuotas.filter(q=>q.pagada), q=>Number(q.monto||0));
   const pendOf = c => Math.max(0, r2(c.total-paidOf(c)));
   const lateOf = c => c.cuotas.filter(q=>!q.pagada && q.vence && q.vence<tdy());
   const estado = c => c.fin && c.fin<tdy() ? 'Terminado' : c.inicio && c.inicio>tdy() ? 'Reservado' : 'Activo';
@@ -2036,7 +2039,7 @@ const FC = (()=>{
   function events(){
     const out = [];
     for(const c of clients){
-      if(Number(c.sena?.monto)>0) out.push({c, tipo:'Seña', monto:Number(c.sena.monto), fecha:c.sena.fecha||c.ingreso, metodo:c.sena.metodo, pagada:true, cur:c.moneda, por:c.sena.por||c.creadoPor});
+      if(Number(c.sena?.monto)>0) out.push({c, tipo:'Seña', monto:Number(c.sena.monto), fecha:c.sena.fecha||c.ingreso, metodo:c.sena.metodo, pagada:true, cur:senaCur(c), por:c.sena.por||c.creadoPor});
       c.cuotas.forEach((q,i)=>out.push({c, i, tipo:`Cuota ${i+1} de ${c.cuotas.length}`, monto:Number(q.monto||0), fecha:q.pagada?(q.fechaPago||q.vence):q.vence, vence:q.vence, metodo:q.metodo, pagada:!!q.pagada, cur:c.moneda, por:q.por}));
     }
     return out;
@@ -2156,7 +2159,7 @@ const FC = (()=>{
         <td><b>${esc(c.nombre)}</b>${/^[A-Za-z0-9._]{1,30}$/.test(c.ig||'')?` <a class="lk" href="https://instagram.com/${esc(c.ig)}" target="_blank" rel="noopener">@${esc(c.ig)}</a>`:''}<small>Llamada ${fd(c.ingreso)}${c.creadoPor?` · añadido por ${esc(who(c.creadoPor))}`:''}</small></td>
         <td data-l="Programa"><span><span class="fc-tag ${c.programa==='Pro'?'pro':''}">${esc(c.programa)}</span> <span class="fc-tag ${ECLS[e]}">${e}</span></span></td>
         <td data-l="Inicio">${fd(c.inicio)}</td><td data-l="Fin">${fd(c.fin)}</td>
-        <td class="r" data-l="Seña"><span>${Number(c.sena?.monto)?mny(c.sena.monto,cur):'—'}${c.sena?.fecha?`<small>${fd(c.sena.fecha)}</small>`:''}</span></td>
+        <td class="r" data-l="Seña"><span>${Number(c.sena?.monto)?mny(c.sena.monto,senaCur(c)):'—'}${Number(c.sena?.monto) && senaCur(c)!==cur?`<small>= ${mny(senaEq(c),cur)}</small>`:''}${c.sena?.fecha?`<small>${fd(c.sena.fecha)}</small>`:''}</span></td>
         <td class="r" data-l="Total"><b>${mny(c.total,cur)}</b></td><td class="r" data-l="Pagado">${mny(paidOf(c),cur)}</td>
         <td class="r" data-l="Falta">${pendOf(c)?`<b>${mny(pendOf(c),cur)}</b>`:c.total?'<span class="fc-tag ok">Pagado</span>':'—'}</td>
         <td data-l="Cuotas"><span>${c.cuotas.length?`${c.cuotas.filter(q=>q.pagada).length} de ${c.cuotas.length}`:'—'}${lt?` <span class="fc-tag bad">${plu(lt,'atrasada','atrasadas')}</span>`:''}</span></td>
@@ -2202,7 +2205,7 @@ const FC = (()=>{
       <div class="db">
         <div><h3>1. Cliente</h3><div class="fs">${inp('Nombre','nombre','required maxlength="120" placeholder="Nombre y apellido"','full')}${inp('Fecha de la llamada de venta','ingreso','type="date" required')}${inp('Teléfono o contacto','contacto','maxlength="120" placeholder="+51 …"')}${inp('Usuario de Instagram','ig','maxlength="120" placeholder="@usuario" autocapitalize="off" spellcheck="false"')}${inp('Grabación de la llamada (Fathom)','llamada','type="url" maxlength="500" placeholder="https://fathom.video/…"','full')}</div></div>
         <div><h3>2. Programa</h3><div class="fs">${slc('Programa','programa',opts(['Básico','Pro']))}${inp('Duración (meses)','duracion','type="number" min="1" max="60" step="1"')}${inp('Fecha de inicio','inicio','type="date"')}${inp('Fecha final','fin','type="date"')}</div></div>
-        <div><h3>3. Precio y seña</h3><div class="fs">${slc('Moneda','moneda','<option value="PEN">Soles (S/)</option><option value="USD">Dólares (US$)</option>')}${inp('Precio total del programa','total','type="number" min="0" step="0.01" placeholder="0"')}${inp('Seña que dejó','sMonto','type="number" min="0" step="0.01" placeholder="0"')}${inp('Fecha de la seña','sFecha','type="date"')}${slc('Dónde pagó la seña','sMetodo',opts(METODOS))}</div><div class="calc" data-el="calc"></div></div>
+        <div><h3>3. Precio y seña</h3><div class="fs">${slc('Moneda del precio','moneda','<option value="PEN">Soles (S/)</option><option value="USD">Dólares (US$)</option>')}${inp('Precio total del programa','total','type="number" min="0" step="0.01" placeholder="0"')}${inp('Seña que dejó','sMonto','type="number" min="0" step="0.01" placeholder="0"')}${slc('Moneda de la seña','sMoneda','<option value="PEN">Soles (S/)</option><option value="USD">Dólares (US$)</option>')}${inp('Tipo de cambio','sTc','type="number" min="0" step="0.0001" placeholder="S/ por dólar"')}${inp('Fecha de la seña','sFecha','type="date"')}${slc('Dónde pagó la seña','sMetodo',opts(METODOS))}</div><div class="calc" data-el="calc"></div></div>
         <div><h3>4. Cuotas</h3><div class="fs">${inp('Número de cuotas','n','type="number" min="0" max="60" step="1"')}${inp('Primera cuota vence','primera','type="date"')}${slc('Cada cuánto','cada','<option value="1">Cada mes</option><option value="0.5">Cada 15 días</option><option value="0.25">Cada semana</option>')}</div>
           <p class="hint">La seña es parte del precio: lo que falta se reparte solo entre las cuotas. Puedes cambiar el monto o la fecha de cualquiera.</p>
           <div class="fc-scroll"><table class="qt"><thead><tr><th>Cuota</th><th>Monto</th><th>Vence</th><th>Pagada</th><th>Fecha de pago</th><th>Dónde pagó</th></tr></thead><tbody data-el="rows"></tbody></table></div>
@@ -2217,10 +2220,12 @@ const FC = (()=>{
 
     $d('x').onclick = $d('no').onclick = () => D.close();
     $d('fix').onclick = () => regen(false);
-    ['n','total','sMonto'].forEach(k=>$f(k).addEventListener('input', ()=>regen(false)));
+    ['n','total','sMonto','sMoneda','sTc'].forEach(k=>$f(k).addEventListener('input', ()=>regen(false)));
     $f('cada').addEventListener('input', ()=>regen(true));
     $f('primera').addEventListener('input', ()=>{ touched = true; regen(true) });
-    $f('moneda').addEventListener('input', check);
+    $f('sMoneda').addEventListener('input', ()=>{ sPick = true }); ['sTc','sMoneda','moneda','sMonto'].forEach(k=>$f(k).addEventListener('input', ()=>{ $d('err').textContent = '' }));
+    // La moneda de la seña sigue a la del precio hasta que la elijas
+    $f('moneda').addEventListener('input', ()=>{ if(!sPick) $f('sMoneda').value = $f('moneda').value; sPick ? regen(false) : check() });
     const autoFin = () => { const v = addM($f('inicio').value, Math.round(nv('duracion'))); if(v) $f('fin').value = v };
     $f('duracion').addEventListener('input', autoFin);
     $f('inicio').addEventListener('input', ()=>{ autoFin(); if(!touched){ $f('primera').value = $f('inicio').value; regen(true) } });
@@ -2240,6 +2245,8 @@ const FC = (()=>{
       b.disabled = true; try{ await save(o); P.close(); toast('¡Cuota registrada! 💵') }catch(x){ f.querySelector('.err').textContent = 'No se pudo guardar: '+x.message } b.disabled = false });
     window.addEventListener('hashchange', ()=>{ D.close(); P.close() });
   }
+  const senaF = () => conv(nv('sMonto'), $f('sMoneda').value, $f('moneda').value, nv('sTc'));
+  const tcNeeded = () => nv('sMonto')>0 && $f('sMoneda').value!==$f('moneda').value;
   function drawRows(){
     $d('rows').innerHTML = rows.map((q,i)=>`<tr data-i="${i}"><td>Cuota ${i+1}</td>
       <td data-l="Monto"><input class="c" type="number" min="0" step="0.01" data-k="monto" value="${esc(q.monto)}" aria-label="Monto cuota ${i+1}"></td>
@@ -2250,8 +2257,9 @@ const FC = (()=>{
     check();
   }
   function check(){
-    const cur = $f('moneda').value, t = nv('total'), sa = nv('sMonto'), sq = sum(rows, q=>Number(q.monto||0)), diff = r2(t-sa-sq), n = rows.length, bad = t>0 && Math.abs(diff)>.009;
-    $d('calc').innerHTML = t ? `<span>Precio</span><b>${mny(t,cur)}</b>−<span>Seña</span><b>${mny(sa,cur)}</b>=<span>Falta pagar</span><b class="eq">${mny(Math.max(0,r2(t-sa)),cur)}</b>${n?`<span>en ${plu(n,'cuota','cuotas')}</span>`:''}` : '<span>Escribe el precio total y la seña para ver cuánto falta pagar.</span>';
+    const cur = $f('moneda').value, t = nv('total'), sa = senaF(), sc = $f('sMoneda').value, tcF = !(nv('sTc')>0) && tcNeeded(), sq = sum(rows, q=>Number(q.monto||0)), diff = r2(t-sa-sq), n = rows.length, bad = t>0 && Math.abs(diff)>.009;
+    $f('sTc').closest('label').style.display = sc!==cur ? '' : 'none';
+    $d('calc').innerHTML = tcF ? '<span>Pagó la seña en otra moneda: escribe el tipo de cambio para ver cuánto falta pagar.</span>' : t ? `<span>Precio</span><b>${mny(t,cur)}</b>−<span>Seña</span><b>${mny(sa,cur)}</b>${sc!==cur && sa?`<span>(${mny(nv('sMonto'),sc)})</span>`:''}=<span>Falta pagar</span><b class="eq">${mny(Math.max(0,r2(t-sa)),cur)}</b>${n?`<span>en ${plu(n,'cuota','cuotas')}</span>`:''}` : '<span>Escribe el precio total y la seña para ver cuánto falta pagar.</span>';
     $d('check').className = 'hint'+(bad?' bad':''); $d('fix').hidden = !bad || !rows.some(q=>!q.pagada);
     $d('check').textContent = !t ? '' : !bad ? (n ? `Las cuotas suman ${mny(sq,cur)}: cuadra con lo que falta pagar.` : 'Pagado completo con la seña.') : !n ? (diff>0 ? `Sin cuotas: falta cobrar ${mny(diff,cur)}.` : 'La seña es mayor que el precio.')
       : `Las cuotas suman ${mny(sq,cur)}, pero falta pagar ${mny(Math.max(0,t-sa),cur)} (${diff>0?'faltan':'sobran'} ${mny(Math.abs(diff),cur)}).`;
@@ -2262,7 +2270,7 @@ const FC = (()=>{
     while(rows.length>n){ const i = rows.map(q=>!!q.pagada).lastIndexOf(false); if(i<0) break; rows.splice(i,1) }
     while(rows.length<n) rows.push({monto:0, vence:'', pagada:false, fechaPago:'', metodo:''});
     rows.forEach((q,i)=>{ if(!q.pagada && (redate||!q.vence)) q.vence = step(first, $f('cada').value, i) });
-    const open = rows.filter(q=>!q.pagada), k = open.length, rest = Math.max(0, r2(nv('total')-nv('sMonto')-sum(rows.filter(q=>q.pagada), q=>Number(q.monto||0))));
+    const open = rows.filter(q=>!q.pagada), k = open.length, rest = Math.max(0, r2(nv('total')-senaF()-sum(rows.filter(q=>q.pagada), q=>Number(q.monto||0))));
     const base = Number.isInteger(rest) ? Math.floor(rest/k) : Math.floor(rest/k*100)/100;
     open.forEach((q,i)=>q.monto = i===k-1 ? r2(rest-base*(k-1)) : base);
     drawRows();
@@ -2272,6 +2280,7 @@ const FC = (()=>{
     const T = tdy(), v = c || {ingreso:T, inicio:T, fin:addM(T,3), programa:'Básico', duracion:3, moneda:'PEN', sena:{fecha:T, metodo:'Yape'}, cuotas:[]};
     F.forEach(k=>$f(k).value = v[k] ?? '');
     $f('sMonto').value = v.sena?.monto||''; $f('sFecha').value = v.sena?.fecha||''; $f('sMetodo').value = v.sena?.metodo||'Yape';
+    $f('sMoneda').value = v.sena?.moneda||v.moneda||'PEN'; $f('sTc').value = v.sena?.tc||''; sPick = Number(v.sena?.monto||0)>0;
     rows = v.cuotas.map(q=>({...q})); $f('n').value = c ? rows.length : 1; $f('primera').value = rows[0]?.vence||v.inicio||T;
     if(c) drawRows(); else regen(true);
     $d('title').textContent = c ? c.nombre : 'Nuevo cliente'; $d('del').hidden = !c;
@@ -2280,10 +2289,11 @@ const FC = (()=>{
   }
   async function submit(e){
     e.preventDefault(); e.stopPropagation();
+    if(tcNeeded() && !(nv('sTc')>0)){ $d('err').textContent = 'Falta el tipo de cambio: la seña está en otra moneda que el precio.'; return $f('sTc').focus() }
     const o = {...(editing||{})}; F.forEach(k=>o[k] = $f(k).value.trim());
     o.duracion = Number(o.duracion||0); o.total = Number(o.total||0);
     o.ig = o.ig.replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/^@+/,'').replace(/[/?#].*$/,'').trim();
-    o.sena = {monto:nv('sMonto'), fecha:$f('sFecha').value, metodo:$f('sMetodo').value, por:editing?.sena?.por||editing?.creadoPor||uid()};
+    o.sena = {monto:nv('sMonto'), moneda:$f('sMoneda').value, tc:tcNeeded()?nv('sTc'):null, fecha:$f('sFecha').value, metodo:$f('sMetodo').value, por:editing?.sena?.por||editing?.creadoPor||uid()};
     o.cuotas = rows.map(q=>({monto:Number(q.monto||0), vence:q.vence||'', pagada:!!q.pagada, fechaPago:q.pagada?(q.fechaPago||tdy()):'', metodo:q.pagada?(q.metodo||''):'', por:q.pagada?(q.por||uid()):''}));
     o.id = editing?.id || 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     o.creado = editing?.creado||new Date().toISOString(); o.creadoPor = editing?.creadoPor||uid();
@@ -2306,8 +2316,8 @@ const FC = (()=>{
       case 'undo': { if(!c) return; const o = JSON.parse(JSON.stringify(c)); o.cuotas[i] = {...o.cuotas[i], pagada:false, fechaPago:'', metodo:'', por:''};
         try{ await save(o); toast('Cuota marcada como pendiente') }catch(x){ toast('No se pudo guardar: '+x.message) } return }
       case 'copy': {
-        const h = ['Nombre','Instagram','Fecha llamada','Programa','Estado','Duración (meses)','Inicio','Fin','Moneda','Total','Seña','Fecha seña','Pagado','Falta','Cuotas','Cronograma','Llamada','Notas'];
-        const r = filtered().map(c=>[c.nombre, c.ig?'@'+c.ig:'', c.ingreso, c.programa, estado(c), c.duracion, c.inicio, c.fin, c.moneda, c.total, c.sena?.monto||0, c.sena?.fecha||'', paidOf(c), pendOf(c), c.cuotas.length, c.cuotas.map((q,i)=>`C${i+1} ${q.monto} vence ${q.vence}${q.pagada?' pagada '+q.fechaPago:''}`).join(' | '), c.llamada||'', c.notas||''].map(v=>String(v??'').replace(/\s+/g,' ')));
+        const h = ['Nombre','Instagram','Fecha llamada','Programa','Estado','Duración (meses)','Inicio','Fin','Moneda','Total','Seña','Moneda seña','Tipo de cambio','Fecha seña','Pagado','Falta','Cuotas','Cronograma','Llamada','Notas'];
+        const r = filtered().map(c=>[c.nombre, c.ig?'@'+c.ig:'', c.ingreso, c.programa, estado(c), c.duracion, c.inicio, c.fin, c.moneda, c.total, c.sena?.monto||0, senaCur(c), c.sena?.tc||'', c.sena?.fecha||'', paidOf(c), pendOf(c), c.cuotas.length, c.cuotas.map((q,i)=>`C${i+1} ${q.monto} vence ${q.vence}${q.pagada?' pagada '+q.fechaPago:''}`).join(' | '), c.llamada||'', c.notas||''].map(v=>String(v??'').replace(/\s+/g,' ')));
         try{ await navigator.clipboard.writeText([h,...r].map(x=>x.join('\t')).join('\n')); toast('Copiada: pégala en Excel o Sheets') }catch(_){ toast('No se pudo copiar') } }
     }
   }
