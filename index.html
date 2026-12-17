@@ -591,6 +591,22 @@ dialog.fcd::backdrop{background:#0008}
 const SUPABASE_URL = 'https://urhfmohzigccaaenlcxw.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_heQno9NDnmJeFocnN1_2IQ_v6KK2tUD';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Link corto: en conectai-app.vercel.app las secciones se ven como /clientes en vez de #/agencia/clientes.
+// Las funciones del servidor pasan por /fn del mismo dominio (reenvío en link-app/vercel.json).
+const APP_HOST = 'conectai-app.vercel.app', LINK_CORTO = location.hostname===APP_HOST;
+if(LINK_CORTO) sb.functionsUrl = location.origin + '/fn';
+const hashNow = () => {
+  if(location.hash || !LINK_CORTO) return location.hash;
+  const p = location.pathname.replace(/^\/+|\/+$/g,'');
+  return SUBS.some(x=>x[0]===p) ? '#/agencia/'+p : p!=='agenda' && TAB_BY_PATH[p] ? '#/'+p : '';
+};
+const linkCorto = () => {
+  if(!LINK_CORTO || !location.hash) return;
+  const [a, b, c] = location.hash.replace(/^#\/?/,'').split('/');
+  const p = a==='agencia' ? (SUBS.some(x=>x[0]===b) ? b : 'resumen') : a==='agenda' ? 'setter' : TAB_BY_PATH[a] && !b ? a : null;
+  if(p) history.replaceState(null,'','/'+p);
+  else if(a==='curso' && location.pathname!=='/') history.replaceState(null,'','/'+location.hash);
+};
 
 const TEAM = {name:'Equipo Conect.AI', color:'#1f6bff', is_team:true};
 const WIN_TYPES = [
@@ -632,7 +648,7 @@ function toggleTheme(){const th=document.documentElement.dataset.theme==='dark'?
 // ───────── Login ─────────
 let loginMode = 'password';
 // Quien llega por el enlace de setters ve «Agenda» en lugar de «School»
-const setterCtx = () => /^#\/(setter|agenda)\b/.test(location.hash) || SETTER_ONLY();
+const setterCtx = () => /^#\/(setter|agenda)\b/.test(hashNow()) || SETTER_ONLY();
 const setTitle = () => { document.title = (setterCtx() ? 'Agenda' : 'School') + ' — Conect.AI' };
 function renderLogin(sent){
   setTitle();
@@ -903,7 +919,7 @@ async function run(promise, okMsg){
 document.addEventListener('click', async e=>{
   if(state.menu && !e.target.closest('.menu,[data-act="menu"]')){ state.menu=false; render() }
   const t = e.target.closest('[data-tab],[data-filter],[data-act],[data-win]'); if(!t || t.tagName==='FORM') return;
-  if(t.dataset.tab){ const h = t.dataset.tab==='Agencia' ? '#/agencia' : t.dataset.tab==='Agenda' ? '#/setter' : '#/'+t.dataset.tab.toLowerCase(); if(location.hash===h){ cr.slug=null; return route() } location.hash=h; return }
+  if(t.dataset.tab){ const h = t.dataset.tab==='Agencia' ? '#/agencia' : t.dataset.tab==='Agenda' ? '#/setter' : '#/'+t.dataset.tab.toLowerCase(); if(hashNow()===h){ cr.slug=null; return route() } location.hash=h; return }
   if(t.dataset.filter){state.filter=t.dataset.filter;return render()}
   if(t.dataset.win){state.winType=t.dataset.win;state.composer='write';render();return $('#winTitle').focus()}
   const id = +t.closest('[data-id]')?.dataset.id, p = posts.find(x=>x.id===id);
@@ -1642,7 +1658,7 @@ function leadFunnelHTML(){
 
 // ───────── Embudo de agenda: postulaciones (página pública /agenda) ─────────
 const AG = { loaded:false, loading:false, rows:[], err:null };
-const AG_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + 'agenda/';
+const AG_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + (LINK_CORTO ? 'agenda' : 'agenda/');
 const AG_LBL = { crear:'Iniciando', escalar:'Ya tiene agencia', '1-2':'1–2 clientes', '3-5':'3–5 clientes', '6-10':'6–10 clientes', '10+':'+10 clientes',
   '<500':'< USD 500/mes', '500-1000':'USD 500–1.000/mes', '1000-3000':'USD 1.000–3.000/mes', '3000-5000':'USD 3.000–5.000/mes', '5000+':'+ USD 5.000/mes',
   editor:'Editor', cm:'CM / diseñador', marketing:'Marketing / agencia', basico:'IA básica', intermedio:'IA intermedia', vendio:'Ya vendió con IA',
@@ -3092,7 +3108,7 @@ async function mcall(action, extra={}){
 async function loadMembers(){ try{ MB.list = (await mcall('list')).members; MB.err=null;
     const { data } = await sb.from('profiles').select('id,is_setter').eq('is_setter', true); const st = new Set((data||[]).map(x=>x.id));
     MB.list.forEach(m=>m.is_setter = st.has(m.id)) }catch(e){ MB.err=e.message; MB.list=MB.list||[] } }
-const SCHOOL_URL = 'https://conectiaconsultora-oss.github.io/comunidad/';
+const SCHOOL_URL = 'https://'+APP_HOST+'/';
 function credsModal(r, isNew){
   const first = (r.name||'').split(' ')[0];
   const msg = `Hola${first?' '+first:''} 👋 Este es tu acceso a Conect.AI School:\n\n🔗 ${SCHOOL_URL}\n📧 Correo: ${r.email}\n🔑 Contraseña: ${r.password}\n\nTe recomendamos cambiar la contraseña al entrar (menú de tu foto → Cambiar mi contraseña).`;
@@ -3119,7 +3135,7 @@ function membersHTML(){
         <button class="btn">Crear acceso</button></form>
       ${MB.err?`<p class="down" style="margin-top:8px;font-size:14px">${esc(MB.err)}</p>`:''}</section>
     <section class="card panel"><div class="panel-h"><h3 class="serif">Setters</h3><a href="#/setter">Ver lo que ve un setter →</a></div>
-      <p class="time" style="font-size:14.5px">Crea su acceso arriba, toca <b>📅 Hacer setter</b> y envíale el enlace <b>conectiaconsultora-oss.github.io/comunidad/setter/</b>. Al entrar solo verá un calendario con quienes agendan en Calendly (nombre, Instagram, teléfono, correo, hora y estado). No ve el CRM, las finanzas, los anuncios, los chats ni la comunidad.</p></section>
+      <p class="time" style="font-size:14.5px">Crea su acceso arriba, toca <b>📅 Hacer setter</b> y envíale el enlace <b>${APP_HOST}/setter</b>. Al entrar solo verá un calendario con quienes agendan en Calendly (nombre, Instagram, teléfono, correo, hora y estado). No ve el CRM, las finanzas, los anuncios, los chats ni la comunidad.</p></section>
     <section class="card panel"><div class="panel-h"><h3 class="serif">Quiénes tienen acceso</h3></div>
       ${MB.list.map(m=>`<div class="list-row"><div class="main">${esc(m.name||'(sin nombre)')}${m.is_team?' <span class="badge">EQUIPO</span>':''}${m.is_setter&&!m.is_team?' <span class="badge" style="background:#7a5cff">SETTER</span>':''}<small>${esc(m.email||'')} · último ingreso: ${fmt(m.last_sign_in_at)}</small></div>
         ${m.id!==me.id&&!m.is_team?`<button class="mini-btn" data-mb="setter" data-id="${m.id}" data-on="${m.is_setter?0:1}" data-name="${esc(m.name||'')}">${m.is_setter?'Quitar rol setter':'📅 Hacer setter'}</button>`:''}
@@ -3157,7 +3173,7 @@ async function changePassword(){
 // ───────── Rutas (#/comunidad, #/classroom, #/curso/slug/leccion) ─────────
 const TAB_BY_PATH = {setter:'Agenda', agenda:'Agenda', miembros:'Miembros', comunidad:'Comunidad', classroom:'Classroom', calendario:'Calendario', recursos:'Recursos', leaderboard:'Leaderboard'};
 async function route(){
-  const [p0, p1, p2] = location.hash.replace(/^#\/?/,'').split('/');
+  const [p0, p1, p2] = hashNow().replace(/^#\/?/,'').split('/');
   const prevSlug = cr.slug;
   if(SETTER_ONLY() && p0!=='setter'){ location.replace('#/setter'); return }
   if(p0==='curso'){ state.tab='Classroom'; cr.slug=p1||null; cr.lessonId=+p2||null }
@@ -3166,6 +3182,7 @@ async function route(){
   else if(p0==='crm'){ location.replace('#/agencia/'+(p1||'resumen')); return }
   else if(false){ B = BA; state.tab='CRM'; B.sub = SUBS_TEAM.some(x=>x[0]===p1) ? p1 : 'resumen'; cr.slug=null }
   else { state.tab = TAB_BY_PATH[p0] || 'Comunidad'; cr.slug=null; cr.lessonId=null }
+  linkCorto();
   if(cr.slug!==prevSlug){ cr.editing=false; cr.form=null; cr.openMod={} }
   cal.modal = null;
   if(state.tab==='Classroom' && !cr.courses){ render(); await loadClassroom() }
@@ -3178,6 +3195,7 @@ async function route(){
   if((p0==='curso' && p2) || p0==='agencia') window.scrollTo({top:0, behavior:'smooth'});
 }
 window.addEventListener('hashchange', ()=>{ if(me) route() });
+if(LINK_CORTO) window.addEventListener('popstate', ()=>{ if(me && !location.hash) route() });
 
 // ───────── Arranque ─────────
 let started = false;
@@ -3186,7 +3204,7 @@ async function start(session){
   if(started) return; started = true;
   await loadMe(session.user);
   setTitle();
-  if(SETTER_ONLY()){ if(!/^#\/setter/.test(location.hash)) history.replaceState(null,'','#/setter'); await route(); return }
+  if(SETTER_ONLY()){ if(!/^#\/setter/.test(hashNow())) history.replaceState(null,'','#/setter'); await route(); return }
   await loadFeed();
   await route();
   startPresence();
