@@ -624,9 +624,10 @@ const hashNow = () => {
 const linkCorto = () => {
   if(!LINK_CORTO || !location.hash) return;
   const [a, b, c] = location.hash.replace(/^#\/?/,'').split('/');
-  const p = a==='agencia' ? (SUBS.some(x=>x[0]===b) ? b : 'resumen') : a==='agenda' ? 'setter' : TAB_BY_PATH[a] && !b ? a : null;
+  // conversaciones no está en las rutas de vercel.json: se queda con # para que recargar no dé 404
+  const p = b==='conversaciones' ? null : a==='agencia' ? (SUBS.some(x=>x[0]===b) ? b : 'resumen') : a==='agenda' ? 'setter' : TAB_BY_PATH[a] && !b ? a : null;
   if(p) history.replaceState(null,'','/'+p);
-  else if(a==='curso' && location.pathname!=='/') history.replaceState(null,'','/'+location.hash);
+  else if((a==='curso' || b==='conversaciones') && location.pathname!=='/') history.replaceState(null,'','/'+location.hash);
 };
 
 const TEAM = {name:'Equipo Conect.AI', color:'#1f6bff', is_team:true};
@@ -1413,13 +1414,13 @@ const BP = { loaded:false, sub:'resumen', range:30, callFilter:'todas', set:{cur
 const BA = { loaded:false, sub:'resumen', range:30, callFilter:'todas', set:{currency:'USD', goal_90:''}, leads:[], calls:[], inv:[], exp:[], proj:[], tasks:[], cont:[] };
 BA.team = true; BA.sub = 'resumen';
 let B = BP;
-const SUBS_TEAM = [['resumen','Resumen'],['anuncios','Anuncios'],['contenido','Contenido'],['crm','CRM'],['calls','Calls'],['clientes','Clientes'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap']];
+const SUBS_TEAM = [['resumen','Resumen'],['anuncios','Anuncios'],['contenido','Contenido'],['crm','CRM'],['conversaciones','Conversaciones'],['calls','Calls'],['clientes','Clientes'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap']];
 const bzBase = () => B.team ? '#/crm/' : '#/agencia/';
 // Marketing agrupa estos módulos: una sola entrada en el menú y pestañas adentro. Cada uno conserva su dirección
-const MK = ['anuncios','crm','calls','clientes'];
+const MK = ['contenido','anuncios','crm','conversaciones','calls','clientes'];
 function menuSubs(){ return (B.team ? SUBS_TEAM : SUBS).filter(([k])=>k==='anuncios'||!MK.includes(k)).map(([k,l])=>k==='anuncios'?[k,'Marketing',MK.includes(B.sub)]:[k,l,k===B.sub]) }
-function mkTabs(){ return MK.includes(B.sub) ? `<nav class="mktabs" aria-label="Marketing">${MK.map(k=>`<a href="${bzBase()}${k}"${k===B.sub?' class="on" aria-current="page"':''}>${SUBS.find(x=>x[0]===k)[1]}</a>`).join('')}</nav>` : '' }
-const SUBS = [['resumen','Resumen'],['fundacion','Fundación de negocio'],['contenido','Contenido'],['anuncios','Anuncios'],['crm','CRM'],['calls','Calls'],['clientes','Clientes'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap']];
+function mkTabs(){ return MK.includes(B.sub) ? `<nav class="mktabs" aria-label="Marketing">${MK.filter(k=>k!=='conversaciones'||me.is_team).map(k=>`<a href="${bzBase()}${k}"${k===B.sub?' class="on" aria-current="page"':''}>${SUBS.find(x=>x[0]===k)[1]}</a>`).join('')}</nav>` : '' }
+const SUBS = [['resumen','Resumen'],['fundacion','Fundación de negocio'],['contenido','Contenido'],['anuncios','Anuncios'],['crm','CRM'],['conversaciones','Conversaciones'],['calls','Calls'],['clientes','Clientes'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap']];
 const STAGES = [['discovery','Discovery'],['venta','Venta'],['onboarding','Onboarding'],['proyecto','Proyecto'],['no_show','No se presentó'],['perdido','Perdido']];
 const STAGE = Object.fromEntries(STAGES);
 const KINDS = {discovery:'Discovery', venta:'Venta', onboarding:'Onboarding'};
@@ -1526,7 +1527,7 @@ const progTxt = m => m.money ? `${finMoney(m.cur)} de ${money(m.goal)}` : `${Mat
 // ───────── Vistas de Mi agencia ─────────
 function agencyHTML(){
   if(!B.loaded) return `<div class="loading">Cargando tu tablero…</div>`;
-  const view = {resumen:bizResumen, anuncios:bizAnuncios, crm:bizCRM, calls:bizCalls, finanzas:bizFinanzas, clientes:bizFinanzas, proyectos:bizProyectos, contenido:bizContenido, roadmap:bizRoadmap, fundacion:bizFundacion}[B.sub] || bizResumen;
+  const view = {resumen:bizResumen, anuncios:bizAnuncios, crm:bizCRM, conversaciones:bizConversaciones, calls:bizCalls, finanzas:bizFinanzas, clientes:bizFinanzas, proyectos:bizProyectos, contenido:bizContenido, roadmap:bizRoadmap, fundacion:bizFundacion}[B.sub] || bizResumen;
   const sw = '';
   return `<div class="ag-head"><h1 class="serif">${me.is_team?'Conect.AI Equipo':'Tu tablero'}</h1>${sw}</div>
     <nav class="subtabs" aria-label="Módulos">${menuSubs().map(([k,l,on])=>`<a href="${bzBase()}${k}" class="${on?'on':''}"${on?' aria-current="page"':''}>${l}</a>`).join('')}</nav>
@@ -1721,7 +1722,7 @@ async function setEnsure(force){
     sb.from('setter_leads').select('conversation_id', { count:'exact', head:true }).in('status', ['activo','agendado']) ]);
   SET.loading = false; SET.loaded = true; SET.err = c.error?.message || null;
   SET.activo = c.data ? c.data.activo : null; SET.at = c.data?.updated_at || null; SET.n = l.count || 0;
-  if(state.tab==='Agencia' && B.sub==='crm') render();
+  if(state.tab==='Agencia' && B.sub==='conversaciones') render();
 }
 async function setToggle(){
   const on = !SET.activo;
@@ -1756,7 +1757,7 @@ async function siEnsure(force){
     sb.from('setter_messages').select('conversation_id, role, text, created_at').gte('created_at', since).lt('created_at', until).order('created_at', { ascending:false }).limit(5000) ]);
   SI.loading = false; SI.loaded = true; SI.err = l.error?.message || m.error?.message || null; SI.leads = l.data || []; SI.msgs = m.data || [];
   await aiLoad();
-  if(state.tab==='Agencia' && B.sub==='crm') render();
+  if(state.tab==='Agencia' && B.sub==='conversaciones') render();
 }
 function siTop(values, n=6){ const c = {}; values.filter(Boolean).forEach(v=>{ const k = String(v).trim().toLowerCase().replace(/\s+/g,' ').slice(0,60); if(k) c[k] = (c[k]||0)+1 });
   return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k,v])=>[cap(k), v]) }
@@ -1764,7 +1765,7 @@ function siReason(r){ return String(r||'').replace(/^Derivado:\s*/,'').replace(/
 async function aiLoad(){
   const { data } = await sb.from('setter_analisis').select('*').order('created_at', { ascending:false }).limit(1).maybeSingle();
   SI.ai = data || null;
-  if(SI.ai?.status==='generando'){ clearTimeout(SI.aiT); SI.aiT = setTimeout(async()=>{ await aiLoad(); if(state.tab==='Agencia' && B.sub==='crm') render() }, 5000) }
+  if(SI.ai?.status==='generando'){ clearTimeout(SI.aiT); SI.aiT = setTimeout(async()=>{ await aiLoad(); if(state.tab==='Agencia' && B.sub==='conversaciones') render() }, 5000) }
 }
 async function aiRun(){
   if(SI.aiBusy) return; SI.aiBusy = true; render();
@@ -1785,7 +1786,7 @@ function aiHTML(){
   const btn = `<button class="btn" data-bz="aiRun" ${busy?'disabled':''}>${busy ? '⏳ Analizando…' : a?.status==='listo' ? '✨ Analizar de nuevo' : '✨ Analizar chats con IA'}</button>`;
   const box = h => `<details class="card panel aibox" data-ai-box${SI.aiOpen?' open':''}><summary><h3 class="serif">🧠 Análisis con IA</h3>${busy?'<span class="time">⏳ Analizando…</span>':''}</summary>${h}</details>`;
   const top = `<div class="aihead"><div><small class="time">${
-      busy ? 'Claude está leyendo las conversaciones. Tarda 1 o 2 minutos; puedes seguir usando el CRM.'
+      busy ? 'Claude está leyendo las conversaciones. Tarda 1 o 2 minutos; puedes seguir usando la app.'
       : a?.status==='listo' ? `${when} · ${a.conversaciones} conversaciones de los últimos ${a.dias} días`
       : a?.status==='error' ? `<span class="down">El último intento falló: ${esc(a.error||'')}</span>`
       : `Lee los chats del agente y te dice qué objeciones aparecen, dónde se caen los leads, qué hace mal el agente y qué cambiar.`}${B.mes && !busy ? ` <br>El análisis siempre lee los últimos ${B.range} días, no el mes elegido.` : ''}</small></div>${btn}</div>`;
@@ -1922,6 +1923,14 @@ function agendaHTML(){
   </section>`;
 }
 
+// Chats del agente de Instagram: solo el equipo
+function bizConversaciones(){
+  if(!me.is_team) return bizCRM();
+  return `
+    <div class="panel-h">${rangeSel()}</div>
+    ${setterHTML()}
+    ${setterInsightsHTML()}`;
+}
 function bizCRM(){
   const M = B.mes, mk = M || monthKey(today0()), months = monthsBack(6), prevK = mesAdd(mk,-1);
   const LS = M ? B.leads.filter(l=>inMes(leadAt(l).toISOString(),M)) : B.leads; // con un mes elegido, los leads que entraron ese mes
@@ -1931,7 +1940,6 @@ function bizCRM(){
   return `
     <div class="panel-h"><h3 class="serif" style="font-size:24px">Tu CRM</h3><button class="btn" data-bz="new" data-t="leads">＋ Nuevo lead</button></div>
     ${leadFunnelHTML()}
-    ${me.is_team ? setterHTML() + setterInsightsHTML() : ''}
     ${me.is_team ? agendaHTML() : ''}
     ${M?`<p class="time" style="margin:0 0 12px">Lo que sigue cuenta solo los leads que entraron en ${mesLbl(M)}.</p>`:''}
     <div class="kpis">
