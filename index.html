@@ -297,6 +297,10 @@ a.cta{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .list-row .amt{font-weight:600;white-space:nowrap}
 .badge2{font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 8px;background:var(--chip);color:var(--muted)}
 .badge2.ok{background:#2f9e5b22;color:#2f9e5b}.badge2.warn{background:#ffb02022;color:#b07a00}.badge2.bad{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
+.llc{border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
+.llg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
+.llf span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.llf input,.llf select{width:100%}
 .agtable{overflow-x:auto;border:1px solid var(--border);border-radius:12px}
 .agtable table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:900px}
 .agtable th{text-align:left;color:var(--muted);font-size:12px;font-weight:600;padding:10px 12px;background:var(--chip);white-space:nowrap}
@@ -1571,6 +1575,9 @@ document.addEventListener('change', e=>{
 });
 
 function bizResumen(){
+  if(me.is_team){ agEnsure(); llEnsure() }
+  const ll = me.is_team && LL.loaded && !LL.err ? llStats() : null;
+  const ag = me.is_team && AG.loaded ? agStats() : null;
   const ms = milestones(), {i, m, all} = curMilestone(ms), M = B.mes, mk = M || monthKey(today0()), months = monthsBack(12), prevK = mesAdd(mk,-1), BC = M ? B.calls.filter(c=>inMes(c.scheduled_at,M)) : B.calls, BL = M ? B.leads.filter(l=>inMes(leadAt(l).toISOString(),M)) : B.leads, wonL = BL.filter(isWon).length;
   const col = collected(mk), gan = col - spent(mk), won = B.leads.filter(isWon).length, act = B.leads.filter(isActiveClient).length;
   const pipe = sum(B.leads.filter(l=>['discovery','venta'].includes(l.stage)), l=>l.value);
@@ -1596,7 +1603,9 @@ function bizResumen(){
       ${!FIN.show ? finLocked() : barChart(months.map(x=>x.label), [{name:'Cobrado', color:'var(--brand)', values:months.map(x=>collected(x.key))},{name:'Gastado', color:'#e3a191', values:months.map(x=>spent(x.key))}], {money:true})}</section>
     <div class="two">
       <section class="card panel"><div class="panel-h"><h3 class="serif">Embudo de ventas</h3><a href="${bzBase()}crm">CRM →</a></div>
-        ${hbars([['Leads', BL.length],['A venta', BL.filter(l=>['venta','onboarding','proyecto'].includes(l.stage)||isWon(l)).length],['Ganados', wonL]])}
+        ${hbars([['Leads', BL.length],...(ag?[['Agendaron', ag.booked.length],['Confirmaron', ag.conf.length]]:[]),['A venta', BL.filter(l=>['venta','onboarding','proyecto'].includes(l.stage)||isWon(l)).length],['Ganados', wonL]])}
+        ${ll?`<p class="time" style="margin-top:12px">Llamadas confirmadas por el equipo: ${ll.won} compraron (${ll.compro} completo, ${ll.mitad} mitad, ${ll.sena} seña) · ${ll.no} no compraron · ${ll.otra} con otra llamada · ${ll.noShow} no asistieron${LL.rows.some(r=>r.estado==='por_confirmar')?` · <b>${LL.rows.filter(r=>r.estado==='por_confirmar').length} por confirmar en CRM</b>`:''}</p>`:''}
+        ${ag?`<p class="time" style="margin-top:12px">${AG.calErr?`No se pudo leer Calendly: ${esc(AG.calErr)}`:`De los que agendaron: ${ag.realizadas} realizadas · ${ag.noShow} no vinieron · ${ag.canceladas} canceladas`}</p>`:''}
         <p class="time" style="margin-top:12px">Asistencia a las calls: ${pct(att.filter(doneCall).length, att.length)}</p></section>
       <section class="card panel"><div class="panel-h"><h3 class="serif">Calls por semana</h3><a href="${bzBase()}calls">Calls →</a></div>
         ${barChart(wk.map(w=>w.label), Object.keys(KINDS).map(k=>({name:KINDS[k], color:KCOL[k], values:wk.map(w=>BC.filter(c=>c.kind===k && new Date(c.scheduled_at)>=w.start && new Date(c.scheduled_at)<w.end).length)})))}</section>
@@ -1683,19 +1692,60 @@ function leadFunnelHTML(){
 }
 
 // ───────── Embudo de agenda: postulaciones (página pública /agenda) ─────────
-const AG = { loaded:false, loading:false, rows:[], err:null };
+const AG = { loaded:false, loading:false, rows:[], sueltas:[], err:null };
 const AG_URL = location.origin + location.pathname.replace(/[^/]*$/, '') + (LINK_CORTO ? 'agenda' : 'agenda/');
 const AG_LBL = { crear:'Iniciando', escalar:'Ya tiene agencia', '1-2':'1–2 clientes', '3-5':'3–5 clientes', '6-10':'6–10 clientes', '10+':'+10 clientes',
   '<500':'< USD 500/mes', '500-1000':'USD 500–1.000/mes', '1000-3000':'USD 1.000–3.000/mes', '3000-5000':'USD 3.000–5.000/mes', '5000+':'+ USD 5.000/mes',
   editor:'Editor', cm:'CM / diseñador', marketing:'Marketing / agencia', basico:'IA básica', intermedio:'IA intermedia', vendio:'Ya vendió con IA',
   semana:'Urgente: esta semana', semanas:'En 2–4 semanas', meses:'En 1–3 meses', explorando:'Explorando',
   yo:'Decide solo', socio:'Con socio/a', '<300':'Invierte < USD 300', '300-800':'Invierte USD 300–800', '800-1500':'Invierte USD 800–1.500', '1500+':'Invierte + USD 1.500' };
+const igKey = v => String(v||'').trim().toLowerCase().replace(/^.*instagram\.com\//,'').replace(/^@/,'').split(/[/?#\s]/)[0];
+// Une cada postulación con su reserva de Calendly (correo o Instagram) y con su confirmación.
+// Las reservas sin postulación entran como fila aparte (soloCal), para que nadie que agendó quede fuera.
+function agJoin(rows, evs, confs){
+  const used = new Set(), out = rows.map(x=>({...x, ev:null, conf:null}));
+  [...evs].sort((a,b)=>new Date(a.start)-new Date(b.start)).forEach(e=>{
+    const ig = igKey(e.ig), em = String(e.email||'').trim().toLowerCase();
+    const c = out.filter(x=>!x.soloCal && ((em && String(x.email||'').trim().toLowerCase()===em) || (ig && igKey(x.ig_username)===ig)));
+    const x = c.find(x=>x.agendo_at) || c[0];
+    if(!x) return out.push({ id:'cal-'+e.id, nombre:e.name, email:e.email, whatsapp:e.phone, ig_username:ig, created_at:e.start, agendo_at:e.start, califica:null, respuestas:{}, soloCal:true, ev:e, conf:null });
+    if(!x.ev || x.ev.status==='cancelada' || e.status!=='cancelada') x.ev = e;
+    x.agendo_at = x.agendo_at || x.updated_at || x.created_at;
+  });
+  confs.forEach(c=>{
+    const x = out.find(x=>c.invitee_uuid && x.ev?.id===c.invitee_uuid)
+      || out.find(x=>x.agendo_at && igKey(x.ig_username)===igKey(c.ig_username) && (x.soloCal || new Date(c.created_at)>=new Date(x.created_at)));
+    if(x){ if(!x.conf) x.conf = c; used.add(c) }
+  });
+  return { rows:out.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)), sueltas:confs.filter(c=>!used.has(c)) };
+}
 async function agEnsure(force){
-  const key = B.mes||'', P = per(); if(AG.loading || (AG.loaded && AG.key===key && !force)) return; AG.loading = true; if(AG.key!==key) AG.loaded = false; AG.key = key;
-  let q = sb.from('agenda_respuestas').select('*'); if(key) q = q.gte('created_at', P.from.toISOString()).lt('created_at', P.to.toISOString());
-  const { data, error } = await q.order('created_at', { ascending:false }).limit(300);
-  AG.loading = false; AG.loaded = true; AG.err = error?.message || null; AG.rows = data || [];
-  if(state.tab==='Agencia' && B.sub==='crm') render();
+  const P = per(), key = P.key; if(AG.loading || (AG.loaded && AG.key===key && !force)) return; AG.loading = true; if(AG.key!==key) AG.loaded = false; AG.key = key;
+  const paint = () => { if(state.tab==='Agencia' && ['crm','resumen'].includes(B.sub)) render() };
+  // Con un mes elegido se traen también postulaciones de semanas antes: su llamada pudo caer en este mes
+  let q = sb.from('agenda_respuestas').select('*'), c = sb.from('agenda_confirmaciones').select('*');
+  if(B.mes){ const d = new Date(P.from.getTime()-42*864e5).toISOString(), h = P.to.toISOString(); q = q.gte('created_at', d).lt('created_at', h); c = c.gte('created_at', d) }
+  const [a, b] = await Promise.all([q.order('created_at', { ascending:false }).limit(1000), c.order('created_at', { ascending:false }).limit(1000)]);
+  const rows = a.data || [], confs = b.data || [];
+  AG.err = a.error?.message || null; AG.confErr = b.error?.message || null;
+  Object.assign(AG, agJoin(rows, AG.evs && AG.evKey===key ? AG.evs : [], confs)); AG.loaded = true; paint();
+  try{
+    const evs = new Map(), end = Math.min(P.to.getTime(), Date.now()) + 42*864e5;
+    for(let t = P.from.getTime(); t < end; t += 70*864e5){ // la función acepta 70 días por pedido
+      const { data, error } = await sb.functions.invoke('agenda-setter', { body:{ from:new Date(t).toISOString(), to:new Date(Math.min(t+70*864e5, end)).toISOString() } });
+      if(error){ let m = error.message; try{ m = (await error.context.json()).error || m }catch(e){} throw new Error(m) }
+      if(data.connected===false) throw new Error('Calendly no está conectado');
+      (data.events||[]).forEach(e=>evs.set(e.id, e));
+    }
+    AG.evs = [...evs.values()]; AG.evKey = key; AG.calErr = null;
+    Object.assign(AG, agJoin(rows, AG.evs, confs));
+  }catch(e){ AG.calErr = e.message }
+  AG.loading = false; paint();
+}
+// Quién agendó, confirmó y cómo quedó su llamada, en el período elegido
+function agStats(P=per()){
+  const R = AG.rows.filter(x=>inPer(x.created_at,P)), booked = R.filter(x=>x.agendo_at), n = k => booked.filter(x=>x.ev?.status===k).length;
+  return { R, booked, conf:booked.filter(x=>x.conf), realizadas:n('realizada'), canceladas:n('cancelada'), noShow:n('no_show') };
 }
 const AG_PATHS = { crear:['meta','perfil','nivel','cuando','decision'], escalar:['meta','clientes','facturacion','cuando','decision'] };
 // Leads antiguos respondieron además «inversión» (pregunta retirada el 2026-12-07): se muestra si existe
@@ -1710,7 +1760,7 @@ function agStatus(r){
 }
 function agProgress(r){
   const ans = r.respuestas || {}, path = agPath(r), done = path.filter(k=>ans[k]!=null).length;
-  const where = r.agendo_at ? 'Agendó su llamada' : r.califica===true ? 'Llegó al calendario, no agendó'
+  const where = r.soloCal ? 'Agendó sin pasar por el formulario' : r.agendo_at ? 'Agendó su llamada' : r.califica===true ? 'Llegó al calendario, no agendó'
     : r.califica===false ? 'Se descartó en ' + (AG_Q[path[Math.max(0,done-1)]]||'—')
     : done===0 ? 'Solo dejó sus datos' : 'Se quedó en ' + (AG_Q[path[done]]||'el final');
   return { done, total:path.length, where };
@@ -1813,14 +1863,15 @@ function aiHTML(){
 }
 function setterInsightsHTML(){
   siEnsure();
+  const agente = setterHTML();
   const head = `<div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">Insights del chat</h3><span class="time">DMs que atendió el agente · ${per().label}</span>
     <button class="mini-btn" style="margin-left:auto" data-bz="siReload">↻ Actualizar</button></div>`;
-  if(SI.err) return `<section class="card panel">${head}<p class="down">${esc(SI.err)}</p></section>`;
-  if(!SI.loaded) return `<section class="card panel">${head}<p class="time">Cargando…</p></section>`;
+  if(SI.err) return `${agente}<section class="card panel">${head}<p class="down">${esc(SI.err)}</p></section>`;
+  if(!SI.loaded) return `${agente}<section class="card panel">${head}<p class="time">Cargando…</p></section>`;
   const P = per();
   const L = SI.leads.filter(l=>inPer(l.created_at,P)), ids = new Set(L.map(l=>l.conversation_id));
   const M = SI.msgs.filter(m=>inPer(m.created_at,P)), MI = M.filter(m=>ids.has(m.conversation_id));
-  if(!L.length) return `<section class="card panel">${head}<p class="time">Todavía no hay conversaciones del agente en este periodo.</p></section>`;
+  if(!L.length) return `${agente}<section class="card panel">${head}<p class="time">Todavía no hay conversaciones del agente en este periodo.</p></section>`;
   const byConv = {}; MI.forEach(m=>{ (byConv[m.conversation_id] ||= []).push(m) });
   const answered = L.filter(l=>l.last_bot_at), withInfo = L.filter(l=>Object.keys(l.ficha||{}).some(k=>!['preferencia_horario'].includes(k))),
         link = L.filter(l=>l.link_sent_at), booked = L.filter(l=>l.booked_at||l.status==='agendado'),
@@ -1847,7 +1898,10 @@ function setterInsightsHTML(){
       <td style="max-width:300px"><small>${last?`<b>${last.role==='user'?'Lead':last.role==='bot'?'Agente':'Equipo'}:</b> ${esc(String(last.text).slice(0,110))}`:'—'}</small><small>${a.length} mensajes · ${last?ago(last.created_at):''}</small></td>
       <td><button class="mini-btn" data-bz="siOpen" data-v="${esc(l.conversation_id)}">${open?'Cerrar':'Ver chat'}</button></td></tr>
       ${open?`<tr><td colspan="5"><div class="sichat">${a.map(m=>`<div class="simsg ${m.role}"><span>${esc(m.text)}</span><small>${m.role==='user'?'Lead':m.role==='bot'?'Agente':'Equipo'} · ${new Date(m.created_at).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div>`).join('') || '<p class="time">Sin mensajes en este periodo.</p>'}</div></td></tr>`:''}` };
-  return `${aiHTML()}<section class="card panel">${head}
+  return `<section class="card panel"><div class="panel-h"><h3 class="serif">Conversaciones</h3><span class="time">${L.length} · ${P.label}</span></div>
+    <div class="agtable"><table><tr><th>Lead</th><th>Perfil</th><th>Estado</th><th>Último mensaje</th><th></th></tr>${rows.map(conv).join('')}</table></div>
+    ${L.length > rows.length ? `<button class="mini-btn" style="margin-top:10px" data-bz="siAll">Ver las ${L.length}</button>` : ''}
+  </section>${agente}${aiHTML()}<section class="card panel">${head}
     <div class="kpis" style="margin-top:6px">
       ${kpi('Conversaciones', L.length, `${answered.length} respondidas por el agente`)}
       ${kpi('Link de Calendly enviado', link.length, `${pct(link.length, L.length)} de las conversaciones`)}
@@ -1876,21 +1930,26 @@ function setterInsightsHTML(){
     </div>
     ${recent.length ? `<div class="meta" style="margin-top:14px">Lo que cuentan (dolor y meta)</div>
       <div class="siquotes">${recent.map(l=>`<div class="siquote">${l.ficha.dolor?`<p>😣 “${esc(String(l.ficha.dolor).slice(0,160))}”</p>`:''}${l.ficha.meta?`<p>🎯 ${esc(String(l.ficha.meta).slice(0,120))}</p>`:''}<small>${esc(l.name||l.username||'')}${l.perfil?' · '+esc(SI_PERFIL[l.perfil]):''}</small></div>`).join('')}</div>` : ''}
-    <div class="meta" style="margin-top:14px">Conversaciones</div>
-    <div class="agtable"><table><tr><th>Lead</th><th>Perfil</th><th>Estado</th><th>Último mensaje</th><th></th></tr>${rows.map(conv).join('')}</table></div>
-    ${L.length > rows.length ? `<button class="mini-btn" style="margin-top:10px" data-bz="siAll">Ver las ${L.length}</button>` : ''}
   </section>`;
+}
+// Eventos que la función meta-capi envió a Meta desde /agenda/
+function metaLinea(F){
+  const n = k => F.filter(r=>r[k]).length, l = n('meta_lead_at'), s = n('meta_schedule_at'), err = F.find(r=>r.meta_error)?.meta_error;
+  return `<div class="list-row"><div class="main">Píxel de Meta<small>${l||s ? `Enviados a Meta: ${l} ${l===1?'registro':'registros'} (Lead) y ${s} ${s===1?'agenda':'agendas'} (Schedule)` : 'Todavía no se ha enviado ningún evento en este período'}</small>${err?`<small class="down">Último error de Meta: ${esc(err)}</small>`:''}</div></div>`;
 }
 function agendaHTML(){
   agEnsure();
-  const P = per(), R = AG.rows.filter(r=>inPer(r.created_at,P));
-  const ok = R.filter(r=>r.califica===true), booked = R.filter(r=>r.agendo_at), out = R.filter(r=>r.califica===false), inc = R.filter(r=>r.califica==null);
+  const P = per(), S = agStats(P), { R, booked } = S, F = R.filter(r=>!r.soloCal);
+  const ok = F.filter(r=>r.califica===true), out = F.filter(r=>r.califica===false && !r.agendo_at), inc = F.filter(r=>r.califica==null && !r.agendo_at);
+  const porVenir = r => r.agendo_at && !r.conf && r.ev && ['agendada','reagendada'].includes(r.ev.status), faltan = R.filter(porVenir);
   const rate = (a,b) => b ? Math.round(a*100/b)+' %' : '—';
   const wa = n => 'https://wa.me/' + String(n||'').replace(/\D/g,'');
   const f = AG.f || 'todos';
-  const FIL = [['todos','Todos',R.length],['inc','Incompletos',inc.length],['califica','Calificados',ok.length-booked.length],['agendo','Agendaron',booked.length],['no','No calificaron',out.length]];
-  const rows = R.filter(r=>f==='todos' || agStatus(r)[2]===f);
-  const src = r => { const u = r.utm||{}; return `${esc(AG_SRC[r.variante]||r.variante||'—')}${u.utm_source||u.utm_campaign?`<small>${esc([u.utm_source,u.utm_campaign].filter(Boolean).join(' · '))}</small>`:''}` };
+  const FIL = [['todos','Todos',R.length],['inc','Incompletos',inc.length],['califica','Calificados',ok.filter(r=>!r.agendo_at).length],['agendo','Agendaron',booked.length],['conf','Confirmaron',S.conf.length],['sinconf','Falta confirmar',faltan.length],['no','No calificaron',out.length]];
+  const rows = R.filter(r=>f==='todos' || (f==='conf' ? r.conf && r.agendo_at : f==='sinconf' ? porVenir(r) : agStatus(r)[2]===f));
+  const sueltas = AG.sueltas.filter(c=>inPer(c.created_at,P));
+  const cita = r => !r.agendo_at ? '' : `${r.ev?`<small>${cap(new Date(r.ev.start).toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'}))}, ${hhmm(new Date(r.ev.start))} · <b style="color:${(SA_ST[r.ev.status]||SA_ST.agendada)[1]}">${esc((SA_ST[r.ev.status]||[r.ev.status])[0])}</b></small>`:''}<small>${r.conf?`✅ Confirmó el ${new Date(r.conf.created_at).toLocaleDateString('es',{day:'numeric',month:'short'})}`:porVenir(r)?'⏳ Falta confirmar':''}</small>`;
+  const src = r => { if(r.soloCal) return '📅 Calendly directo'; const u = r.utm||{}; return `${esc(AG_SRC[r.variante]||r.variante||'—')}${u.utm_source||u.utm_campaign?`<small>${esc([u.utm_source,u.utm_campaign].filter(Boolean).join(' · '))}</small>`:''}` };
   const answers = r => { const a = r.respuestas||{}, path = agPath(r);
     const chips = path.filter(k=>a[k]!=null).map(k=>`<span class="agchip" title="${esc(AG_Q[k])}"><i>${esc(AG_Q[k])}</i>${esc(AG_LBL[a[k]]||a[k])}</span>`);
     return chips.length ? chips.join('') : '<span class="time">—</span>' };
@@ -1901,19 +1960,24 @@ function agendaHTML(){
       <td>${src(r)}</td>
       <td><div class="agchips">${answers(r)}</div></td>
       <td style="min-width:150px"><div class="agbar"><i style="width:${pc}%" class="${cls}"></i></div><small><b>${p.done} de ${p.total}</b> · ${esc(p.where)}</small></td>
-      <td><span class="badge2 ${cls}">${st}</span>${r.califica===false&&r.motivo?`<small>${esc(r.motivo.split('→').pop().trim())}</small>`:''}</td>
+      <td><span class="badge2 ${cls}">${st}</span>${r.califica===false&&r.motivo?`<small>${esc(r.motivo.split('→').pop().trim())}</small>`:''}${cita(r)}</td>
       <td>${r.whatsapp?`<a class="mini-btn" href="${wa(r.whatsapp)}" target="_blank" rel="noopener" style="text-decoration:none">WhatsApp</a>`:''}</td></tr>` };
   return `<section class="card panel"><div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">Embudo de agenda</h3><span class="time">postulaciones · ${P.label}</span>
       <button class="mini-btn" style="margin-left:auto" data-bz="agReload">↻ Actualizar</button></div>
     <div class="list-row"><div class="main">Link para la bio<small>${esc(AG_URL)}</small></div><button class="mini-btn" data-bz="agCopy" data-v="${esc(AG_URL)}">Copiar</button></div>
     <div class="list-row"><div class="main">Link para webinar o DMs<small>${esc(AG_URL)}?v=webinar</small></div><button class="mini-btn" data-bz="agCopy" data-v="${esc(AG_URL)}?v=webinar">Copiar</button></div>
+    ${metaLinea(F)}
     ${AG.err ? `<p class="down" style="margin-top:10px">${esc(AG.err)}</p>` : !AG.loaded ? '<p class="time" style="margin-top:10px">Cargando…</p>' : `
     <div class="kpis" style="margin-top:14px">
-      ${kpi('Dejaron sus datos', R.length, `${R.filter(r=>r.ruta==='crear').length} iniciando · ${R.filter(r=>r.ruta==='escalar').length} con agencia`)}
-      ${kpi('No terminaron', inc.length, `${rate(inc.length, R.length)} · escríbeles por WhatsApp`)}
-      ${kpi('Calificaron', ok.length, `${rate(ok.length, R.length)} de los que dejaron datos`)}
-      ${kpi('Agendaron', booked.length, `${rate(booked.length, ok.length)} de los calificados`)}
+      ${kpi('Dejaron sus datos', F.length, `${F.filter(r=>r.ruta==='crear').length} iniciando · ${F.filter(r=>r.ruta==='escalar').length} con agencia`)}
+      ${kpi('No terminaron', inc.length, `${rate(inc.length, F.length)} · escríbeles por WhatsApp`)}
+      ${kpi('Calificaron', ok.length, `${rate(ok.length, F.length)} de los que dejaron datos`)}
+      ${kpi('Agendaron', booked.length, `${rate(booked.filter(r=>r.califica===true).length, ok.length)} de los calificados`)}
+      ${kpi('Confirmaron', S.conf.length, `${rate(S.conf.length, booked.length)} de los que agendaron`)}
     </div>
+    ${AG.calErr ? `<p class="down" style="margin:0 0 10px">No se pudo leer Calendly: ${esc(AG.calErr)}. Faltan las fechas de las llamadas.</p>` : AG.loading ? '<p class="time" style="margin:0 0 10px">Leyendo las reservas de Calendly…</p>' : ''}
+    ${AG.confErr ? `<p class="down" style="margin:0 0 10px">No se pudieron leer las confirmaciones: ${esc(AG.confErr)}</p>` : ''}
+    ${sueltas.length ? `<p class="time" style="margin:0 0 10px">Confirmaron con un Instagram que no coincide con ninguna reserva: ${sueltas.map(c=>`<b>@${esc(c.ig_username)}</b>${c.nombre?` (${esc(c.nombre)})`:''}`).join(', ')}</p>` : ''}
     <span class="chipsel" style="flex-wrap:wrap;margin-bottom:10px">${FIL.map(([k,l,n])=>`<button class="${f===k?'on':''}" data-bz="agFilter" data-v="${k}">${l} <b>${n}</b></button>`).join('')}</span>
     ${rows.length ? `<div class="agtable"><table>
       <tr><th>Lead</th><th>De dónde vino</th><th>Respuestas</th><th>Hasta dónde llegó</th><th>Estado</th><th></th></tr>
@@ -1928,9 +1992,127 @@ function bizConversaciones(){
   if(!me.is_team) return bizCRM();
   return `
     <div class="panel-h">${rangeSel()}</div>
-    ${setterHTML()}
     ${setterInsightsHTML()}`;
 }
+// Resultados de las llamadas de venta: la IA lee el resumen de Fathom y propone; solo cuenta lo que una persona confirma
+const LL = { loaded:false, loading:false, syncing:false, rows:[], err:null, syncErr:null, connected:null, at:0, draft:{} };
+const LL_RES = { compro:'✅ Compró', mitad:'💵 Pagó la mitad', sena:'🤝 Dejó seña', nueva_llamada:'📅 Habrá otra llamada', no_compro:'❌ No compró', no_asistio:'👻 No asistió' };
+const LL_WON = ['compro','mitad','sena'];
+const llLocal = iso => { const d = new Date(iso||NaN); return isNaN(d) ? '' : new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,16) };
+const llLead = ig => { const k = igKey(ig); return k ? B.leads.find(l=>igKey(l.ig_username)===k) : null };
+// Etapa a la que pasa el lead; null = se queda. Un cliente ya ganado nunca retrocede
+function llStage(l, res){
+  if(isWon(l) || ['onboarding','proyecto'].includes(l.stage)) return null;
+  const s = LL_WON.includes(res) ? 'onboarding' : { no_compro:'perdido', no_asistio:'no_show', nueva_llamada:'venta' }[res];
+  return s && s!==l.stage ? s : null;
+}
+function llStats(P=per()){
+  const C = LL.rows.filter(r=>r.estado==='confirmada' && inPer(r.fecha,P)), n = k => C.filter(r=>r.resultado===k).length;
+  const won = C.filter(r=>LL_WON.includes(r.resultado)).length, no = n('no_compro');
+  return { C, won, no, compro:n('compro'), mitad:n('mitad'), sena:n('sena'), otra:n('nueva_llamada'), noShow:n('no_asistio'), def:won+no };
+}
+function llDraft(r){
+  const p = r.propuesta || {};
+  return LL.draft[r.id] ||= { resultado:LL_RES[p.resultado] ? p.resultado : '', monto:p.monto ?? '', moneda:p.moneda||'PEN', motivo:p.motivo||'', proxima:llLocal(p.proxima_llamada), ig:r.ig_username||'' };
+}
+const llPaint = () => { if(state.tab==='Agencia' && ['crm','resumen'].includes(B.sub) && !document.activeElement?.dataset?.ll) render() };
+async function llLoad(){
+  const { data, error } = await sb.from('llamada_resultados').select('*').order('fecha', { ascending:false }).limit(1000);
+  LL.err = error?.message || null; if(data) LL.rows = data; LL.loaded = true;
+}
+async function llSync(reintentar){
+  if(LL.syncing) return; LL.syncing = true; LL.at = Date.now(); llPaint();
+  try{
+    for(let i=0; i<20; i++){
+      const { data, error } = await sb.functions.invoke('llamadas-fathom', { body: reintentar && !i ? { reintentar:true } : {} });
+      if(error){ let m = error.message; try{ m = (await error.context.json()).error || m }catch(e){} throw new Error(m) }
+      LL.connected = data.connected!==false; LL.syncErr = null; if(!LL.connected) break;
+      await llLoad(); llPaint();
+      if(!LL.rows.some(r=>r.estado==='por_confirmar' && ['pendiente','analizando'].includes(r.ia_estado))) break;
+      await new Promise(r=>setTimeout(r, 8000)); await llLoad();
+    }
+  }catch(e){ LL.syncErr = e.message }
+  LL.syncing = false; llPaint();
+}
+async function llEnsure(){
+  if(!LL.loaded && !LL.loading){ LL.loading = true; await llLoad(); LL.loading = false; llPaint() }
+  if(LL.loaded && !LL.err && !LL.syncing && Date.now()-LL.at > 6e5) llSync();
+}
+async function llSave(id, estado, btn){
+  const r = LL.rows.find(x=>x.id===id); if(!r) return;
+  const d = estado==='confirmada' ? llDraft(r) : {}, monto = String(d.monto ?? '').trim();
+  if(estado==='confirmada'){
+    if(!d.resultado) return toast('Elige qué pasó en la llamada');
+    if(monto && !(+monto >= 0)) return toast('El monto debe ser un número');
+  }
+  btn.disabled = true;
+  const paga = LL_WON.includes(d.resultado);
+  const { error } = await sb.rpc('llamada_confirmar', { p_id:id, p_estado:estado, p_resultado:d.resultado||null, p_monto:paga&&monto ? +monto : null, p_moneda:paga&&monto ? d.moneda : null,
+    p_motivo:(d.motivo||'').trim()||null, p_proxima:d.resultado==='nueva_llamada'&&d.proxima ? new Date(d.proxima).toISOString() : null, p_ig:igKey(d.ig)||null });
+  if(error){ btn.disabled = false; return toast('No se guardó: ' + error.message) }
+  if(estado!=='por_confirmar') delete LL.draft[id];
+  await llLoad();
+  if(estado==='confirmada'){
+    const l = llLead(d.ig), st = l && llStage(l, d.resultado);
+    if(st){ const row = { stage:st }; if(st==='onboarding') row.won_at = new Date().toISOString();
+      return bizSave(sb.from('leads').update(row).eq('id', l.id), 'Confirmado ✅ La etapa del lead también cambió') }
+    toast(l ? 'Confirmado ✅' : 'Confirmado ✅ No hay un lead con ese Instagram en el CRM');
+  } else toast(estado==='descartada' ? 'Descartada: no cuenta en las métricas' : 'Vuelve a estar por confirmar. Revisa la etapa del lead: esa no se deshace sola');
+  render();
+}
+function llFicha(id){
+  const r = LL.rows.find(x=>x.id===id); if(!r) return;
+  const mon = r.moneda||'PEN', dia = ymd(new Date(r.fecha)), pago = r.monto!=null ? `${mon==='USD'?'US$':'S/'} ${r.monto}` : '';
+  FC.nuevoDesdeLlamada({ nombre:r.nombre||'', ig:r.ig_username||'', moneda:mon, ingreso:dia, inicio:dia,
+    ...(r.resultado==='sena' && r.monto!=null ? { sena:{ monto:r.monto, moneda:mon, fecha:dia, metodo:'Yape' } } : {}),
+    notas: r.resultado!=='sena' && pago ? `Según la llamada pagó ${pago}. Anota el pago en sus cuotas.` : '' });
+}
+function llamadasHTML(){
+  llEnsure();
+  const P = per(), S = llStats(P), pend = LL.rows.filter(r=>r.estado==='por_confirmar'), desc = LL.rows.filter(r=>r.estado==='descartada' && inPer(r.fecha,P));
+  const cuando = x => new Date(x).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const link = r => /^https:\/\//.test(r.url||'') ? `<a class="mini-btn" href="${esc(r.url)}" target="_blank" rel="noopener" style="text-decoration:none">Ver en Fathom</a>` : '';
+  const quien = r => `${esc(r.nombre||r.titulo||'Sin nombre')}${r.ig_username?` · @${esc(r.ig_username)}`:''}`;
+  const card = r => { const d = llDraft(r), p = r.propuesta||{}, a = `data-ll="${esc(r.id)}"`;
+    const inp = (k,l,h) => `<label class="llf"><span>${l}</span>${h.replace('§',`${a} data-k="${k}"`)}</label>`;
+    const ia = r.ia_estado==='error' ? `<p class="down">La IA no pudo leer esta llamada${r.ia_error?`: ${esc(r.ia_error)}`:''}. Puedes llenarla a mano.</p>`
+      : r.ia_estado!=='lista' ? '<p class="time">La IA está leyendo el resumen…</p>'
+      : `<p style="margin:0"><b>La IA propone: ${LL_RES[p.resultado] || (p.resultado==='no_es_venta' ? 'no parece una llamada de venta' : 'no queda claro qué pasó')}</b> <span class="badge2 ${p.confianza==='alta'?'ok':p.confianza==='baja'?'bad':'warn'}">seguridad ${esc(p.confianza||'baja')}</span></p>
+        ${p.evidencia?`<p class="time" style="margin:4px 0 0">${esc(p.evidencia)}</p>`:''}${p.siguiente_paso?`<p class="time" style="margin:4px 0 0">Siguiente paso: ${esc(p.siguiente_paso)}</p>`:''}`;
+    return `<div class="llc"><div class="panel-h" style="margin:0 0 6px;flex-wrap:wrap"><b>${quien(r)}</b><span class="time">${cuando(r.fecha)}</span><span style="margin-left:auto">${link(r)}</span></div>${ia}
+      <div class="llg">
+        ${inp('resultado','Qué pasó',`<select §><option value="">Elige…</option>${Object.entries(LL_RES).map(([k,l])=>`<option value="${k}"${d.resultado===k?' selected':''}>${l}</option>`).join('')}</select>`)}
+        ${LL_WON.includes(d.resultado) ? inp('monto','Cuánto pagó',`<input § type="number" min="0" step="0.01" inputmode="decimal" value="${esc(d.monto)}">`) + inp('moneda','Moneda',`<select §><option value="PEN"${d.moneda==='PEN'?' selected':''}>Soles</option><option value="USD"${d.moneda==='USD'?' selected':''}>Dólares</option></select>`) : ''}
+        ${d.resultado==='nueva_llamada' ? inp('proxima','Próxima llamada',`<input § type="datetime-local" value="${esc(d.proxima)}">`) : ''}
+        ${inp('ig','Instagram del lead',`<input § value="${esc(d.ig)}" placeholder="usuario" autocapitalize="none">`)}
+        ${inp('motivo',d.resultado==='no_compro'?'Por qué no compró':'Nota',`<input § value="${esc(d.motivo)}">`)}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" data-bz="llConf" data-v="${esc(r.id)}">Confirmar</button><button class="btn ghost" data-bz="llDesc" data-v="${esc(r.id)}">No es de venta</button></div></div>` };
+  const fila = r => `<div class="list-row"><div class="main">${quien(r)}<small>${cuando(r.fecha)}${r.motivo?` · ${esc(r.motivo)}`:''}${r.proxima_llamada?` · próxima: ${cuando(r.proxima_llamada)}`:''}</small></div>
+    ${r.resultado?`<span class="badge2 ${LL_WON.includes(r.resultado)?'ok':r.resultado==='nueva_llamada'?'warn':'bad'}">${LL_RES[r.resultado]}</span>`:'<span class="time">No es de venta</span>'}
+    ${r.monto!=null?`<span class="amt">${r.moneda==='USD'?'US$':'S/'} ${esc(r.monto)}</span>`:''}
+    ${LL_WON.includes(r.resultado)?`<button class="mini-btn" data-bz="llFicha" data-v="${esc(r.id)}">Ficha de cliente</button>`:''}${link(r)}<button class="mini-btn" data-bz="llUndo" data-v="${esc(r.id)}">Deshacer</button></div>`;
+  return `<section class="card panel"><div class="panel-h" style="flex-wrap:wrap"><h3 class="serif">Resultados de llamadas</h3><span class="time">Fathom · ${P.label}</span>
+      <button class="mini-btn" style="margin-left:auto" data-bz="llSync" ${LL.syncing?'disabled':''}>${LL.syncing?'Leyendo Fathom…':'↻ Traer de Fathom'}</button></div>
+    ${LL.connected===false ? '<p class="down">Fathom todavía no está conectado: falta guardar su clave en Supabase (FATHOM_API_KEY).</p>' : ''}
+    ${LL.syncErr ? `<p class="down">No se pudo leer Fathom: ${esc(LL.syncErr)}</p>` : ''}
+    ${LL.err ? `<p class="down">${esc(LL.err)}</p>` : !LL.loaded ? '<p class="time">Cargando…</p>' : `
+    <div class="kpis" style="margin-top:14px">
+      ${kpi('Compraron', S.won, `${S.compro} completo · ${S.mitad} mitad · ${S.sena} seña`)}
+      ${kpi('No compraron', S.no)}
+      ${kpi('Cierre en llamada', pct(S.won, S.def), S.def?`de ${S.def} con respuesta`:'sin llamadas definidas')}
+      ${kpi('Otra llamada', S.otra)}
+      ${kpi('No asistieron', S.noShow)}
+    </div>
+    <h4 style="margin:6px 0 8px">Por confirmar · ${pend.length}</h4>
+    ${pend.map(card).join('') || '<p class="time">No hay llamadas por confirmar.</p>'}
+    ${S.C.length||desc.length ? `<details class="aibox" style="margin-top:12px"><summary>Ya revisadas · ${S.C.length+desc.length}</summary>${S.C.concat(desc).map(fila).join('')}</details>` : ''}`}
+  </section>`;
+}
+document.addEventListener('input', e=>{
+  const t = e.target, d = t.dataset?.ll && LL.draft[t.dataset.ll]; if(!d) return;
+  d[t.dataset.k] = t.value; if(t.dataset.k==='resultado') render();
+});
 function bizCRM(){
   const M = B.mes, mk = M || monthKey(today0()), months = monthsBack(6), prevK = mesAdd(mk,-1);
   const LS = M ? B.leads.filter(l=>inMes(leadAt(l).toISOString(),M)) : B.leads; // con un mes elegido, los leads que entraron ese mes
@@ -1940,7 +2122,7 @@ function bizCRM(){
   return `
     <div class="panel-h"><h3 class="serif" style="font-size:24px">Tu CRM</h3><button class="btn" data-bz="new" data-t="leads">＋ Nuevo lead</button></div>
     ${leadFunnelHTML()}
-    ${me.is_team ? agendaHTML() : ''}
+    ${me.is_team ? agendaHTML() + llamadasHTML() : ''}
     ${M?`<p class="time" style="margin:0 0 12px">Lo que sigue cuenta solo los leads que entraron en ${mesLbl(M)}.</p>`:''}
     <div class="kpis">
       ${kpi('Pipeline abierto', money(sum(live,l=>l.value)), 'en discovery y venta')}
@@ -2325,9 +2507,9 @@ const FC = (()=>{
     open.forEach((q,i)=>q.monto = i===k-1 ? r2(rest-base*(k-1)) : base);
     drawRows();
   }
-  function openForm(c){
+  function openForm(c, pre){
     build(); editing = c||null; D.querySelector('form').reset(); $d('err').textContent = ''; touched = !!c;
-    const T = tdy(), v = c || {ingreso:T, inicio:T, fin:addM(T,3), programa:'Básico', duracion:3, moneda:'PEN', sena:{fecha:T, metodo:'Yape'}, cuotas:[]};
+    const T = tdy(), v = c || {ingreso:T, inicio:T, fin:addM(T,3), programa:'Básico', duracion:3, moneda:'PEN', sena:{fecha:T, metodo:'Yape'}, cuotas:[], ...pre};
     F.forEach(k=>$f(k).value = v[k] ?? '');
     $f('sMonto').value = v.sena?.monto||''; $f('sFecha').value = v.sena?.fecha||''; $f('sMetodo').value = v.sena?.metodo||'Yape';
     $f('sMoneda').value = v.sena?.moneda||v.moneda||'PEN'; sPick = Number(v.sena?.monto||0)>0;
@@ -2379,7 +2561,13 @@ const FC = (()=>{
   const mesesDe = (k, ds, blank) => { const ks = [...new Set([...ds.map(ymOf).filter(Boolean), ymOf(tdy()), st[k]].filter(Boolean))].sort().reverse(); return `<select class="c" data-fc-in="${k}" aria-label="Mes"><option value="">${blank}</option>${ks.map(m=>`<option value="${m}"${st[k]===m?' selected':''}>${cap(mesLbl(m))}</option>`).join('')}</select>` };
   // Al cerrar sesión no queda nada en memoria
   const reset = () => { clients = []; loaded = false; err = ''; if(chan){ sb.removeChannel(chan); chan = null } FIN.show = false; D?.close(); P?.close() };
-  return {html, reset};
+  // Desde una llamada confirmada: abre la ficha existente con ese Instagram o una nueva ya prellenada; nada se guarda solo
+  async function nuevoDesdeLlamada(pre){
+    await load(); if(err) return toast(err);
+    const k = igKey(pre.ig), c = k && clients.find(x=>igKey(x.ig)===k);
+    openForm(c || undefined, c ? undefined : {...pre, fin:addM(pre.inicio,3)});
+  }
+  return {html, reset, nuevoDesdeLlamada};
 })();
 
 function bizFinanzas(){
@@ -2459,16 +2647,35 @@ function bizProyectos(){
 
 // ───────── Anuncios de Meta (vía Zernio, solo CRM de la agencia) ─────────
 async function adsEnsure(){
-  const sp = B, A = sp.ads; P = per(sp); if(A.loading || A.range===P.key) return;
+  const sp = B, A = sp.ads, P = per(sp); if(A.loading || A.range===P.key) return;
   A.loading = true; if(A.range!==null) A.data = null; render();
   try{
     const to = sp.mes ? P.last : new Date(), from = sp.mes ? P.from : new Date(to.getTime()-(sp.range-1)*864e5);
-    A.data = await zcall('ads', {from:ymd(from), to:ymd(to)}, sp); A.err = null;
+    A.data = await zcall('ads', {from:ymd(from), to:ymd(to)}, sp); A.err = null; A.at = Date.now();
   }catch(e){ A.err = e.message; A.data = null }
   A.range = P.key; A.loading = false;
   if(per(sp).key!==P.key) return adsEnsure(); // cambiaron el período mientras cargaba
   if(B===sp) render();
 }
+// Relee los anuncios cada minuto con la vista abierta. Si falla, se quedan los datos que ya estaban.
+async function adsAuto(){
+  const sp = B, A = sp.ads, P = per(sp);
+  const libre = () => me && B===sp && ['Agencia','CRM'].includes(state.tab) && ['anuncios','resumen'].includes(sp.sub) && !document.hidden && !cal.modal
+    && !document.activeElement?.matches?.('input,textarea,select') && !A.loading && A.range===P.key && per(sp).key===P.key && A.data?.adsConnected;
+  if(A.auto || !libre() || Date.now()-A.at < 55e3) return;
+  A.auto = true;
+  try{
+    const to = sp.mes ? P.last : new Date(), from = sp.mes ? P.from : new Date(to.getTime()-(sp.range-1)*864e5);
+    const d = await zcall('ads', {from:ymd(from), to:ymd(to)}, sp);
+    if(libre() && d?.adsConnected){
+      const igual = JSON.stringify(d)===JSON.stringify(A.data); A.data = d; A.at = Date.now();
+      if(!igual) render(); else if($('#adsAt')) $('#adsAt').textContent = hhmm(new Date(A.at));
+    }
+  }catch(e){ console.warn('anuncios:', e.message) }
+  A.auto = false;
+}
+setInterval(adsAuto, 60e3);
+document.addEventListener('visibilitychange', adsAuto);
 const adsMoney = (v, cur) => `${cur||B.set.currency} ${NF.format(Math.round(v||0))}`;
 const adsMoney2 = (v, cur) => `${cur||B.set.currency} ${(v||0).toLocaleString('es',{minimumFractionDigits:2, maximumFractionDigits:2})}`;
 function adsTotals(days){
@@ -2603,7 +2810,7 @@ function bizAnuncios(){
   zEnsure(); if(B.z.connected) adsEnsure();
   const r = B.range, d = B.ads.data, ok = d && d.adsConnected;
   const head = `<div class="panel-h">${rangeSel()}
-    ${ok?`<span class="time">${esc(d.account?.name||'Meta Ads')} · datos de Zernio${B.ads.loading?' · actualizando…':''}</span><button class="mini-btn" data-bz="adsRefresh">↻ Actualizar</button>`:''}</div>`;
+    ${ok?`<span class="time">${esc(d.account?.name||'Meta Ads')} · datos de Zernio · se actualiza solo cada minuto · última <span id="adsAt">${hhmm(new Date(B.ads.at))}</span></span><button class="mini-btn" data-bz="adsRefresh">↻ Actualizar</button>`:''}</div>`;
   if(!ok) return head + adsNoticeHTML();
   const cur = d.currency, days = d.days, t = adsTotals(days); t.cur = cur;
   const dayLabels = days.map(x=>{const z=dLocal(x.date); return `${z.getDate()}/${z.getMonth()+1}`});
@@ -3078,6 +3285,11 @@ document.addEventListener('click', async e=>{
     case 'fdDel': if(confirm('¿Quitar el último bloque? Lo escrito ahí se conserva por si lo vuelves a agregar.')) return fdCount(t.dataset.k, -1, +t.dataset.min||1); return;
     case 'fdReload': return fundEnsure(true);
     case 'agReload': return agEnsure(true);
+    case 'llSync': return llSync(true);
+    case 'llConf': return llSave(t.dataset.v, 'confirmada', t);
+    case 'llDesc': return llSave(t.dataset.v, 'descartada', t);
+    case 'llUndo': return llSave(t.dataset.v, 'por_confirmar', t);
+    case 'llFicha': return llFicha(t.dataset.v);
     case 'setToggle': return setToggle();
     case 'siReload': return siEnsure(true);
     case 'aiRun': return aiRun();
@@ -3233,7 +3445,7 @@ if(LINK_CORTO) window.addEventListener('popstate', ()=>{ if(me && !location.hash
 // ───────── Arranque ─────────
 let started = false;
 async function start(session){
-  if(!session){ started=false; me=null; FC.reset(); if(channel) sb.removeChannel(channel); return renderLogin() }
+  if(!session){ started=false; me=null; FC.reset(); Object.assign(LL,{loaded:false,rows:[],draft:{},at:0}); if(channel) sb.removeChannel(channel); return renderLogin() }
   if(started) return; started = true;
   await loadMe(session.user);
   setTitle();
