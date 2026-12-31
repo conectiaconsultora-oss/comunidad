@@ -466,9 +466,9 @@ select.c.mes.on{border-color:var(--brand);color:var(--brand);font-weight:600}
 select.c.mes option{background:var(--surface);color:var(--fg);font-weight:400}
 :root[data-theme="dark"] select.c.mes{color-scheme:dark}
 .mesbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-/* Menú lateral único: secciones + módulos del equipo (en pantallas chicas siguen las filas de arriba) */
+/* Menú lateral único: secciones + módulos del equipo (en el celular siguen las filas de arriba) */
 .side{display:none}
-@media(min-width:1000px){
+@media(min-width:640px){
   .app-lay.has-side{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:start}
   .app-lay.has-side>main{min-width:0;width:100%}
   .has-side-top .top .tabs,.has-side .subtabs{display:none}
@@ -481,6 +481,23 @@ select.c.mes option{background:var(--surface);color:var(--fg);font-weight:400}
   .side .sub{display:flex;flex-direction:column;gap:1px;margin:2px 0 8px 14px;padding:0 0 0 8px;border-left:1px solid var(--border)}
   .side .sub a{font-size:14px;padding:7px 10px;border-radius:10px}
 }
+/* Media pantalla: mismo menú, más angosto, y el contenido en una columna */
+@media(min-width:640px) and (max-width:999px){
+  .app-lay.has-side{grid-template-columns:176px minmax(0,1fr);gap:16px}
+  .side{padding:8px}
+  .side button,.side a{padding:8px 10px;font-size:13.5px}
+  .side .sub{margin-left:6px;padding-left:6px}
+  .side .sub a{font-size:13px;padding:7px 8px}
+  .has-side .two{grid-template-columns:minmax(0,1fr)}
+  .has-side .composer{flex-wrap:wrap}
+  .has-side .composer .grow{flex-basis:220px}
+  .has-side .course-body h3,.has-side .res-body h3{font-size:16.5px}
+  .has-side .cover{padding:0 10px}
+  .has-side .cover span{font-size:clamp(15px,2.4vw,22px)}
+  .has-side .cal-top h2{font-size:22px}
+  .has-side .kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr)) !important}
+}
+@media(min-width:640px) and (max-width:700px){.side{top:12px;max-height:calc(100vh - 24px)}}
 /* Finanzas · clientes del programa */
 .fc{--usd:#e07a52}
 .fc-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
