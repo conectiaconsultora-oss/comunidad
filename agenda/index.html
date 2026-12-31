@@ -67,7 +67,7 @@ input::placeholder{color:var(--faint)}
 <div class="wrap" id="wrap">
   <div id="hero"></div>
   <div class="card" id="card"></div>
-  <div class="foot">Conect.AI · Tus datos solo los usa nuestro equipo para preparar la llamada.</div>
+  <div class="foot">Conect.AI · <span id="priv">Tus datos solo los usa nuestro equipo para preparar la llamada.</span></div>
 </div>
 <script>
 // ───────── Ajustes del embudo ─────────
@@ -139,16 +139,27 @@ function save(extra = {}){
     .then(r => r.ok, () => false));
 }
 function markBooked(){
-  fetch(CONFIG.SUPABASE_URL + '/rest/v1/rpc/agenda_marcar_agendada', { method:'POST',
+  return fetch(CONFIG.SUPABASE_URL + '/rest/v1/rpc/agenda_marcar_agendada', { method:'POST',
     headers:{ apikey:CONFIG.SUPABASE_KEY, Authorization:'Bearer '+CONFIG.SUPABASE_KEY, 'Content-Type':'application/json' },
     body: JSON.stringify({ p_id: ID }) }).catch(()=>{});
 }
 
 // ───────── Píxel de Meta (opcional) ─────────
-function pixel(ev){ if(window.fbq) fbq('track', ev) }
+// El mismo evento sale del navegador y del servidor (función meta-capi); el eventID igual evita que Meta lo cuente dos veces
+const cookie = n => (document.cookie.match('(?:^|; )'+n+'=([^;]*)')||[])[1];
+const FBC = qs.get('fbclid') ? 'fb.1.'+Date.now()+'.'+qs.get('fbclid') : null;
+function pixel(ev, ready = Promise.resolve()){
+  if(!CONFIG.META_PIXEL_ID) return;
+  const id = ID;
+  if(window.fbq) fbq('track', ev, {}, { eventID: id+':'+ev });
+  ready.then(() => fetch(CONFIG.SUPABASE_URL + '/functions/v1/meta-capi', { method:'POST', keepalive:true,
+    headers:{ apikey:CONFIG.SUPABASE_KEY, 'Content-Type':'application/json' },
+    body: JSON.stringify({ id, event:ev, fbp:cookie('_fbp'), fbc:cookie('_fbc')||FBC }) })).catch(()=>{});
+}
 if(CONFIG.META_PIXEL_ID){
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
   fbq('init', CONFIG.META_PIXEL_ID); fbq('track','PageView');
+  document.getElementById('priv').textContent = 'Usamos tus datos para preparar la llamada y, cifrados, para medir nuestros anuncios en Meta.';
 }
 
 // ───────── Vistas ─────────
@@ -247,7 +258,7 @@ function loadCalendly(){
 }
 window.addEventListener('message', e=>{
   if(e.origin !== 'https://calendly.com' || e.data?.event !== 'calendly.event_scheduled') return;
-  markBooked(); pixel('Schedule'); S.view = 'done'; render(); scrollTo({top:0, behavior:'smooth'});
+  pixel('Schedule', markBooked()); S.view = 'done'; render(); scrollTo({top:0, behavior:'smooth'});
 });
 document.addEventListener('click', e=>{
   const o = e.target.closest('.opt'); if(o) return pick(o.dataset.v);
