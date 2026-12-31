@@ -466,6 +466,10 @@ select.c.mes.on{border-color:var(--brand);color:var(--brand);font-weight:600}
 select.c.mes option{background:var(--surface);color:var(--fg);font-weight:400}
 :root[data-theme="dark"] select.c.mes{color-scheme:dark}
 .mesbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.mktabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 0 20px;border-bottom:1px solid var(--border)}
+.mktabs a{flex:none;padding:9px 14px;font-size:14.5px;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
+.mktabs a:hover{color:var(--fg)}
+.mktabs a.on{color:var(--brand);font-weight:600;border-color:var(--brand)}
 /* Menú lateral único: secciones + módulos del equipo (en el celular siguen las filas de arriba) */
 .side{display:none}
 @media(min-width:640px){
@@ -825,7 +829,7 @@ function sideHTML(){
   if(!hasSide()) return '';
   const ag = state.tab==='Agencia' || state.tab==='CRM';
   return `<nav class="side" id="side" aria-label="Menú principal">${TABS.filter(t=>t!=='Agencia'||me.is_team).map(t=>t==='Agencia'
-    ? `<button class="open" data-tab="Agencia">📊 Conect.AI Equipo</button><div class="sub">${subsNow().map(([k,l])=>`<a href="${bzBase()}${k}"${ag&&k===B.sub?' class="on" aria-current="page"':''}>${l}</a>`).join('')}</div>`
+    ? `<button class="open" data-tab="Agencia">📊 Conect.AI Equipo</button><div class="sub">${menuSubs().map(([k,l,on])=>`<a href="${bzBase()}${k}"${ag&&on?' class="on" aria-current="page"':''}>${l}</a>`).join('')}</div>`
     : `<button class="${t===state.tab?'on':''}"${t===state.tab?' aria-current="page"':''} data-tab="${t}">${t}</button>`).join('')}</nav>`;
 }
 
@@ -1411,7 +1415,10 @@ BA.team = true; BA.sub = 'resumen';
 let B = BP;
 const SUBS_TEAM = [['resumen','Resumen'],['anuncios','Anuncios'],['contenido','Contenido'],['crm','CRM'],['calls','Calls'],['clientes','Clientes'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap']];
 const bzBase = () => B.team ? '#/crm/' : '#/agencia/';
-const subsNow = () => B.team ? SUBS_TEAM : SUBS;
+// Marketing agrupa estos módulos: una sola entrada en el menú y pestañas adentro. Cada uno conserva su dirección
+const MK = ['anuncios','crm','calls','clientes'];
+function menuSubs(){ return (B.team ? SUBS_TEAM : SUBS).filter(([k])=>k==='anuncios'||!MK.includes(k)).map(([k,l])=>k==='anuncios'?[k,'Marketing',MK.includes(B.sub)]:[k,l,k===B.sub]) }
+function mkTabs(){ return MK.includes(B.sub) ? `<nav class="mktabs" aria-label="Marketing">${MK.map(k=>`<a href="${bzBase()}${k}"${k===B.sub?' class="on" aria-current="page"':''}>${SUBS.find(x=>x[0]===k)[1]}</a>`).join('')}</nav>` : '' }
 const SUBS = [['resumen','Resumen'],['fundacion','Fundación de negocio'],['contenido','Contenido'],['anuncios','Anuncios'],['crm','CRM'],['calls','Calls'],['clientes','Clientes'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap']];
 const STAGES = [['discovery','Discovery'],['venta','Venta'],['onboarding','Onboarding'],['proyecto','Proyecto'],['no_show','No se presentó'],['perdido','Perdido']];
 const STAGE = Object.fromEntries(STAGES);
@@ -1522,7 +1529,8 @@ function agencyHTML(){
   const view = {resumen:bizResumen, anuncios:bizAnuncios, crm:bizCRM, calls:bizCalls, finanzas:bizFinanzas, clientes:bizFinanzas, proyectos:bizProyectos, contenido:bizContenido, roadmap:bizRoadmap, fundacion:bizFundacion}[B.sub] || bizResumen;
   const sw = '';
   return `<div class="ag-head"><h1 class="serif">${me.is_team?'Conect.AI Equipo':'Tu tablero'}</h1>${sw}</div>
-    <nav class="subtabs" aria-label="Módulos">${subsNow().map(([k,l])=>`<a href="${bzBase()}${k}" class="${k===B.sub?'on':''}"${k===B.sub?' aria-current="page"':''}>${l}</a>`).join('')}</nav>
+    <nav class="subtabs" aria-label="Módulos">${menuSubs().map(([k,l,on])=>`<a href="${bzBase()}${k}" class="${on?'on':''}"${on?' aria-current="page"':''}>${l}</a>`).join('')}</nav>
+    ${mkTabs()}
     ${view()}`;
 }
 
