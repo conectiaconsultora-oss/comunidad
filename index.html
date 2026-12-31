@@ -511,6 +511,21 @@ select.c.mes option{background:var(--surface);color:var(--fg);font-weight:400}
 .fc-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
 .fc-top .chipsel{margin-right:auto}
 .fc-n{background:var(--accent);color:#fff;border-radius:999px;padding:0 7px;font-size:11.5px;margin-left:6px}
+.pl-big{font-size:clamp(48px,9vw,72px);font-weight:700;line-height:1.1;letter-spacing:-.03em}
+.pl-warn{color:var(--accent);margin-top:8px}
+.pl-obj{border-top:1px solid var(--border)}
+.pl-obj:first-of-type{border-top:0}
+.pl-row{display:grid;grid-template-columns:minmax(0,1fr) 120px 48px auto;gap:12px;align-items:center;width:100%;padding:12px 0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pl-row .t b,.pl-row .t small{display:block;overflow-wrap:anywhere}
+.pl-row .t small{color:var(--muted)}
+.pl-row .m{text-align:right;font-variant-numeric:tabular-nums}
+.pl-det{padding:0 0 14px}
+.pl-rev{padding:10px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
+.pl-anio{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pl-anio button{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--border);border-radius:12px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.pl-anio button.on{border-color:var(--brand)}
+.pl-cierre{border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column}
+@media (max-width:700px){.pl-anio{grid-template-columns:1fr}.pl-row{grid-template-columns:minmax(0,1fr) auto}.pl-row .bar{grid-row:2}}
 .fc-sub{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
 .fc-sub p{color:var(--muted);font-size:14px;flex:1 1 260px}
 .fc select.c,.fc input.c{width:auto;padding:8px 12px;border-radius:999px;font-size:14px}
@@ -1418,13 +1433,13 @@ const BP = { loaded:false, sub:'resumen', range:30, callFilter:'todas', set:{cur
 const BA = { loaded:false, sub:'resumen', range:30, callFilter:'todas', set:{currency:'USD', goal_90:''}, leads:[], calls:[], inv:[], exp:[], proj:[], tasks:[], cont:[] };
 BA.team = true; BA.sub = 'resumen';
 let B = BP;
-const SUBS_TEAM = [['resumen','Resumen'],['anuncios','Anuncios'],['contenido','Contenido'],['crm','CRM'],['conversaciones','Conversaciones'],['calls','Calls'],['clientes','Clientes'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap']];
+const SUBS_TEAM = [['resumen','Resumen'],['plan','Plan 2027'],['anuncios','Anuncios'],['contenido','Contenido'],['crm','CRM'],['conversaciones','Conversaciones'],['calls','Calls'],['clientes','Clientes'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap']];
 const bzBase = () => B.team ? '#/crm/' : '#/agencia/';
 // Marketing agrupa estos módulos: una sola entrada en el menú y pestañas adentro. Cada uno conserva su dirección
 const MK = ['contenido','anuncios','crm','conversaciones','calls','clientes'];
 function menuSubs(){ return (B.team ? SUBS_TEAM : SUBS).filter(([k])=>k==='anuncios'||!MK.includes(k)).map(([k,l])=>k==='anuncios'?[k,'Marketing',MK.includes(B.sub)]:[k,l,k===B.sub]) }
 function mkTabs(){ return MK.includes(B.sub) ? `<nav class="mktabs" aria-label="Marketing">${MK.filter(k=>k!=='conversaciones'||me.is_team).map(k=>`<a href="${bzBase()}${k}"${k===B.sub?' class="on" aria-current="page"':''}>${SUBS.find(x=>x[0]===k)[1]}</a>`).join('')}</nav>` : '' }
-const SUBS = [['resumen','Resumen'],['fundacion','Fundación de negocio'],['contenido','Contenido'],['anuncios','Anuncios'],['crm','CRM'],['conversaciones','Conversaciones'],['calls','Calls'],['clientes','Clientes'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap']];
+const SUBS = [['resumen','Resumen'],['plan','Plan 2027'],['fundacion','Fundación de negocio'],['contenido','Contenido'],['anuncios','Anuncios'],['crm','CRM'],['conversaciones','Conversaciones'],['calls','Calls'],['clientes','Clientes'],['finanzas','Finanzas'],['proyectos','Proyectos'],['roadmap','Roadmap']];
 const STAGES = [['discovery','Discovery'],['venta','Venta'],['onboarding','Onboarding'],['proyecto','Proyecto'],['no_show','No se presentó'],['perdido','Perdido']];
 const STAGE = Object.fromEntries(STAGES);
 const KINDS = {discovery:'Discovery', venta:'Venta', onboarding:'Onboarding'};
@@ -1531,7 +1546,7 @@ const progTxt = m => m.money ? `${finMoney(m.cur)} de ${money(m.goal)}` : `${Mat
 // ───────── Vistas de Mi agencia ─────────
 function agencyHTML(){
   if(!B.loaded) return `<div class="loading">Cargando tu tablero…</div>`;
-  const view = {resumen:bizResumen, anuncios:bizAnuncios, crm:bizCRM, conversaciones:bizConversaciones, calls:bizCalls, finanzas:bizFinanzas, clientes:bizFinanzas, proyectos:bizProyectos, contenido:bizContenido, roadmap:bizRoadmap, fundacion:bizFundacion}[B.sub] || bizResumen;
+  const view = {resumen:bizResumen, plan:bizPlan, anuncios:bizAnuncios, crm:bizCRM, conversaciones:bizConversaciones, calls:bizCalls, finanzas:bizFinanzas, clientes:bizFinanzas, proyectos:bizProyectos, contenido:bizContenido, roadmap:bizRoadmap, fundacion:bizFundacion}[B.sub] || bizResumen;
   const sw = '';
   return `<div class="ag-head"><h1 class="serif">${me.is_team?'Conect.AI Equipo':'Tu tablero'}</h1>${sw}</div>
     <nav class="subtabs" aria-label="Módulos">${menuSubs().map(([k,l,on])=>`<a href="${bzBase()}${k}" class="${on?'on':''}"${on?' aria-current="page"':''}>${l}</a>`).join('')}</nav>
@@ -1590,6 +1605,7 @@ function bizResumen(){
   return `
     ${`<a class="card milestone" href="${bzBase()}roadmap"><span class="flag">${all?'🏆':'⚑'}</span><span class="grow"><span class="meta" style="margin:0">Hito ${i+1} de ${ms.length}</span><b style="display:block">${esc(m.t)}</b>
       <div class="bar"><i style="width:${Math.min(100,m.cur/m.goal*100)}%"></i></div></span><span class="time">${progTxt(m)}</span><span style="color:var(--brand)">→</span></a>`}
+    ${PL.linea()}
     ${mesBar('Mes actual', M ? `Cobros, calls, leads y contenido de ${mesLbl(M)}` : '')}
     <div class="kpis">
       ${kpi(M?`Cobrado en ${mesLbl(M,false)}`:'Cobrado este mes', finMoney(col), FIN.show?`${delta(col, collected(prevK))} vs. el mes anterior`:'oculto')}
@@ -2295,6 +2311,7 @@ const FC = (()=>{
   }
   // Repinta solo esta sección y conserva el foco del buscador
   function paint(){
+    PL.paint();
     const el = document.getElementById('fcRoot'); if(!el || !(FIN.show || B.sub==='clientes')) return;
     const f = document.activeElement?.id==='fcQ' ? document.activeElement.selectionStart : null;
     el.outerHTML = html();
@@ -2567,8 +2584,222 @@ const FC = (()=>{
     const k = igKey(pre.ig), c = k && clients.find(x=>igKey(x.ig)===k);
     openForm(c || undefined, c ? undefined : {...pre, fin:addM(pre.inicio,3)});
   }
-  return {html, reset, nuevoDesdeLlamada};
+  return {html, reset, nuevoDesdeLlamada, load, events, mny, fd, lateOf, get loaded(){return loaded}, get loading(){return loading}, get err(){return err}, get clients(){return clients}};
 })();
+
+// Plan 2027: cuentas del avance (sin DOM, se prueban con plan-2027.test.js)
+function planCalc(ini, meta, act, q, hoy){
+  const day = (y,m,d) => Date.UTC(y,m,d)/864e5, [y,m,d] = hoy.split('-').map(Number);
+  const a = day(2027,q*3-3,1), b = day(2027,q*3,0), t = day(y,m-1,d), dias = b-a+1, van = t-a+1, quedan = Math.max(0, b-t);
+  const av = meta===ini ? 1 : (act-ini)/(meta-ini), tiempo = Math.min(1, Math.max(0, van/dias)), ritmo = tiempo ? Math.round(av/tiempo*1e6)/1e6 : 0;
+  const falta = Math.max(0, meta>ini ? meta-act : act-meta);
+  const estado = av>=1 ? 'Logrado' : van<1 ? 'Por empezar' : t>b ? 'No se logró' : van<=14 ? 'Recién empieza' : ritmo>=.9 ? 'En ritmo' : ritmo>=.7 ? 'Atención' : 'En riesgo';
+  return {av, tiempo, ritmo, falta, quedan, estado, semana: van>=1 && quedan && falta ? falta*7/quedan : null};
+}
+const PL = (()=>{
+  const Y = 2027, TABLAS = ['anios','trimestres','objetivos','avances','acciones','semanas'], MESES = ['ene–mar','abr–jun','jul–sep','oct–dic'];
+  const METR = {ingresos:'Ingresos cobrados', clientes_nuevos:'Clientes nuevos', vencido:'Cuotas vencidas', manual:'Lo anoto yo'};
+  const FOCOS = ['Ordenar: oferta, precios, cobros y base de clientes','Vender: un canal y una oferta principal','Sostener: automatizar, delegar y renovar clientes','Cosechar: campaña de cierre y plan 2028'];
+  const ECLS = {'Logrado':'ok','En ritmo':'ok','Atención':'rsv','En riesgo':'bad','No se logró':'bad'};
+  let d = null, loading = false, err = '', q = 0, open = new Set();
+  const hoy = () => ymd(today0()), pct = n => `${Math.round(n*100)}%`, num = n => Number(n).toLocaleString('es-PE',{maximumFractionDigits:2});
+  const qHoy = () => hoy()<`${Y}-01-01` ? 1 : hoy()>`${Y}-12-31` ? 4 : Math.ceil(+hoy().slice(5,7)/3);
+  const plan = () => d?.anios.find(a=>a.anio===Y), trim = n => d.trimestres.find(t=>t.plan_id===plan().id && t.numero===n);
+  const cur = () => plan().moneda, mon = n => FIN.show ? FC.mny(n, cur()) : `${cur()==='USD'?'US$':'S/'} ${FIN_MASK}`;
+  const enQ = (s,n) => (s||'').slice(0,4)===String(Y) && Math.ceil(+s.slice(5,7)/3)===n;
+  const lunes = () => { const x = today0(); x.setDate(x.getDate()-(x.getDay()+6)%7); return ymd(x) };
+  const domingo = () => { const x = today0(); x.setDate(x.getDate()+(7-x.getDay())%7); return ymd(x) };
+  // Mismo criterio que Finanzas: cuenta la fecha del pago y nunca se suman soles con dólares
+  const entro = (n, c=cur()) => Math.round(sum(FC.events().filter(e=>e.pagada && e.cur===c && enQ(e.fecha,n)), e=>e.monto)*100)/100;
+  const esMonto = o => o.metrica==='ingresos' || o.metrica==='vencido';
+  const val = (o,n) => esMonto(o) ? mon(n) : num(n);
+  function actual(o){
+    if(o.estado!=='activo' && o.valor_final!=null) return +o.valor_final;
+    const n = d.trimestres.find(t=>t.id===o.trimestre_id).numero;
+    if(o.metrica==='ingresos') return entro(n);
+    if(o.metrica==='clientes_nuevos') return FC.clients.filter(c=>enQ(c.ingreso,n)).length;
+    if(o.metrica==='vencido') return vencido();
+    const l = d.avances.filter(a=>a.objetivo_id===o.id).sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.id-b.id).pop();
+    return +(l ? l.valor : o.valor_inicio);
+  }
+  const vencido = () => sum(FC.clients.filter(c=>c.moneda===cur()), c=>sum(FC.lateOf(c), x=>x.monto));
+  const objs = t => d.objetivos.filter(o=>o.trimestre_id===t.id).sort((a,b)=>(b.estado==='activo')-(a.estado==='activo')||a.id-b.id);
+  const accs = o => d.acciones.filter(a=>a.objetivo_id===o.id).sort((a,b)=>!!a.hecha_el-!!b.hecha_el||(a.vence_el||'9').localeCompare(b.vence_el||'9')||a.id-b.id);
+
+  async function load(){
+    if(loading) return; loading = true;
+    const rs = await Promise.all(TABLAS.map(t=>sb.from('plan_'+t).select('*')));
+    loading = false; const e = rs.find(r=>r.error);
+    err = e ? e.error.message : ''; if(!e) d = Object.fromEntries(TABLAS.map((t,i)=>[t, rs[i].data||[]]));
+    paint();
+  }
+  const listo = () => { if(!d && !loading && !err) setTimeout(load, 0); if(!FC.loaded && !FC.loading) setTimeout(FC.load, 0); return d && FC.loaded && !FC.err && !err };
+  function paint(){
+    const r = document.getElementById('plRoot'), l = document.getElementById('plLinea');
+    if(r) r.outerHTML = html(); if(l) l.outerHTML = linea();
+  }
+  // Todo cambio pasa por aquí: si la base lo rechaza se muestra el motivo y no se pierde lo escrito
+  async function run(p){ const {error} = await p; if(error) throw error; await load() }
+
+  function linea(){
+    if(!listo() || !plan()) return '<div id="plLinea" hidden></div>';
+    const n = qHoy(), t = trim(n), c = planCalc(0, +t.meta_ingresos, entro(n), n, hoy());
+    return `<a id="plLinea" class="card milestone" href="${bzBase()}plan"><span class="flag">🎯</span><span class="grow"><b style="display:block">${c.estado==='Por empezar' ? `Trimestre ${n}: empieza el 1 de enero` : `Trimestre ${n}: vas al ${pct(c.av)} de tu meta`}</b></span><span style="color:var(--brand)">→</span></a>`;
+  }
+  function html(){
+    const w = s => `<div id="plRoot">${s}</div>`;
+    if(!listo()){
+      if(err || FC.err) return w(`<div class="empty"><p style="margin-bottom:12px">No se pudo cargar el plan: ${esc(err || FC.err)}</p><button class="btn" data-pl="retry">Reintentar</button></div>`);
+      return w('<div class="loading">Cargando tu plan…</div>');
+    }
+    if(!plan()) return w(`<div class="empty" style="text-align:center;padding:34px 14px"><h3 class="serif" style="font-size:22px;margin-bottom:6px">Organiza tu 2027 en cuatro trimestres</h3><p style="margin-bottom:14px">Escribe tu rumbo, la meta de ingresos del año y en qué te enfocas cada trimestre.</p><button class="btn" data-pl="plan">Crear mi plan 2027</button></div>`);
+    if(!q) q = qHoy();
+    const t = trim(q), cerrado = t.estado==='cerrado', inQ = cerrado ? +t.resultado_ingresos : entro(q), c = planCalc(0, +t.meta_ingresos, inQ, q, hoy());
+    const os = objs(t), act = os.filter(o=>o.estado==='activo'), otra = cur()==='PEN'?'USD':'PEN', inOtra = entro(q, otra), dif = Math.round((entro(q)-inQ)*100)/100;
+    const sem = act.flatMap(o=>accs(o).filter(a=>!a.hecha_el && a.vence_el && a.vence_el<=domingo()).map(a=>({...a,o}))).sort((a,b)=>a.vence_el.localeCompare(b.vence_el));
+    const revs = d.semanas.filter(s=>s.trimestre_id===t.id).sort((a,b)=>b.semana_del.localeCompare(a.semana_del));
+    return w(`
+      <div class="fc-sub"><p>${esc(plan().rumbo)}</p>${finToggle()}<button class="mini-btn" data-pl="plan">Editar plan</button>${cerrado?'':'<button class="btn" data-pl="semana">Revisar mi semana</button>'}</div>
+      <div class="chipsel" role="group" aria-label="Trimestre" style="margin-bottom:14px">${[1,2,3,4].map(n=>`<button class="${n===q?'on':''}" aria-pressed="${n===q}" data-pl="q" data-id="${n}">T${n}</button>`).join('')}</div>
+      <div class="card panel"><div class="time">Trimestre ${q} · ${MESES[q-1]}${t.foco?` · ${esc(t.foco)}`:''}</div>
+        <div class="pl-big">${pct(c.av)}</div>
+        <p>${cerrado ? `Cerrado. Entraron ${mon(inQ)} de ${mon(t.meta_ingresos)}.` : `Entraron ${mon(inQ)} de ${mon(t.meta_ingresos)}. ${c.falta ? `Te faltan ${mon(c.falta)}` : 'Llegaste a tu meta'}${c.estado==='Por empezar' ? ` y empieza el ${FC.fd(`${Y}-${String(q*3-2).padStart(2,'0')}-01`)}` : c.estado==='No se logró' || !c.quedan ? '' : ` y ${c.quedan===1?'queda 1 día':`quedan ${c.quedan} días`}`}.`}</p>
+        <div class="bar" style="margin:10px 0"><i style="width:${Math.min(100,Math.max(0,c.av*100))}%"></i></div>
+        ${cerrado ? '' : `<p class="time"><span class="fc-tag ${ECLS[c.estado]||'off'}">${c.estado}</span>${c.semana ? ` Necesitas ${mon(c.semana)} por semana.` : ''}</p>`}
+        ${inOtra ? `<p class="time">Aparte entraron ${FIN.show ? FC.mny(inOtra, otra) : `${otra==='USD'?'US$':'S/'} ${FIN_MASK}`}, que no se suman a esta meta.</p>` : ''}
+        ${cerrado && dif ? `<p class="pl-warn">Después del cierre cambiaron los cobros: hoy Finanzas muestra ${mon(entro(q))}, una diferencia de ${mon(dif)}.</p>` : ''}
+        ${cerrado ? `<p style="margin-top:8px"><b>Lo que aprendiste:</b> ${esc(t.aprendizaje)}</p><button class="mini-btn" style="margin-top:10px" data-pl="reabrir">Reabrir trimestre</button>` : `<button class="mini-btn" style="margin-top:10px" data-pl="cerrar">Cerrar trimestre</button>`}
+      </div>
+      <div class="card panel"><div class="panel-h"><h3>Objetivos</h3>${cerrado?'':'<button class="mini-btn" data-pl="obj">＋ Objetivo</button>'}</div>
+        ${os.length ? os.map(o=>fila(o,cerrado)).join('') : '<p class="time">Aún no tienes objetivos para este trimestre.'+(cerrado?'':' Agrega el primero.')+'</p>'}</div>
+      <div class="card panel"><div class="panel-h"><h3>Esta semana</h3></div>
+        ${sem.length ? sem.map(a=>accion(a,cerrado,a.o.titulo)).join('') : '<p class="time">No hay acciones con fecha para esta semana.</p>'}
+        ${revs.length ? `<details style="margin-top:12px"${revs[0].semana_del===lunes()?' open':''}><summary>Revisiones semanales (${revs.length})</summary>${revs.map(s=>`<div class="pl-rev"><b>Semana del ${FC.fd(s.semana_del)}</b>${[['Logros',s.logros],['Trabas',s.trabas],['Prioridades',s.prioridades]].filter(x=>x[1]).map(x=>`<p><span class="time">${x[0]}:</span> ${esc(x[1])}</p>`).join('')}</div>`).join('')}</details>` : ''}</div>
+      <div class="card panel"><div class="panel-h"><h3>El año</h3><span class="time">Meta ${mon(plan().meta_ingresos)}</span></div>
+        <div class="pl-anio">${[1,2,3,4].map(n=>{ const x = trim(n), e = x.estado==='cerrado' ? +x.resultado_ingresos : entro(n); return `<button data-pl="q" data-id="${n}" class="${n===q?'on':''}"><b>T${n} · ${MESES[n-1]}</b><span>${esc(x.foco||'Sin foco')}</span><span class="time">${mon(e)} de ${mon(x.meta_ingresos)}</span><span class="time">${+x.meta_ingresos ? pct(e/x.meta_ingresos) : "Sin meta"}${x.estado==='cerrado'?' · Cerrado':''}</span></button>` }).join('')}</div></div>`);
+  }
+  function fila(o, cerrado){
+    const a = actual(o), n = d.trimestres.find(t=>t.id===o.trimestre_id).numero, c = planCalc(+o.valor_inicio, +o.valor_meta, a, n, hoy()), on = open.has(o.id), activo = o.estado==='activo' && !cerrado;
+    const e = o.estado==='activo' ? c.estado : {logrado:'Logrado',continua:'Continúa en el siguiente',descartado:'Descartado'}[o.estado], as = accs(o);
+    return `<div class="pl-obj"><button class="pl-row" data-pl="ver" data-id="${o.id}" aria-expanded="${on}"><span class="t"><b>${esc(o.titulo)}</b><small>${esc(o.responsable||'Sin responsable')} · ${val(o,a)} de ${val(o,o.valor_meta)}</small></span><span class="bar"><i style="width:${Math.min(100,Math.max(0,c.av*100))}%"></i></span><span class="m">${pct(c.av)}</span><span class="fc-tag ${ECLS[e]||'off'}">${e}</span></button>
+      ${on ? `<div class="pl-det">${o.motivo?`<p class="time">Motivo: ${esc(o.motivo)}</p>`:''}<p class="time">Se mide con: ${METR[o.metrica]}</p>
+        ${as.length ? as.map(x=>accion(x,!activo)).join('') : '<p class="time">Sin acciones todavía.</p>'}
+        ${activo ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${o.metrica==='manual'?`<button class="mini-btn" data-pl="avance" data-id="${o.id}">Anotar avance</button>`:''}<button class="mini-btn" data-pl="acc" data-o="${o.id}">＋ Acción</button><button class="mini-btn" data-pl="obj" data-id="${o.id}">Editar</button><button class="mini-btn" data-pl="fin" data-id="${o.id}">Terminar o descartar</button></div>` : ''}</div>` : ''}</div>`;
+  }
+  const accion = (a, fijo, de) => { const late = !a.hecha_el && a.vence_el && a.vence_el<hoy();
+    return `<div class="fc-li"><input type="checkbox" data-pl="hecha" data-id="${a.id}"${a.hecha_el?' checked':''}${fijo?' disabled':''} aria-label="Hecha: ${esc(a.titulo)}"><div class="t"><b${a.hecha_el?' style="text-decoration:line-through;font-weight:400"':''}>${esc(a.titulo)}</b><small>${[de, a.responsable, a.vence_el && `${late?'Venció':'Vence'} el ${FC.fd(a.vence_el)}`].filter(Boolean).map(esc).join(' · ')}</small></div>${fijo?'':`<button class="mini-btn" data-pl="acc" data-id="${a.id}">Editar</button>`}</div>` };
+
+  // ── formularios ──
+  function dlg(titulo, sub, body, onSave, boton='Guardar'){
+    const D = document.createElement('dialog'); D.className = 'fcd'; D.setAttribute('aria-label', titulo);
+    D.innerHTML = `<form><div class="dh"><div><h2 class="serif">${titulo}</h2><p>${sub}</p></div><button type="button" class="mini-btn" data-x aria-label="Cerrar">✕</button></div><div class="db"><section class="fs">${body}</section></div><div class="df"><p class="err" role="alert"></p><button type="button" class="btn ghost sp" data-x>Cancelar</button><button class="btn">${boton}</button></div></form>`;
+    const f = D.querySelector('form'), cerrar = () => D.close();
+    D.querySelectorAll('[data-x]').forEach(b=>b.onclick = cerrar);
+    D.addEventListener('close', ()=>{ window.removeEventListener('hashchange', cerrar); D.remove() }); window.addEventListener('hashchange', cerrar);
+    f.onsubmit = async ev => { ev.stopPropagation();
+      ev.preventDefault(); const b = f.querySelector('.df .btn:not(.ghost)'), er = f.querySelector('.err'); er.textContent = ''; b.disabled = true;
+      try{ await onSave(Object.fromEntries(new FormData(f)), f); D.close(); toast('Guardado') }catch(e){ er.textContent = e.message || 'No se pudo guardar' }finally{ b.disabled = false }
+    };
+    document.body.append(D); D.showModal(); return f;
+  }
+  const inp = (l, n, v='', x='') => `<label class="full">${l}<input class="c" name="${n}" value="${esc(v)}" ${x}></label>`;
+  const nro = (l, n, v='', x='') => `<label>${l}<input class="c" type="number" step="any" name="${n}" value="${v ?? ''}" required ${x}></label>`;
+  const area = (l, n, v="", x="maxlength=\"2000\"") => `<label class="full">${l}<textarea class="c" rows="2" name="${n}" ${x}>${esc(v)}</textarea></label>`;
+  const sel = (l, n, os, v) => `<label class="full">${l}<select class="c" name="${n}">${os.map(([k,t,x])=>`<option value="${k}"${k===v?' selected':''}${x?' disabled':''}>${t}</option>`).join('')}</select></label>`;
+  const pideFin = () => FIN.show || (toast('Primero toca «Mostrar finanzas»'), false);
+
+  function fPlan(){
+    const p = plan(); if(p && !pideFin()) return;
+    const f = dlg('Plan 2027', 'La suma de los cuatro trimestres tiene que dar la meta del año.', area('¿Hacia dónde va tu negocio en 2027?','rumbo',p?.rumbo,'required maxlength="300"')
+      + sel('Moneda','moneda',[['PEN','Soles'],['USD','Dólares']],p?.moneda||'PEN') + nro('Meta de ingresos del año','meta',p?.meta_ingresos,'min="0.01"')
+      + [1,2,3,4].map(n=>{ const t = p && trim(n); return inp(`T${n} · ${MESES[n-1]}: en qué te enfocas`,`foco${n}`,p ? t.foco||'' : FOCOS[n-1],'maxlength="200"') + nro(`Meta de ingresos T${n}`,`m${n}`,t?.meta_ingresos,'min="0"') }).join('') + '<p class="hint full" data-dif aria-live="polite"></p>',
+      async v => {
+        const x = dif(); if(x) throw new Error(x);
+        await run(sb.rpc('plan_guardar', {p_anio:Y, p_rumbo:v.rumbo.trim(), p_moneda:v.moneda, p_meta:+v.meta, p_trimestres:[1,2,3,4].map(n=>({numero:n, foco:v['foco'+n].trim(), meta:+v['m'+n]}))}));
+      });
+    const ms = [1,2,3,4].map(n=>f.elements['m'+n]); let tocado = !!p;
+    const dif = () => { const x = Math.round((+f.elements.meta.value - sum(ms, m=>m.value))*100)/100; return !x ? '' : x>0 ? `Faltan ${num(x)} para llegar a la meta del año` : `Los trimestres se pasan por ${num(-x)}` };
+    f.oninput = e => {
+      if(ms.includes(e.target)) tocado = true;
+      if(e.target===f.elements.meta && !tocado){ const m = +e.target.value, p4 = Math.floor(m*25)/100; ms.forEach((x,i)=>x.value = i<3 ? p4 : Math.round((m-p4*3)*100)/100) }
+      f.querySelector('[data-dif]').textContent = dif();
+    };
+  }
+  function fObj(id){
+    const o = d.objetivos.find(x=>x.id===id), t = trim(q); if(o && esMonto(o) && !pideFin()) return;
+    if(!o && objs(t).filter(x=>x.estado==='activo').length>=3) return toast('Ya hay 3 objetivos activos. Termina o descarta uno primero');
+    const f = dlg(o?'Editar objetivo':`Nuevo objetivo · T${q}`, 'Algo que puedas medir antes de que acabe el trimestre.', inp('Objetivo','titulo',o?.titulo,'required maxlength="200"')
+      + sel('¿Con qué se mide?','metrica',Object.entries(METR).map(([k,l])=>[k, l+(esMonto({metrica:k})&&!FIN.show?' (muestra finanzas primero)':''), esMonto({metrica:k})&&!FIN.show]),o?.metrica||'manual')
+      + nro('Empieza en','ini',o?.valor_inicio??0) + nro('Meta','meta',o?.valor_meta) + inp('Responsable','resp',o?o.responsable||'':me?.name||'','maxlength="80"') + '<p class="hint full">Lo que se cobra y los clientes nuevos se cuentan solos. En «Cuotas vencidas» la meta puede ser 0.</p>',
+      async v => {
+        if(+v.ini===+v.meta) throw new Error('La meta tiene que ser distinta del punto de partida');
+        const row = {titulo:v.titulo.trim(), metrica:v.metrica, valor_inicio:+v.ini, valor_meta:+v.meta, responsable:v.resp.trim()};
+        await run(o ? sb.from('plan_objetivos').update(row).eq('id',id) : sb.from('plan_objetivos').insert({...row, trimestre_id:t.id}));
+      });
+    f.elements.metrica.onchange = e => { if(e.target.value==='vencido'){ f.elements.ini.value = vencido(); f.elements.meta.value = 0 } else if(e.target.value!=='manual') f.elements.ini.value = 0 };
+  }
+  function fFin(id){
+    const o = d.objetivos.find(x=>x.id===id);
+    dlg('Terminar o descartar', esc(o.titulo), sel('¿Qué pasó?','estado',[['logrado','Se logró'],['descartado','Lo descarto']]) + area('Motivo, si lo descartas','motivo','','maxlength="500"'), async v => {
+      if(v.estado==='descartado' && !v.motivo.trim()) throw new Error('Escribe por qué lo descartas');
+      await run(sb.from('plan_objetivos').update({estado:v.estado, motivo:v.motivo.trim()||null, valor_final:actual(o)}).eq('id',id));
+    });
+  }
+  function fAvance(id){
+    const o = d.objetivos.find(x=>x.id===id);
+    dlg('Anotar avance', esc(o.titulo), nro('¿En cuánto vas hoy?','valor',actual(o)) + `<label>Fecha<input class="c" type="date" name="fecha" value="${hoy()}" max="${hoy()}" required></label>` + inp('Nota (opcional)','nota','','maxlength="500"'),
+      v => run(sb.from('plan_avances').insert({objetivo_id:id, valor:+v.valor, fecha:v.fecha, nota:v.nota.trim()})));
+  }
+  function fAcc(id, oid){
+    const a = d.acciones.find(x=>x.id===id); if(!a && d.acciones.filter(x=>x.objetivo_id===oid).length>=5) return toast('Máximo 5 acciones por objetivo');
+    dlg(a?'Editar acción':'Nueva acción', 'Un paso concreto, con fecha.', inp('Acción','titulo',a?.titulo,'required maxlength="200"') + `<label>Fecha<input class="c" type="date" name="vence" value="${a?.vence_el||''}" required></label>` + inp('Responsable','resp',a?a.responsable||'':me?.name||'','maxlength="80"'), async v => {
+      const row = {titulo:v.titulo.trim(), vence_el:v.vence, responsable:v.resp.trim()};
+      await run(a ? sb.from('plan_acciones').update(row).eq('id',id) : sb.from('plan_acciones').insert({...row, objetivo_id:oid}));
+    });
+  }
+  function fSemana(){
+    const t = trim(q), s = d.semanas.find(x=>x.trimestre_id===t.id && x.semana_del===lunes());
+    dlg('Revisar mi semana', `Semana del ${FC.fd(lunes())}`, area('¿Qué lograste?','logros',s?.logros) + area('¿Qué te trabó?','trabas',s?.trabas) + area('Tus prioridades para lo que sigue','prioridades',s?.prioridades), async v => {
+      if(!(v.logros+v.trabas+v.prioridades).trim()) throw new Error('Escribe al menos una respuesta');
+      await run(sb.from('plan_semanas').upsert({trimestre_id:t.id, semana_del:lunes(), logros:v.logros.trim(), trabas:v.trabas.trim(), prioridades:v.prioridades.trim(), updated_at:new Date().toISOString()}, {onConflict:'trimestre_id,semana_del'}));
+    });
+  }
+  function fCerrar(){
+    if(!pideFin()) return;
+    const t = trim(q), as = objs(t).filter(o=>o.estado==='activo'), r = entro(q), falta = +t.meta_ingresos-r, c = planCalc(0, +t.meta_ingresos, r, q, hoy());
+    const f = dlg(`Cerrar trimestre ${q}`, `Entraron ${mon(r)} de ${mon(t.meta_ingresos)}.`, (c.quedan ? `<p class="hint bad full">Este trimestre todavía no termina. Si lo cierras ahora, lo que se cobre después no cambia este resultado.</p>` : '')
+      + (falta>0 ? `<p class="hint full">Te faltaron ${mon(falta)}. Puedes sumarlos a otro trimestre, repartirlos o bajar la meta del año. Las metas no cambian solas: hazlo en «Editar plan».</p>` : '')
+      + as.map(o=>{ const a = actual(o), k = planCalc(+o.valor_inicio, +o.valor_meta, a, q, hoy()), cuenta = o.metrica==='ingresos'||o.metrica==='clientes_nuevos';
+        return `<div class="full pl-cierre"><b>${esc(o.titulo)}</b><span class="time">${val(o,a)} de ${val(o,o.valor_meta)} · ${pct(k.av)}</span></div>` + sel('¿Qué pasa con este objetivo?','dec'+o.id,[['logrado','Se logró'],...(q<4?[['continua',`Continúa en T${q+1}`]]:[]),['descartado','Lo descarto']], k.av>=1?'logrado':q<4?'continua':'descartado')
+          + (q<4 ? nro(`En T${q+1} empieza en`,'ini'+o.id,cuenta?0:a) + nro(`Meta en T${q+1}`,'meta'+o.id,cuenta?k.falta||o.valor_meta:o.valor_meta) : '') + inp('Motivo, si lo descartas','mot'+o.id,'','maxlength="500"') }).join('')
+      + area('¿Qué aprendiste este trimestre?','aprendizaje','','required maxlength="2000"'), async v => {
+        const p = as.map(o=>({id:o.id, decision:v['dec'+o.id], motivo:v['mot'+o.id].trim()||null, valor_final:actual(o), inicio:+v['ini'+o.id]||0, meta:+v['meta'+o.id]||0}));
+        for(const [i,x] of p.entries()){
+          if(x.decision==='descartado' && !x.motivo) throw new Error(`Escribe por qué descartas «${as[i].titulo}»`);
+          if(x.decision==='continua' && x.inicio===x.meta) throw new Error(`Cambia la meta de «${as[i].titulo}»: es igual al punto de partida`);
+        }
+        await run(sb.rpc('plan_cerrar', {p_trimestre:t.id, p_resultado:r, p_aprendizaje:v.aprendizaje.trim(), p_objetivos:p}));
+      }, 'Cerrar trimestre');
+    const ver = () => as.forEach(o=>{ const x = f.elements['dec'+o.id].value; for(const k of ['ini','meta']) if(f.elements[k+o.id]) f.elements[k+o.id].closest('label').hidden = x!=='continua'; f.elements['mot'+o.id].closest('label').hidden = x!=='descartado' });
+    f.onchange = ver; ver();
+  }
+  const fReabrir = () => dlg(`Reabrir trimestre ${q}`, 'Podrás editarlo y tendrás que cerrarlo otra vez.', '<p class="hint full">Los objetivos que ya decidiste se quedan como están.</p>', () => run(sb.rpc('plan_reabrir', {p_trimestre:trim(q).id})), 'Reabrir');
+
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-pl]'); if(!b) return; const id = +b.dataset.id;
+    const foco = s => document.querySelector(`#plRoot ${s}`)?.focus({preventScroll:true});
+    switch(b.dataset.pl){
+      case 'retry': err = ''; if(FC.err) FC.load(); load(); break;
+      case 'q': q = id; paint(); foco(`.chipsel [data-id="${id}"]`); break;
+      case 'ver': open.has(id) ? open.delete(id) : open.add(id); paint(); foco(`[data-pl="ver"][data-id="${id}"]`); break;
+      case 'plan': fPlan(); break; case 'obj': fObj(id); break; case 'fin': fFin(id); break; case 'avance': fAvance(id); break;
+      case 'acc': fAcc(id, +b.dataset.o); break; case 'semana': fSemana(); break; case 'cerrar': fCerrar(); break; case 'reabrir': fReabrir(); break;
+      case 'hecha': b.disabled = true; try{ await run(sb.from('plan_acciones').update({hecha_el:b.checked?hoy():null}).eq('id',id)) }catch(x){ toast(x.message); paint() }
+    }
+  });
+  return {html, linea, paint, reset(){ d = null; err = ''; q = 0; open.clear() }};
+})();
+const bizPlan = () => PL.html();
 
 function bizFinanzas(){
   if(!FIN.show && B.sub!=='clientes') return `
@@ -3445,7 +3676,7 @@ if(LINK_CORTO) window.addEventListener('popstate', ()=>{ if(me && !location.hash
 // ───────── Arranque ─────────
 let started = false;
 async function start(session){
-  if(!session){ started=false; me=null; FC.reset(); Object.assign(LL,{loaded:false,rows:[],draft:{},at:0}); if(channel) sb.removeChannel(channel); return renderLogin() }
+  if(!session){ started=false; me=null; FC.reset(); PL.reset(); Object.assign(LL,{loaded:false,rows:[],draft:{},at:0}); if(channel) sb.removeChannel(channel); return renderLogin() }
   if(started) return; started = true;
   await loadMe(session.user);
   setTitle();
